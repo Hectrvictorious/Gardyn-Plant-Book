@@ -34,7 +34,7 @@ P.cut = {
   'romaine': LEAF4,
   'flashy-trout-back': LEAF4,
   'red-sorrel': { from: 4, of: 'Outer leaves', dim: 'tall', obj: 'card', like: 'A bit longer than a credit card.', tip: 'Cut about an inch above the base, never more than a third at once.' },
-  'purslane': { head: 'First cut at 5–6 inches', r: [5, 6], of: 'Stems', dim: 'tall', obj: 'bill', like: 'A little shorter than a dollar bill, with four to six leaf joints.', cue: 'Cut just above the second or third leaf pair from the base; the tips are your first taste. After that, the top third above a leaf pair, every week or two, so it stays compact.', tip: 'Topped too young, it sulks for a week or two: nearly all its leaves are at the tips, so an early cut takes most of them.' },
+  'purslane': { head: 'Pinch the tips from 5–6 inches', r: [5, 6], of: 'Stems', dim: 'tall', obj: 'bill', like: 'A little shorter than a dollar bill, with four to six leaf joints.', cue: 'Pluck leaves and leave the stem, or take the top inch or two above a pair of full-sized leaves, with three or four pairs of real leaves left below. Never more than a third, never down to bare joints.', tip: 'A stem cut back to its tiny leaves doesn’t come back in low light: nearly all its leaves are at the tips, and the cut takes them. One died that way, Nov 2026.' },
   'salad-burnet': { head: 'Pick young leaves, often', cue: 'No set size: the tender new leaves are the ones you want.' },
   'dill': { head: 'Take it from the top down', cue: 'Smaller fronds as you need them. Once it’s mature, cut back the top third every couple of months.' },
   'mint': MINT,

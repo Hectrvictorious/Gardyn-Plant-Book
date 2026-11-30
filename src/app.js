@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'Purslane now says when to make the first cut: let a stem reach 5–6 inches with four to six leaf joints, then cut just above the second or third pair from the base. It’s on the purslane page, its cut-size ruler and the tip of the day.'; // shown once to returning users
+  const NEWS = 'Purslane’s cut rule changed after the topped stem died: pluck leaves and leave the stem, or pinch only the top inch or two above a pair of full-sized leaves, with three or four pairs left below. Never cut a stem back to bare joints. The purslane page, its ruler and the tip of the day all say so now.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
