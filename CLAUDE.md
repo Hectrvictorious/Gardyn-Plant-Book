@@ -1,0 +1,130 @@
+# Swan's Island Plant Book: rules for changing this code
+
+This is Josh's phone app for his two Gardyn Home v3 towers. It is live at
+https://hectrvictorious.github.io/Gardyn-Plant-Book/ and installed on his phone from Chrome.
+`README.md` says what every part of the app does. The Gardyn project's doc
+"claude/Plant Book App.md" is the running history, and the project's instructions carry the
+rules about Josh, his towers and Gardyn's vocabulary. This file holds the rules about the code.
+
+## A push to `main` is a release
+
+`.github/workflows/site.yml` builds and publishes every push to `main`, and installed phones
+take the new build the next time the app opens. There is no staging copy. So:
+
+- Work on a branch. Merge to `main` only what the project's instructions allow without Josh's
+  yes, and ask in the thread for the rest.
+- Every build gets a new build stamp, so even a push that only touches a README makes his
+  phone refresh once. Don't push to `main` for nothing.
+
+## His data lives on his phone, and only there
+
+Everything Josh logs is kept by Chrome on his phone under this site's address. Nothing here
+may strand it. Never change any of these without a tested way to carry the data across:
+
+- The site's address. That means the repository's owner and name too, letter case included
+  (`Gardyn-Plant-Book`), since GitHub Pages builds the address from them.
+- `id`, `scope` and `start_url` in `site/manifest.json`.
+- The `pb:` prefix and the name or shape of any stored record in `src/app.js` (`store`, `KEYS`).
+- The photo database `plantbook` (IndexedDB, his journal photos) and the cache
+  `plantbook-photos-v1`.
+
+When a stored shape has to change, read the old shape and convert it in place, and keep
+backup files made by older versions restorable (Care → Your data → Restore from a file).
+Test a restore from an old backup before publishing.
+
+A new stored record goes in `KEYS` so backups carry it. Leave it out only when it must stay on
+one device, like `nexus` (the link to his PC and its key). `TRACKED` decides which records
+count as "something new to back up."
+
+## This repository is public
+
+No secret goes in it: no key, no token, no Tailscale address, nothing private from Josh's
+notes. Keys reach the phone through a QR code or a link and stay on the phone, outside backups.
+
+## The towers are Josh's
+
+Never add a plant, move a plant, or change `pods`, `holds` or `moves` in `src/data.js` without
+his explicit yes for that exact change. New candidates go on the Ideas tab, never on the map.
+Seats are tower, row, column: `S3L` is salad row 3 left, `F10C` is fruiting row 10 center.
+
+## What goes on a page
+
+- Gardyn's own words, exactly: Tank, Tank Top-off, Tank Refresh, Plant Food, HydroBoost,
+  CAL-MAG, yPod, yCube, Columns, Kelby, Sprout dose, Standard dose. Never "reservoir",
+  "flush" or "nutrients".
+- Every plant fact names its source on the page: Gardyn's Help Center first; extension
+  services and the seed seller for plants outside Gardyn's catalog; the ASPCA list for the
+  cat check (careful, safe, or not listed). Look it up before writing it.
+- When advice turned out wrong on his towers, say so on the page with the date. Purslane
+  (November 23 and 29, 2026) is the model.
+- Every plant is marked for how it gives: keeps giving, for a while, one harvest, or a
+  microgreen's quick cut. His house rule is to grow what keeps giving.
+- Photos are freely licensed only (Wikimedia Commons, or Flickr under Creative Commons or
+  public domain), credited in `src/photos.json`, with stand-ins labeled "Shown:". Use
+  `tools/photo.py`. His own journal photos stay on his phone.
+- The Forbidden Shelf is history and law, never a grow guide.
+- Plain words for Josh: no jargon, no unexplained abbreviations, few dashes. The look is
+  premium and minimal. Nothing that reads like clip art.
+
+## Build
+
+```
+python3 tools/build.py            # writes site/index.html and site/sw.js (both git-ignored)
+python3 tools/build.py --artifact # also artifact/plant-book.html (claude.ai preview)
+                                  # and artifact/plant-book-offline.html (the copy for his PC)
+```
+
+`src/body.html` is the skeleton; the build pours in `style.css`, the data files (`data.js`,
+`taste.js`, `explore.js`, `forbidden.js`, `printer.js`, `harvest.js`, `cut.js`, `photos.json`)
+and `app.js`. README.md has the table of what each file holds.
+
+## Check before publishing
+
+1. `node --check` each `src/*.js` file you touched. Check `site/sw.js` after a build instead
+   of `src/sw.js`, which holds build placeholders.
+2. Build, then search `site/index.html` for the new wording to prove it went in.
+3. Serve `site/` (`python3 -m http.server`) and look at every screen you changed at phone
+   width with Playwright. Open a screen by its link and look at the screenshot yourself.
+4. If you touched anything stored, run the old-backup restore test above.
+
+Links into the app: `#seat-S9R` a seat, `#p-borage` a plant page, `#pick` the picking round,
+`#doctor` the Plant Doctor, `#forbidden` the Forbidden Shelf, and the tab names `#towers`,
+`#plants`, `#salad`, `#care`, `#ideas`, `#diy` (the Greener tab).
+
+## After publishing
+
+1. Wait for the workflow run for your commit to finish
+   (`gh api "repos/Hectrvictorious/gardyn-plant-book/actions/runs?per_page=5"`, match `head_sha`).
+   A publish that adds many image files can take ten minutes or more.
+2. Confirm the live page carries the new version: fetch it with a throwaway query and
+   `Cache-Control: no-cache`, then search for the version. GitHub Pages sometimes reports an
+   error at the end of a run even though the page is live, so check the page before retrying.
+3. Add what changed, why, the version and the commit to "claude/Plant Book App.md" in the
+   Gardyn project.
+
+## Version and the one-time note
+
+Bump `version` in `src/data.js` (the date and a letter, like `2026.11.29a`) for anything Josh
+will notice. Set `NEWS` in `src/app.js` to a few plain sentences; the app shows it once as
+"New in the Plant Book."
+
+## Common jobs
+
+- **A new map version** (with his yes): `pods` (each plant's `now` and `plan` seat), `holds`
+  and `moves` in `src/data.js`.
+- **A new plant page**: its entry in `src/data.js` (and `src/taste.js` or `src/explore.js` as
+  needed), a cut-size entry in `src/cut.js`, and a photo:
+  `python3 tools/photo.py <plant-id> "File:<Commons file name>"`.
+- **The QR seat tags**: `pip install segno && python3 tools/tags.py` rewrites `site/tags.html`.
+- **New icon art**: give it new file names so installed apps notice the change.
+
+## What is not in this repository
+
+- **The PC half of Ask Muse.** It lives in the Nexus Kit on Josh's PC, shadowfax:
+  `engine\plantbook.ps1`, `engine\plantbook-ask.ps1`, `engine\plantbook.json`,
+  `engine\plantbook-connect.*`, `phone\plantbook.*` and two lines in `engine\phone-server.ps1`.
+  A cloud thread cannot reach those files; changing them takes a thread on his computer. The
+  app's side of the agreement is in `src/app.js`: `api/plantbook/ask` and `api/plantbook/ping`,
+  called with the phone key, and the listener answers this site's address only.
+- **The copy on his PC** (the "Plant Book App" folder) and **the claude.ai preview**. Both are
+  snapshots. Refresh them when Josh asks.

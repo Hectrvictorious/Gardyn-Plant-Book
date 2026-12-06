@@ -8,7 +8,7 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
 
 - **Towers**: both towers drawn as they stand, every yPod a button. *Now* is the Nov 2 maps
   (salad v5, fruiting v9), in place as of Nov 5, plus any steps ticked off; *Next* appears while a
-  tower still has steps to come (the bean swap). Four views: *Light* (Gardyn's zones), *Flavor*
+  tower still has steps to come (choosing the bean's seat; the cucumbers stay). Four views: *Light* (Gardyn's zones), *Flavor*
   (what each plant brings to a salad, one-word heads-ups like bristly or stringy, and your taste-test
   verdicts), *Picking* (days since each leafy pod was picked) and *Pods* (which seats hold a printed
   pod, and how many plantings each has had); on the Picking view, fruit pods show when the flowers
