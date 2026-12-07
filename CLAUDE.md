@@ -47,6 +47,32 @@ Never add a plant, move a plant, or change `pods`, `holds` or `moves` in `src/da
 his explicit yes for that exact change. New candidates go on the Ideas tab, never on the map.
 Seats are tower, row, column: `S3L` is salad row 3 left, `F10C` is fruiting row 10 center.
 
+## His own changes to the towers (`pb:mymap`)
+
+Since 2026.12.07a every seat has *Change this pod*: he pulls, swaps, plants and moves plants and
+puts Caps on or takes them off himself. What he logs is a list of events in `pb:mymap`
+(`{ v: 1, log: [...] }`), replayed over the code's map every time the app opens (`replayMine` in
+`src/app.js`). Each event reads as *live* (still his change, shown with a green dot), *in the map*
+(the code has caught up) or *stale* (the code moved on; the code wins).
+
+- A change he sends with *Tell Claude* is his yes for exactly that change, and nothing more. Bring
+  `pods`, `holds` and `moves` in `src/data.js` up to match it, and only it. Never edit the map to
+  match a change he hasn't sent you.
+- Keep the pod ids the note names. A pod he planted has an id starting `u-`: give the new entry in
+  `pods` that same id, so his picks and harvest log stay with it. A plant he typed by name is filed
+  under an id made from its name (`myPid`: "Lemon Verbena" is `lemon-verbena`); write its page under
+  that id, with sources, like any other page.
+- Once the code matches, the change reads as *in the map* on his phone and its dot goes away. Leave
+  his log alone; the app never needs it cleared.
+- Steps in `moves` that his change settles read as done (`doneBy`). When you catch up the map,
+  remove or close those steps too.
+- `mymap` is in `KEYS`, so backups carry it. Its event shapes are a stored record under the rules
+  above: read old shapes, never rename them.
+- The suggestions are worked out on the phone from the book (`seatFit`, `plantMerit`, `suggestFor`,
+  `rankSeats`): Gardyn's light zones, headroom and Caps, which way a pod faces and leans, the salt
+  rule, pairs, how a plant gives, his verdicts, the shortlist, the seed box and the cat check. When
+  one of those rules changes on the map or in the book, change it there too.
+
 ## What goes on a page
 
 - Gardyn's own words, exactly: Tank, Tank Top-off, Tank Refresh, Plant Food, HydroBoost,
@@ -112,6 +138,8 @@ will notice. Set `NEWS` in `src/app.js` to a few plain sentences; the app shows 
 
 - **A new map version** (with his yes): `pods` (each plant's `now` and `plan` seat), `holds`
   and `moves` in `src/data.js`.
+- **Catching up his changes** (a *Tell Claude* note): the same three, matched to exactly what the
+  note lists, keeping its pod ids (see "His own changes to the towers" above).
 - **A new plant page**: its entry in `src/data.js` (and `src/taste.js` or `src/explore.js` as
   needed), a cut-size entry in `src/cut.js`, and a photo:
   `python3 tools/photo.py <plant-id> "File:<Commons file name>"`.
