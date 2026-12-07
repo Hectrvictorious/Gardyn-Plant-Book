@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'Purslane’s cut rule changed after the topped stem died: pluck leaves and leave the stem, or pinch only the top inch or two above a pair of full-sized leaves, with three or four pairs left below. Never cut a stem back to bare joints. The purslane page, its ruler and the tip of the day all say so now.'; // shown once to returning users
+  const NEWS = 'Change this pod: tap any pod on the towers to pull a plant, swap it, plant one or move one, or to put a Cap on or take it off. For an open seat, the book suggests what suits it; for a plant you pick, it says if another seat suits it better. Your change shows on the map at once with a green dot. Tap Tell Claude, under Your changes, and the maps in the book catch up.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
@@ -13,7 +13,7 @@
     set(k, v) { try { localStorage.setItem('pb:' + k, JSON.stringify(v)); } catch (e) { /* storage off: the page still works */ } if (TRACKED.has(k)) touched(); },
     raw(k, v) { try { if (v == null) localStorage.removeItem('pb:' + k); else localStorage.setItem('pb:' + k, JSON.stringify(v)); } catch (e) {} }
   };
-  const KEYS = ['done', 'care', 'camp', 'notes', 'trail', 'ui', 'seenVersion', 'installLater', 'bowl', 'bowls', 'mgsel', 'pick', 'verdict', 'scout', 'ate', 'foot', 'podseats', 'prints', 'printer', 'fgame', 'harv', 'hamt', 'flow', 'hprice', 'seeds', 'asks'];
+  const KEYS = ['done', 'care', 'camp', 'notes', 'trail', 'ui', 'seenVersion', 'installLater', 'bowl', 'bowls', 'mgsel', 'pick', 'verdict', 'scout', 'ate', 'foot', 'podseats', 'prints', 'printer', 'fgame', 'harv', 'hamt', 'flow', 'hprice', 'seeds', 'asks', 'mymap'];
   /* What counts as something worth backing up: everything but view settings and the game score. */
   const TRACKED = new Set(KEYS.filter(k => !['ui', 'seenVersion', 'installLater', 'bowl', 'mgsel', 'fgame'].includes(k)));
   function touched() { const d = store.get('dirty', null) || { n: 0, since: todayISO() }; d.n++; store.raw('dirty', d); }
@@ -53,13 +53,21 @@
   const POD = {}; P.pods.forEach(p => { POD[p.id] = p; });
   const MOVE_BY_POD = {}; P.moves.forEach(m => { if (m.pod) MOVE_BY_POD[m.pod] = m; });
   const mkey = m => m.pod ? 'm:' + m.pod : m.at ? 'c:' + m.at : 't:' + m.id;
-  const isDone = m => !!DONE[mkey(m)];
-  function cur(pod) { const m = MOVE_BY_POD[pod.id]; return (m && isDone(m)) ? pod.plan : pod.now; }
+  const isDone = m => !!DONE[mkey(m)] || !!doneBy(m);
+  const doneDate = m => DONE[mkey(m)] || (doneBy(m) || {}).d || '';
+  /* A pod's seat today: Josh's own changes first (see "Your changes" below), then the code's map and the steps he's ticked. */
+  function cur(pod) { return pod.id in MINE.seat ? MINE.seat[pod.id] : baseCur(pod); }
+  function baseCur(pod) { const m = BASE_MOVE[pod.id]; return (m && DONE[mkey(m)]) ? pod.plan : pod.now; }
+  function planOf(pod) { return pod.id in MINE.seat ? MINE.seat[pod.id] : pod.plan; }
   function onTowerNow(pod) { return !!parse(cur(pod)); }
   function occupants(slot, except) { return P.pods.filter(p => p.id !== except && cur(p) === slot); }
   function capOnNow(slot) {
+    if (slot in MINE.cap) { if (MINE.cap[slot]) return { cap: true, mine: true, note: 'Cap: you put it on ' + fmtDate(MINE.cap[slot]) }; const b = baseCap(slot); return b && !b.cap ? b : null; }
+    return baseCap(slot);
+  }
+  function baseCap(slot) {
     const capMove = P.moves.find(m => m.kind === 'cap' && m.at === slot);
-    if (capMove && isDone(capMove)) return (P.holds.plan || P.holds.now)[slot] || { cap: true, note: 'Cap' };
+    if (capMove && DONE[mkey(capMove)]) return (P.holds.plan || P.holds.now)[slot] || { cap: true, note: 'Cap' };
     const h = P.holds.now[slot]; return h || null;
   }
   function readiness(m) {
@@ -75,8 +83,9 @@
     const L = {};
     for (let r = 1; r <= 10; r++) for (const c of ['L', 'C', 'R']) L[t + r + c] = { pods: [], hold: null, next: [] };
     if (mode === 'plan') {
-      P.pods.forEach(p => { if (L[p.plan]) L[p.plan].pods.push(p); });
+      P.pods.forEach(p => { const s = planOf(p); if (L[s]) L[s].pods.push(p); });
       const H = P.holds.plan || P.holds.now; Object.keys(H).forEach(s => { if (L[s]) L[s].hold = H[s]; });
+      Object.keys(MINE.cap).forEach(s => { if (L[s]) L[s].hold = capOnNow(s); });
     } else {
       P.pods.forEach(p => { const s = cur(p); if (L[s]) L[s].pods.push(p); });
       Object.keys(L).forEach(s => { L[s].hold = capOnNow(s); });
@@ -85,6 +94,91 @@
     }
     return L;
   }
+
+  /* ----- Your changes (Dec 7, 2026): Josh changes the towers himself -----
+     Pull a pod, plant something, move a plant, put a Cap on or take one off. Each change is kept on this phone, in
+     order (pb:mymap), and replayed over the code's map, each one checked against the seat it started from. When
+     Claude brings the code's map up to date, a change finds its pod already in place and stops applying by itself;
+     if the code has moved that pod on since, the code wins. Nothing is ever applied twice. A pod he plants gets an
+     id ('u-…'), and the code keeps that id when it catches up, so the pod's pickings stay with it. */
+  const BASE_PODS = P.pods.slice(), BASE_POD = Object.assign({}, POD), BASE_MOVE = Object.assign({}, MOVE_BY_POD);
+  const BASE_PLANT = {}; Object.keys(P.plants).forEach(id => { BASE_PLANT[id] = { status: P.plants[id].status, gone: P.plants[id].gone }; });
+  const MINE = { log: [], seat: {}, cap: {}, st: {}, last: {}, diff: new Set(), added: [] };
+  function loadMine() { const m = store.get('mymap', null); MINE.log = m && Array.isArray(m.log) ? m.log.filter(e => e && e.id && e.k) : []; }
+  function saveMine() { if (MINE.log.length) store.set('mymap', { v: 1, log: MINE.log }); else { store.raw('mymap', null); touched(); } }
+  /* st per change: live (on the map now), inmap (the code's map already shows it), stale (the code moved on), note. */
+  function replayMine(log) {
+    const seat = {}, cap = {}, st = {}, last = {}, added = [];
+    const known = id => id in seat || !!BASE_POD[id];
+    const seatOf = id => id in seat ? seat[id] : BASE_POD[id] ? baseCur(BASE_POD[id]) : null;
+    const capAt = sl => sl in cap ? !!cap[sl] : !!(baseCap(sl) || {}).cap;
+    const holder = (sl, except) => { for (const p of BASE_PODS) if (p.id !== except && seatOf(p.id) === sl) return p.id; for (const a of added) if (a.pod !== except && seatOf(a.pod) === sl) return a.pod; return null; };
+    log.forEach(e => {
+      let s = 'stale';
+      if (e.k === 'plant') {
+        if (BASE_POD[e.pod]) s = 'inmap';
+        else { const h = holder(e.at); if (!h) { added.push(e); seat[e.pod] = e.at; if (capAt(e.at)) cap[e.at] = false; s = 'live'; } else if (BASE_POD[h] && BASE_POD[h].p === (e.p || myPid(e.name))) s = 'inmap'; }
+      } else if (e.k === 'pull' || e.k === 'move') {
+        const to = e.k === 'pull' ? 'out' : e.to, base = BASE_POD[e.pod] ? baseCur(BASE_POD[e.pod]) : null;
+        if (!known(e.pod)) s = e.k === 'pull' && !/^u-/.test(e.pod) ? 'inmap' : 'stale';
+        else if (seatOf(e.pod) === e.from && (to === 'out' || !holder(to, e.pod))) { seat[e.pod] = to; if (parse(to) && capAt(to)) cap[to] = false; s = 'live'; }
+        else if (base === to) s = 'inmap';
+      } else if (e.k === 'cap') {
+        if (e.on && holder(e.at)) s = 'stale';
+        else if (capAt(e.at) === !!e.on) s = 'inmap';
+        else { cap[e.at] = e.on ? e.d : false; s = 'live'; }
+      } else s = 'note';
+      st[e.id] = s;
+      if (s === 'live') { if (e.pod) last[e.pod] = e; [e.at, e.from, e.to].forEach(x => { if (parse(x)) last[x] = e; }); }
+    });
+    Object.keys(seat).forEach(id => { if (BASE_POD[id] && baseCur(BASE_POD[id]) === seat[id]) delete seat[id]; });
+    Object.keys(cap).forEach(sl => { if (!!(baseCap(sl) || {}).cap === !!cap[sl]) delete cap[sl]; });
+    const diff = new Set(Object.keys(cap));
+    Object.keys(seat).forEach(id => { if (parse(seat[id])) diff.add(seat[id]); const b = BASE_POD[id] ? baseCur(BASE_POD[id]) : null; if (parse(b)) diff.add(b); });
+    return { seat, cap, st, last, added, diff };
+  }
+  const GLY = { greens: 'leaf', herbs: 'sprig', flowers: 'star', fruit: 'round' };
+  /* A plant he types in is filed under an id made from its name ('Lemon Verbena' → 'lemon-verbena'). When Claude writes
+     its page under that same id, the pod, his notes, photos and seeds all land on the real page. */
+  const myPid = name => String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'my-plant';
+  const podPlant = e => e.p && P.plants[e.p] ? e.p : myPid(e.name || e.label);
+  function applyMine() {
+    const r = replayMine(MINE.log);
+    Object.assign(MINE, r);
+    P.pods.length = 0; BASE_PODS.forEach(p => P.pods.push(p));
+    Object.keys(POD).forEach(k => { if (!BASE_POD[k]) delete POD[k]; });
+    Object.keys(P.plants).forEach(id => { if (P.plants[id].mine) delete P.plants[id]; });
+    r.added.forEach(e => {
+      let pid = e.p;
+      if (!pid || !P.plants[pid]) {   // typed in by name: a page of its own until Claude writes the real one
+        pid = myPid(e.name || e.label);
+        if (!P.plants[pid]) P.plants[pid] = { name: e.name, latin: '', group: e.g || 'greens', glyph: GLY[e.g] || 'leaf', tint: 'leaf', status: 'tower', tags: [], mine: true, gb: {}, about: 'You planted it on ' + fmtDate(e.d) + '. It isn’t in the book yet: tell Claude, and its page gets written.', src: [] };
+      }
+      const pod = { id: e.pod, p: pid, label: e.label || e.name, now: e.at, plan: e.at, mine: e.id };
+      P.pods.push(pod); POD[pod.id] = pod;
+    });
+    // A pod he moved or pulled stops following any step the code still had planned for it.
+    Object.keys(MOVE_BY_POD).forEach(k => { delete MOVE_BY_POD[k]; });
+    Object.keys(BASE_MOVE).forEach(k => { if (!(k in r.seat)) MOVE_BY_POD[k] = BASE_MOVE[k]; });
+    // A plant he planted from the Ideas (or the dome, or the retired list) is on the towers now; one whose last pod he pulled is retired.
+    Object.keys(BASE_PLANT).forEach(id => { const pl = P.plants[id]; if (pl) { pl.status = BASE_PLANT[id].status; pl.gone = BASE_PLANT[id].gone; } });
+    const on = {}, wait = {}, outBy = {};
+    P.pods.forEach(p => { const s = cur(p); if (parse(s)) on[p.p] = 1; else if (s === 'out') { if (p.id in r.seat) outBy[p.p] = r.last[p.id] || { d: '' }; } else wait[p.p] = 1; });
+    Object.keys(P.plants).forEach(id => {
+      const pl = P.plants[id];
+      if (on[id]) { if (pl.status !== 'tower' && pl.status !== 'micro') { pl.status = 'tower'; pl.gone = undefined; } }
+      else if (outBy[id] && !wait[id] && (pl.status === 'tower' || pl.mine)) { pl.status = 'retired'; pl.gone = 'You pulled it' + (outBy[id].d ? ' on ' + fmtDate(outBy[id].d) : '') + '.'; }
+    });
+  }
+  /* A step in the code's list that his own change settled: a pod he moved or pulled, a Cap he set, or a seat he chose. */
+  function doneBy(m) {
+    if (!m) return null;
+    if (m.pod) return m.pod in MINE.seat ? MINE.last[m.pod] || { d: '' } : null;
+    if (m.kind === 'cap') return m.at in MINE.cap ? MINE.last[m.at] || { d: '' } : null;
+    if (m.kind === 'task' && /-seat$/.test(m.id)) { const p = BASE_PODS.find(x => x.plan === 'tbd' && x.id in MINE.seat && (parse(MINE.seat[x.id]) || MINE.seat[x.id] === 'out')); return p ? MINE.last[p.id] || { d: '' } : null; }
+    return null;
+  }
+  loadMine(); applyMine();
 
   /* ----- Plant glyphs (32 x 32, drawn for this app) ----- */
   const petals = [0, 45, 90, 135, 180, 225, 270, 315].map(a => '<ellipse cx="16" cy="5.6" rx="2.5" ry="4.1" transform="rotate(' + a + ' 16 13)"/>').join('');
@@ -150,9 +244,10 @@
     const caps = Object.values(L).filter(c => !c.pods.length && c.hold && c.hold.cap).length;
     $('towerName').textContent = P.towers[t].name;
     $('towerCount').textContent = planted + ' planted' + (caps ? ' · ' + caps + (caps === 1 ? ' Cap' : ' Caps') : '') + ' · ' + (30 - planted - caps) + ' open';
+    const mineHere = [...MINE.diff].some(s => s[0] === t);
     $('towerSub').textContent = mode === 'plan'
       ? 'After the steps still to come, with each plant in the seat it moves to.'
-      : (pending ? 'The tower as it stands: the Nov 2 map, in place as of Nov 5. A pink mark means a step is still to come.' : 'The tower as it stands: the Nov 2 map, in place as of Nov 5. Tap any pod.');
+      : 'The tower as it stands: the Nov 2 map, in place as of Nov 5' + (mineHere ? ', with your changes since (a green dot marks each)' : '') + '. ' + (pending ? 'A pink mark means a step is still to come.' : 'Tap any pod to see it or change it.');
     if (UI.lens === 'pick') $('towerSub').textContent = mode === 'plan' ? 'Picking shows on the Now map.' : 'Colored by picking: about once a week keeps leafy plants from bolting. Fruit shows when the flowers you’ve logged should ripen. Tap a pod to log it, or open the picking round from the Today strip.';
     else if (UI.lens === 'flavor') $('towerSub').textContent = 'Colored by what each plant brings to a salad. The word on each pod is its taste, or a heads-up marked ! before you eat it. Tap a pod for texture and pairings.';
     else if (UI.lens === 'pods') { const n = Object.keys(PODS.seats).filter(x => x[0] === t).length; $('towerSub').textContent = mode === 'plan' ? 'Printed pods show on the Now map.' : n + ' of 30 seats on this tower ' + (n === 1 ? 'is' : 'are') + ' in a printed pod. Tap a pod to mark one, or to count a replanting.'; }
@@ -172,13 +267,15 @@
     if (UI.lens === 'flavor') $('legendFlavor').innerHTML = P.roleOrder.filter(r => r !== 'topper').map(r => '<span><i class="sw ax-' + r + '"></i>' + esc(P.roles[r].name) + '</span>').join('') + '<span><b class="flagk" aria-hidden="true">!</b>a heads-up before you eat it</span>';
     const pendKind = k => P.pods.some(p => { const m = MOVE_BY_POD[p.id]; return m && m.kind === k && !isDone(m) && parse(cur(p)) && parse(cur(p)).t === t; });
     const outs = pendKind('out'), mvs = pendKind('move');
-    $('legendMove').innerHTML = !pending ? '' : mode === 'plan' ? '<span><i class="chip" style="background:var(--band);color:var(--band-ink)">new</i>&nbsp;planted next</span>' : (mvs ? '<span><i class="chip acc">→</i>&nbsp;moves next</span>' : '') + (outs ? '<span><i class="chip" style="background:var(--ink-2);color:var(--surface)">✕</i>&nbsp;comes out</span>' : '');
-    renderDome();
+    $('legendMove').innerHTML = (!pending ? '' : mode === 'plan' ? '<span><i class="chip" style="background:var(--band);color:var(--band-ink)">new</i>&nbsp;planted next</span>' : (mvs ? '<span><i class="chip acc">→</i>&nbsp;moves next</span>' : '') + (outs ? '<span><i class="chip" style="background:var(--ink-2);color:var(--surface)">✕</i>&nbsp;comes out</span>' : '')) +
+      (mineHere && mode === 'now' ? '<span><i class="mine-dot" aria-hidden="true"></i>your change</span>' : '');
+    renderDome(); renderMine();
   }
 
   function podHTML(slot, cell, mode) {
     const z = zoneOf(slot), f = facing(slot), p = parse(slot);
     const cls = ['pod', 'z-' + z, 'f-' + f];
+    const yours = mode === 'now' && MINE.diff.has(slot); if (yours) cls.push('mine');
     const where = 'Row ' + p.r + ' ' + COL[p.c] + ', ' + ZONE[z].toLowerCase() + ', faces ' + f;
     let inner = '', label = '';
     if (cell.pods.length) {
@@ -186,7 +283,7 @@
       const m = MOVE_BY_POD[pod.id];
       let badge = '';
       if (mode === 'now' && m && !isDone(m)) { badge = m.kind === 'out' ? '<span class="mv out" aria-hidden="true">✕</span>' : '<span class="mv" aria-hidden="true">→</span>'; cls.push('moving'); }
-      if (mode === 'plan' && pod.now !== pod.plan) badge = '<span class="mv from" aria-hidden="true">' + (parse(pod.now) ? '↥' : 'new') + '</span>';
+      if (mode === 'plan' && pod.now !== pod.plan && !(pod.id in MINE.seat)) badge = '<span class="mv from" aria-hidden="true">' + (parse(pod.now) ? '↥' : 'new') + '</span>';
       if (badge) cls.push(/>new</.test(badge) ? 'hasnew' : 'hasmv');
       if (cell.pods.length > 1) cls.push('clash');
       const lens = UI.lens === 'flavor' && pl.flav;
@@ -199,13 +296,13 @@
       const tg = (pk || pz) ? esc(pkTag) : lens ? esc(pl.flav.flag || (pl.flav.flavor.find(x => x !== 'mild' && x.length <= 9) || pl.flav.flavor.find(x => x !== 'mild') || pl.flav.flavor[0]).replace(/ \(.*\)/, '')) : tagStr(pl);
       const vd = lens && VERD[pod.p] ? VERD[pod.p].v : '';
       inner = '<span class="top">' + plantGlyph(pl) + '<span class="t' + ((pk || pz) ? ' fwt' : lens ? ' fwt' + (pl.flav.flag ? ' flagged' : '') : '') + '">' + tg + (cell.pods.length > 1 ? ' +' + (cell.pods.length - 1) : '') + '</span></span><span class="n">' + esc(pod.label) + (vd ? ' <span class="vb vd-' + vd + '" title="Your verdict: ' + VNAME[vd] + '">' + ({ keep: '✓', retry: '↻', retire: '✕' })[vd] + '</span>' : '') + '</span>' + badge;
-      label = where + ': ' + cell.pods.map(x => x.label).join(' and ') + (badge ? (mode === 'now' ? ', move waiting' : ', moved here') : '');
+      label = where + ': ' + cell.pods.map(x => x.label).join(' and ') + (badge ? (mode === 'now' ? ', move waiting' : ', moved here') : '') + (yours ? ', your change' : '');
       return '<button class="' + cls.join(' ') + '" data-slot="' + slot + '" data-pod="' + pod.id + '" aria-label="' + esc(label) + '">' + inner + '</button>';
     }
     if (cell.hold && cell.hold.cap) {
       cls.push('cap');
       inner = '<span class="top">' + glyph('cap', 'leaf') + '</span><span class="n">Cap</span>';
-      label = where + ': Cap';
+      label = where + ': Cap' + (yours ? ', your change' : '');
     } else {
       cls.push('open');
       let txt = 'open';
@@ -214,14 +311,14 @@
       else if (cell.hold && (cell.hold.tag || cell.hold.note)) { txt = esc(cell.hold.tag || cell.hold.note.split(':')[0].toLowerCase()); if (cell.hold.free) cls.push('free'); }
       if (UI.lens === 'pods' && mode === 'now' && PODS.seats[slot]) { cls.push('k-printed'); txt = 'printed pod'; }
       inner = '<span class="n">' + txt + '</span>';
-      label = where + ': ' + txt.replace(/<[^>]+>/g, '');
+      label = where + ': ' + txt.replace(/<[^>]+>/g, '') + (yours ? ', your change' : '');
     }
     return '<button class="' + cls.join(' ') + '" data-slot="' + slot + '" aria-label="' + esc(label) + '">' + inner + '</button>';
   }
 
   function renderDome() {
     const t = UI.tower;
-    const list = P.pods.filter(p => (p.now === 'dome' || p.now === 'sow') && parse(p.plan) && parse(p.plan).t === t && !(MOVE_BY_POD[p.id] && isDone(MOVE_BY_POD[p.id])));
+    const list = P.pods.filter(p => (p.now === 'dome' || p.now === 'sow') && !(p.id in MINE.seat) && parse(p.plan) && parse(p.plan).t === t && !(MOVE_BY_POD[p.id] && isDone(MOVE_BY_POD[p.id])));
     $('domeSec').hidden = !list.length;
     $('domeTitle').textContent = list.some(p => p.now === 'dome') ? 'In the dome, headed here' : 'Still to sow';
     $('dome').innerHTML = list.map(p => { const pl = P.plants[p.p]; return '<button data-pod="' + p.id + '" data-open="plant">' + plantGlyph(pl) + esc(p.label) + ' <small>' + (p.now === 'sow' ? 'to sow · ' : '') + '→ ' + esc(seatName(p.plan)) + '</small></button>'; }).join('');
@@ -297,30 +394,37 @@
   }
   function seatCard(pod) {
     const pl = P.plants[pod.p]; const m = MOVE_BY_POD[pod.id];
-    const here = UI.mode === 'plan' ? pod.plan : cur(pod);
+    const here = UI.mode === 'plan' ? planOf(pod) : cur(pod);
     const onTower = parse(here);
+    const mine = pod.id in MINE.seat ? MINE.last[pod.id] : null;   // his own change put it where it is
     let h = '<div class="seat' + (m && !isDone(m) ? ' acc' : '') + '">';
     h += '<div class="eyebrow">' + esc(pod.label) + (UI.mode === 'plan' ? ' · next' : ' · now') + '</div>';
     if (onTower) {
       const z = zoneOf(here);
       h += '<h3>' + esc(seatTitle(here)) + '</h3><div class="btnrow"><span class="chip z-' + z + '">' + ZONE[z] + '</span><span class="chip">Faces ' + facing(here) + ' ' + (facing(here) === 'right' ? '►' : '◄') + '</span></div>';
       const lines = [seatCheck(pl, here), leanText(here), twoUp(here, UI.mode)];
-      const partner = partnerOf(pod); if (partner) { const ps = UI.mode === 'plan' ? partner.plan : cur(partner); lines.push('Its pair, ' + partner.label + ', is ' + (parse(ps) ? 'at ' + seatName(ps, parse(ps).t !== parse(here).t) : 'in ' + seatName(ps)) + '.'); }
-      if (pod.seat) lines.push(pod.seat);
-      if (pod.was && UI.mode === 'now') lines.push(pod.was === 'dome' ? 'Planted from the dome in the Nov 2 re-seating.' : 'Moved here from ' + seatName(pod.was, parse(pod.was).t !== parse(here).t) + ' in the Nov 2 re-seating.');
+      const partner = partnerOf(pod); if (partner) { const ps = UI.mode === 'plan' ? planOf(partner) : cur(partner); lines.push('Its pair, ' + partner.label + ', is ' + (parse(ps) ? 'at ' + seatName(ps, parse(ps).t !== parse(here).t) : ps === 'out' ? 'pulled' : 'in ' + seatName(ps)) + '.'); }
+      if (mine) lines.push(mine.k === 'plant' ? 'You planted it here on ' + fmtDate(mine.d) + '.' : 'You moved it here from ' + (parse(mine.from) ? seatName(mine.from, parse(mine.from).t !== parse(here).t) : mine.from === 'out' ? 'the pulled pods' : seatName(mine.from)) + ' on ' + fmtDate(mine.d) + '.');
+      else if (pod.mine) lines.push('You planted it here.');
+      else {
+        if (pod.seat) lines.push(pod.seat);
+        if (pod.was && UI.mode === 'now') lines.push(pod.was === 'dome' ? 'Planted from the dome in the Nov 2 re-seating.' : 'Moved here from ' + seatName(pod.was, parse(pod.was).t !== parse(here).t) + ' in the Nov 2 re-seating.');
+      }
       h += '<ul>' + lines.filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
     } else {
-      h += '<h3>' + (here === 'dome' ? 'In the dome' : here === 'sow' ? 'Not sown yet' : here === 'tbd' ? 'Seat to choose' : 'Out') + '</h3>';
+      h += '<h3>' + (here === 'dome' ? 'In the dome' : here === 'sow' ? 'Not sown yet' : here === 'tbd' ? 'Seat to choose' : mine ? 'Pulled ' + fmtDate(mine.d) : 'Out') + '</h3>';
+      if (mine && mine.from && parse(mine.from)) h += '<p class="small" style="margin:0">It was at ' + esc(seatName(mine.from, true)) + '.</p>';
     }
     if (pod.unsure) h += '<p class="small" style="margin:0"><b>To confirm:</b> ' + esc(pod.unsure) + '</p>';
     if (pod.note) h += '<p class="small" style="margin:0">' + esc(pod.note) + '</p>';
     if (onTower && UI.mode !== 'plan') { const pk = pickable(pod), last = PICK[pod.id], td = last === todayISO(); h += '<div class="pickrow">' + (pk ? '<span class="small">' + (td ? 'Picked today' : last ? 'Last picked ' + fmtDate(last) : 'No picking logged yet') + '</span>' : '<span></span>') + '<span class="btnrow">' + (pk ? '<button class="btn small' + (td ? ' ghost' : '') + '" data-act="pickToggle" data-pod="' + pod.id + '">' + (td ? 'Undo' : 'Picked today') + '</button>' : '') + '<button class="btn small ghost" data-act="copyLink" data-slot="' + here + '">Copy link</button></span></div>' + podRow(here); }
+    if (UI.mode !== 'plan') h += '<div class="btnrow">' + (onTower ? '<button class="btn small" data-act="chOpen" data-slot="' + here + '">Change this pod</button>' : '<button class="btn small" data-act="chAway" data-pod="' + pod.id + '">' + (here === 'out' ? 'Put it back in a seat' : 'Choose its seat') + '</button>') + '</div>';
     if (m) {
       const done = isDone(m);
       const dest = m.kind === 'out' ? 'Comes out' : 'Moves to ' + seatName(pod.plan, true);
       const ph = P.phases[m.phase];
       const rd = readiness(m);
-      h += '<div class="callout"><b>' + esc(done ? (m.kind === 'out' ? 'Out since ' : 'Moved on ') + fmtDate(DONE[mkey(m)]) : dest) + '</b>' +
+      h += '<div class="callout"><b>' + esc(done ? (m.kind === 'out' ? 'Out since ' : 'Moved on ') + fmtDate(doneDate(m)) : dest) + '</b>' +
         (done ? '' : '<div class="small">' + esc(ph ? ph.title : '') + (m.when ? ' · ' + esc(m.when) : '') + '</div>' + (rd.ready ? '' : '<div class="small" style="color:var(--warn)">Waiting: ' + esc(rd.why) + '.</div>')) +
         '<div class="btnrow" style="margin-top:8px"><button class="btn small ' + (done ? 'ghost' : 'primary') + '" data-act="toggleMove" data-pod="' + pod.id + '">' + (done ? 'Undo' : (m.kind === 'out' ? 'Mark it out' : 'Mark it moved')) + '</button></div></div>';
     }
@@ -329,7 +433,7 @@
   function plantSheet(pid, podId) {
     const pl = P.plants[pid]; if (!pl) return;
     const pods = P.pods.filter(p => p.p === pid);
-    let h = '<div class="ph"><div class="gwrap">' + plantGlyph(pl) + '</div><div><div class="eyebrow">' + esc(P.groups[pl.group]) + (pl.notGardyn ? ' · not in Gardyn’s catalog' : ' · Gardyn Plant Book') + statusWord(pl) + '</div><h2 id="sheetTitle">' + esc(pl.name) + (tagStr(pl) ? ' <span class="muted" style="font-size:18px">' + tagStr(pl) + '</span>' : '') + '</h2><div class="latin">' + esc(pl.latin) + '</div>' + (pl.flav ? '<div class="tnote">' + esc(pl.flav.flavor.join(', ').replace(/^./, c => c.toUpperCase())) + (pl.flav.texture && pl.flav.texture[0] ? ' · ' + esc(pl.flav.texture[0]) : '') + '</div>' : '') + '</div></div>';
+    let h = '<div class="ph"><div class="gwrap">' + plantGlyph(pl) + '</div><div><div class="eyebrow">' + esc(P.groups[pl.group]) + (pl.mine ? ' · added by you' : pl.notGardyn ? ' · not in Gardyn’s catalog' : ' · Gardyn Plant Book') + statusWord(pl) + '</div><h2 id="sheetTitle">' + esc(pl.name) + (tagStr(pl) ? ' <span class="muted" style="font-size:18px">' + tagStr(pl) + '</span>' : '') + '</h2><div class="latin">' + esc(pl.latin) + '</div>' + (pl.flav ? '<div class="tnote">' + esc(pl.flav.flavor.join(', ').replace(/^./, c => c.toUpperCase())) + (pl.flav.texture && pl.flav.texture[0] ? ' · ' + esc(pl.flav.texture[0]) : '') + '</div>' : '') + '</div></div>';
     h += readyBlock(pid, pl);
     const fv = pl.flav;
     if (fv && fv.warn && fv.warn.length) h += '<div class="warn"><b>Before you eat it</b><ul>' + fv.warn.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
@@ -346,7 +450,7 @@
     if (fb.length) h += '<div class="forblinks">' + fb.map(x => '<button class="forblink" data-act="forbItem" data-id="' + x.id + '"><span class="eyebrow">Forbidden Shelf</span><b>' + esc(x.name) + '</b><span aria-hidden="true">›</span></button>').join('') + '</div>';
     h += '<div class="block"><h3>Growing basics</h3>' + statTiles(pl) + (pl.gb && pl.gb.zoneNote ? '<p class="small">' + esc(pl.gb.zoneNote) + '</p>' : '') + (pl.gb && pl.gb.note ? '<p class="small">' + esc(pl.gb.note) + '</p>' : '') + '</div>';
     if (pods.length) {
-      h += '<div class="block"><h3>On your towers</h3><ul>' + pods.map(p => { const c = cur(p), m = MOVE_BY_POD[p.id]; const now = parse(c) ? seatName(c, true) : seatName(c); const plan = p.plan === 'out' ? 'comes out' : seatName(p.plan, true); return '<li><button class="btn small ghost" data-open="pod" data-pod="' + p.id + '">' + esc(p.label) + '</button> ' + esc(now) + (m && !isDone(m) ? ' → ' + esc(plan) : '') + '</li>'; }).join('') + '</ul></div>';
+      h += '<div class="block"><h3>On your towers</h3><ul>' + pods.map(p => { const c = cur(p), m = MOVE_BY_POD[p.id]; const now = parse(c) ? seatName(c, true) : c === 'out' && MINE.last[p.id] ? 'pulled ' + fmtDate(MINE.last[p.id].d) : seatName(c); const plan = p.plan === 'out' ? 'comes out' : seatName(p.plan, true); return '<li><button class="btn small ghost" data-open="pod" data-pod="' + p.id + '">' + esc(p.label) + '</button> ' + esc(now) + (m && !isDone(m) ? ' → ' + esc(plan) : '') + '</li>'; }).join('') + '</ul></div>';
     }
     if (pl.yours && pl.yours.length) h += '<div class="block"><h3>Your notes</h3><ul>' + pl.yours.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
     if (pl.harvest) h += '<div class="block"><h3>Harvest</h3><ul>' + pl.harvest.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
@@ -355,7 +459,8 @@
     if (pl.about || pl.origin) h += '<div class="block"><h3>Qualities and origin</h3>' + (pl.about ? '<p>' + esc(pl.about) + '</p>' : '') + (pl.origin ? '<p class="small" style="margin-top:6px">' + esc(pl.origin) + '</p>' : '') + '</div>';
     h += seedBlock(pid);
     h += journalHTML(pid);
-    h += '<p class="src">Sources: ' + (pl.src || []).map(s => '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a>').join(' · ') + '</p>';
+    if (pl.src && pl.src.length) h += '<p class="src">Sources: ' + pl.src.map(s => '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a>').join(' · ') + '</p>';
+    else if (pl.mine) h += '<p class="src">No sources yet: Claude looks it up when writing its page.</p>';
     showSheet(h, { kind: 'plant', pid, podId });
     paintPhotos(pid);
   }
@@ -517,17 +622,449 @@
     const mode = UI.mode, L = layout(parse(slot).t, mode), cell = L[slot], z = zoneOf(slot);
     let h = '<div><div class="eyebrow">' + (mode === 'plan' ? 'Next' : 'Now') + '</div><h2 id="sheetTitle">' + esc(seatTitle(slot)) + '</h2></div>';
     h += '<div class="seat"><div class="btnrow"><span class="chip z-' + z + '">' + ZONE[z] + '</span><span class="chip">Faces ' + facing(slot) + '</span></div><ul>';
-    if (cell.hold && cell.hold.note) h += '<li>' + esc(cell.hold.note) + '.</li>';
+    if (cell.hold && cell.hold.note) h += '<li>' + esc(cell.hold.note.replace(/\.$/, '')) + '.</li>';
     else if (cell.hold && cell.hold.cap) h += '<li>A Cap keeps this pod clear.</li>';
     else h += '<li>Open.</li>';
     if (cell.next && cell.next.length) h += '<li>Next in: ' + esc(cell.next.map(p => p.label).join(', ')) + ' (from ' + esc(seatName(cell.next[0].now, true)) + ').</li>';
     if (cell.capNext) h += '<li>A Cap goes on here next.</li>';
-    h += '<li>' + esc(leanText(slot)) + '</li><li>' + esc(twoUp(slot, mode)) + '</li></ul></div>';
+    const said = mode !== 'plan' && MINE.last[slot] ? mineSaid(MINE.last[slot], slot) : '';
+    h += '<li>' + esc(leanText(slot)) + '</li><li>' + esc(twoUp(slot, mode)) + '</li>' + (said ? '<li>' + esc(said) + '</li>' : '') + '</ul></div>';
+    if (mode !== 'plan') h += '<div class="block"><h3>Change this pod</h3><div class="stack">' + chOptions(slot, null, !!(cell.hold && cell.hold.cap)) + '</div></div>';
     const fits = Object.entries(P.plants).filter(([id, pl]) => pl.status === 'idea' && pl.gb && pl.gb.zone && (pl.group === 'fruit') === (parse(slot).t === 'F') && Math.abs(ZRANK[pl.gb.zone] - ZRANK[z]) <= (z === 'low' ? 0 : 1)).slice(0, 4);
     if (fits.length && !cell.hold?.cap) h += '<div class="block"><h3>Ideas that suit this light</h3><div class="dome">' + fits.map(([id, pl]) => '<button data-open="plant" data-pid="' + id + '">' + plantGlyph(pl) + esc(pl.name) + '</button>').join('') + '</div></div>';
     if (mode !== 'plan' && !(cell.hold && cell.hold.cap)) h += '<div class="seat">' + podRow(slot) + '</div>';
     h += '<div class="btnrow"><button class="btn small ghost" data-act="copyLink" data-slot="' + slot + '">Copy a link to this seat</button></div>';
     showSheet(h, { kind: 'seat', slot });
+  }
+
+  /* ----- Change this pod (Dec 7, 2026) -----
+     Josh changes a seat himself: pull a plant, swap it, plant one the book suggests or one he picks, move one, or put
+     a Cap on or take it off. The suggestions are worked out here, offline, from the book: Gardyn's light zone for the
+     seat, headroom two rows up and down, the pod it leans toward, pairs, the salt rule under the tomatoes, how the
+     plant gives, his verdicts and shortlist, the seed box and the cat check. Each change goes on the map at once and
+     into "Your changes" (above), where he can undo it or send it to Claude. A change he logs is his yes for exactly
+     that change, so Claude brings the maps in the code up to match. */
+  const SALTY = /^(Phaseolus|Pisum|Fragaria|Melothria)\b/, BEANY = /^(Phaseolus|Pisum)\b/;
+  const FRAC_N = { '½': 0.5, '¼': 0.25, '¾': 0.75 };
+  const GROUP_SHORT = { greens: 'Greens', herbs: 'Herb', flowers: 'Flower', fruit: 'Fruit' };
+  const STATUS_SHORT = { tower: 'on the towers', planned: 'planned', dome: 'in the dome', idea: 'an idea', retired: 'retired' };
+  /* Gardyn's plant size as inches: 'Under 1 ft' 10, '1½–3 ft' 36, '12–15 in' 15; vines count as 48. */
+  function heightIn(pl) {
+    const s = String((pl && pl.gb && pl.gb.size) || ''); if (/vine/i.test(s)) return 48;
+    const nums = (s.replace(/(\d?)([½¼¾])/g, (x, d, f) => String((+d || 0) + FRAC_N[f])).match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    if (!nums.length) return null;
+    let n = Math.max(...nums) * (/ft/.test(s) ? 12 : 1);
+    if (/^under/i.test(s)) n -= 2;
+    if (/\+/.test(s)) n += 2;
+    return n;
+  }
+  function isBig(pid) { const pl = P.plants[pid]; if (!pl) return false; const h = heightIn(pl); return (pl.tags || []).includes('giant') || (h != null && h >= 21) || /vine|trail/i.test((pl.gb || {}).size || ''); }
+  const salty = pid => { const pl = P.plants[pid]; return !!pl && (SALTY.test(pl.latin || '') || ['green-beans', 'strawberry', 'cucamelon'].includes(pid)); };
+  const beany = pid => { const pl = P.plants[pid]; return !!pl && (BEANY.test(pl.latin || '') || pid === 'green-beans'); };
+  function tomatoAbove(slot) { const s = parse(slot); return P.pods.some(p => { const q = parse(cur(p)); return p.p === 'yellow-cherry-tomato' && q && q.t === s.t && q.c === s.c && q.r < s.r; }); }
+  const leanTo = sl => { const s = parse(sl), out = s.r % 2 ? 'R' : 'L'; return s.c === out ? null : s.t + s.r + (s.c === 'C' ? out : 'C'); };
+  const waitingPods = () => P.pods.filter(p => { const c = cur(p); return !parse(c) && c !== 'out'; });
+  const pulledPods = () => P.pods.filter(p => cur(p) === 'out' && p.id in MINE.seat);
+
+  /* How well a plant suits a seat: a score to rank by, and the reasons in plain words.
+     ex: a pod that is leaving (the one swapped out, or the one being moved), counted as gone. */
+  function seatFit(pid, slot, ex, L) {
+    const pl = P.plants[pid], s = parse(slot), good = [], warn = [];
+    let sc = 0;
+    L = L || layout(s.t, 'now');
+    const podAt = sl => { const c = L[sl]; return c ? c.pods.find(p => p.id !== ex) || null : null; };
+    const hold = L[slot] && L[slot].hold;
+    // Light: Gardyn's zones. A vine in Gardyn's vine seat starts low and climbs the Trellis into the light.
+    const want = pl.gb && pl.gb.zone, z = zoneOf(slot), size = (pl.gb || {}).size || '', vine = /vine/i.test(size);
+    const vineSeat = vine && s.t === 'F' && s.c === 'C' && s.r >= 9;
+    if (vineSeat) { sc += 3; good.push('Gardyn’s vine seat: it starts low and climbs the Trellis toward the high light.'); }
+    else if (want) {
+      const d = ZRANK[z] - ZRANK[want];
+      if (d === 0) { sc += 3; good.push(ZONE[z] + ', Gardyn’s own zone for it.'); }
+      else if (d === 1) { sc += 2; good.push(ZONE[z] + ', one zone brighter than Gardyn lists; its kit layouts do the same.'); }
+      else if (d === -1) { sc += 0.5; warn.push(ZONE[z] + ', one zone dimmer than Gardyn lists, which its fallback rule allows.'); }
+      else { sc -= 4; warn.push(ZONE[z] + ', two zones ' + (d > 0 ? 'brighter' : 'dimmer') + ' than Gardyn lists for it.'); }
+    } else warn.push('Gardyn lists no light zone for it, so the light here is a guess.');
+    // The right tower
+    if ((pl.group === 'fruit') !== (s.t === 'F')) { sc -= 3; warn.push(pl.group === 'fruit' ? 'A fruiting plant, and fruit goes on the fruiting tower.' : 'The fruiting tower is kept for fruit.'); }
+    // What the map holds this seat for
+    if (hold && hold.tag === 'canopy' && tomatoAbove(slot)) { sc -= 3; warn.push('Kept open for the tomato canopy and root zone.'); }
+    if (hold && /bean/.test(hold.tag || '') && P.pods.some(p => beany(p.p) && !parse(cur(p)) && cur(p) !== 'out')) {
+      if (beany(pid)) { sc += 2; good.push('The bean seat, in the center Column the salt rule asks for.'); }
+      else { sc -= 1; warn.push('Held for the bean that’s still in the dome.'); }
+    }
+    if (hold && hold.free) { sc += 1; good.push('Kept free on the map: nothing else needs it.'); }
+    // Headroom: the pod two rows up on its own side, and a big plant two rows down that needs this seat
+    const big = isBig(pid);
+    if (big) {
+      if (s.r <= 2) { sc += 2; good.push('Top of the tower: open air above it, room for a big plant.'); }
+      else if (!vine) {
+        const upS = s.t + (s.r - 2) + s.c, up = podAt(upS);
+        if (up) { sc -= 3; warn.push('A big plant: it would grow into ' + up.label + ', two rows up.'); }
+        else if (L[upS].hold && L[upS].hold.cap) { sc += 1.5; good.push('A Cap two rows up keeps its headroom clear.'); }
+        else { sc += 0.5; good.push('Open two rows up; a Cap there would keep its headroom.'); }
+      }
+    }
+    if (s.r <= 8) { const dn = podAt(s.t + (s.r + 2) + s.c); if (dn && isBig(dn.p)) { sc -= big ? 3 : 2; warn.push('This is the headroom for ' + dn.label + ', two rows down.'); } }
+    // Leaning: the pod at the arrow end leans into open air
+    const lt = leanTo(slot);
+    if (big) { if (!lt) { sc += 1; good.push('Leans off the tower into open air.'); } else { const nb = podAt(lt); if (nb && isBig(nb.p)) { sc -= 1; warn.push('Leans into ' + nb.label + ' beside it.'); } } }
+    ['L', 'C', 'R'].forEach(c => { const sl = s.t + s.r + c; if (sl === slot) return; const nb = podAt(sl); if (nb && isBig(nb.p) && leanTo(sl) === slot) { sc -= 0.5; warn.push(nb.label + ', beside it, leans this way.'); } });
+    // Pairs: favorites run as pairs, never two rows apart in one Column
+    const mates = P.pods.filter(p => p.p === pid && p.id !== ex && parse(cur(p)));
+    if (mates.length === 1) {
+      const m = mates[0], q = parse(cur(m));
+      if (q.t === s.t && q.c === s.c && Math.abs(q.r - s.r) === 2) { sc -= 2.5; warn.push('Two rows from ' + m.label + ' in the same Column: one would grow into the other.'); }
+      else { sc += 1.5; good.push('A partner for ' + m.label + ' at ' + seatName(cur(m), q.t !== s.t) + ': you run favorites as pairs.'); }
+    } else if (mates.length > 1) { sc -= 0.5 * (mates.length - 1); warn.push('You grow ' + mates.length + ' already.'); }
+    // The salt rule (fruiting tower)
+    if (s.t === 'F' && s.c !== 'C' && s.r >= 3 && s.r <= 6 && salty(pid) && tomatoAbove(slot)) { sc -= 6; warn.push('The salt rule: nothing salt-sensitive in an outer pod of rows 3–6 while the tomato above it stands.'); }
+    // Shape and the window
+    if (/trail/i.test(size)) { if (s.c === 'C') { sc -= 1; warn.push('It trails, and trails best from an outer pod.'); } else { sc += 1; good.push('Trails off the outer edge.'); } }
+    if (s.t === 'S' && s.c === 'R' && want === 'high') { sc += 0.5; good.push('Gets the window’s morning sun.'); }
+    if (hold && hold.cap) warn.push('Planting here takes the Cap off.');
+    return { sc, good, warn };
+  }
+  /* What the plant brings wherever it goes: how it gives, your verdicts, the shortlist, the seed box, the cat. */
+  function plantMerit(pid) {
+    const pl = P.plants[pid], good = [], warn = [], info = [];
+    let sc = 0;
+    const gv = givesOf(pid);
+    if (gv && gv.k === 'keeps') { sc += 2; good.push('Keeps giving.'); }
+    else if (gv && gv.k === 'while') { sc += 0.5; info.push('Gives for a while.' + (gv.note ? ' ' + String(gv.note).replace(/\.\s.*$/, '.') : '')); }
+    else if (gv && gv.k === 'once') { sc -= 2; warn.push('One harvest, and your rule is to grow what keeps giving.'); }
+    const vd = (VERD[pid] || {}).v;
+    if (vd === 'keep') { sc += 2; good.push('Your verdict: keep.'); }
+    else if (vd === 'retry') { sc += 1; good.push('Your verdict: worth a retry.'); }
+    else if (vd === 'retire') { sc -= 8; warn.push('Your verdict: retire.'); }
+    if ((pl.tags || []).includes('fav')) { sc += 1; good.push('One of your favorites.'); }
+    if (SCOUT[pid]) { sc += 1.5; good.push('On your shortlist.'); }
+    if (seedsOf(pid).some(x => !seedOut(x))) { sc += 1.5; good.push('In your seed box.'); }
+    else if (pl.status === 'idea' || pl.status === 'retired') info.push('Nothing in the seed box for it yet.');
+    if (pl.status === 'retired' && pl.gone) warn.push('Retired: ' + pl.gone);
+    const pet = P.pets[pid];   // the cat check: a chip on the cards, the whole line when he looks closer
+    return { sc, good, warn, info, pet: pet ? { w: !!pet.toxic, t: 'For the cat: ' + pet.text } : null };
+  }
+  function suggestFor(slot, ex) {
+    const s = parse(slot), L = layout(s.t, 'now'), out = [];
+    Object.keys(P.plants).forEach(pid => {
+      const pl = P.plants[pid];
+      if (!['tower', 'planned', 'dome', 'idea'].includes(pl.status) || pl.mine || !(pl.gb && pl.gb.zone) || (pl.group === 'fruit') !== (s.t === 'F') || (VERD[pid] || {}).v === 'retire') return;
+      const f = seatFit(pid, slot, ex, L), m = plantMerit(pid);
+      out.push({ pid, sc: f.sc + m.sc, f, m });
+    });
+    return out.sort((a, b) => b.sc - a.sc || P.plants[a.pid].name.localeCompare(P.plants[b.pid].name));
+  }
+  function openSeats(t, ex) { const L = layout(t, 'now'); return Object.keys(L).filter(sl => !L[sl].pods.some(p => p.id !== ex) && !(L[sl].hold && L[sl].hold.cap)); }
+  /* The open seats (no plant, no Cap) ranked for a plant: on its own tower (fruit on the fruiting tower, the rest on the
+     salad tower) and on the tower it's on now, if that's the other one. skip: a seat to leave out. */
+  const homeOf = pid => P.plants[pid] && P.plants[pid].group === 'fruit' ? 'F' : 'S';
+  function rankSeats(pid, ex, skip, now) {
+    const out = [];
+    [...new Set([homeOf(pid), now && parse(now) ? now[0] : homeOf(pid)])].forEach(t => { const L = layout(t, 'now'); openSeats(t, ex).forEach(sl => { if (sl !== skip) out.push({ slot: sl, f: seatFit(pid, sl, ex, L) }); }); });
+    return out.sort((a, b) => b.f.sc - a.f.sc || a.slot.localeCompare(b.slot));
+  }
+  function betterSeat(pid, slot, ex) {
+    const pl = P.plants[pid]; if (!pl || pl.mine || !(pl.gb && pl.gb.zone)) return null;
+    const here = seatFit(pid, slot, ex).sc, best = rankSeats(pid, ex, slot, slot)[0];
+    return best && best.f.sc >= here + 1.5 ? best : null;
+  }
+  const forTower = (p, t) => !!P.plants[p.p] && (P.plants[p.p].group === 'fruit') === (t === 'F');
+  function hereList(slot) {
+    const L = layout(slot[0], 'now'), t = slot[0];
+    const fit = p => seatFit(p.p, slot, p.id, L);
+    const moved = P.pods.filter(p => parse(cur(p)) && cur(p) !== slot && forTower(p, t)).map(p => { const f = fit(p); return { p, f, gain: f.sc - seatFit(p.p, cur(p), p.id).sc }; })
+      .filter(x => x.gain >= 1).sort((a, b) => b.gain - a.gain).slice(0, 6);
+    return { wait: waitingPods().filter(p => forTower(p, t)).map(p => ({ p, f: fit(p) })), pulled: pulledPods().filter(p => forTower(p, t)).map(p => ({ p, f: fit(p) })), moved };
+  }
+  /* A new pod's name: the next number or letter after its kin (Tomato #3, Bull's Blood C), or B after a lone one. */
+  function newLabel(pid, name) {
+    const labs = P.pods.filter(p => p.p === pid).map(p => p.label);
+    if (!labs.length) return name;
+    const num = labs.map(l => /^(.*?)(\s#?)(\d+)$/.exec(l)).filter(Boolean);
+    if (num.length) return num[0][1] + num[0][2] + (Math.max(...num.map(m => +m[3])) + 1);
+    const abc = labs.map(l => /^(.*) ([A-Z])$/.exec(l)).filter(Boolean);
+    if (abc.length) return abc[0][1] + ' ' + String.fromCharCode(Math.min(90, Math.max(...abc.map(m => m[2].charCodeAt(0))) + 1));
+    return labs.length === 1 ? labs[0] + ' B' : labs[0];
+  }
+
+  /* ----- Change this pod: the changes themselves ----- */
+  const chId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function seatWords(s, codes) { const t = parse(s) ? seatName(s, true) : s === 'dome' ? 'the dome' : s === 'sow' ? 'the nursery' : s === 'out' ? 'the pulled pods' : seatName(s); return codes && parse(s) ? t + ' (' + s + ')' : t; }
+  function chWords(e, codes) {
+    const at = s => seatWords(s, codes), who = (label, pod) => label + (codes && pod ? ' (pod ' + pod + ')' : ''), capOff = e.cap ? ', taking the Cap off' : '';
+    if (e.k === 'plant') { const pid = podPlant(e), pl = P.plants[pid]; return 'Planted ' + who(e.name || e.label, e.pod) + ' at ' + at(e.at) + capOff + (codes && pl && pl.mine ? '. It isn’t in the book yet: id ' + pid : '') + (codes && e.how === 'suggested' ? '. One of the app’s suggestions' : ''); }
+    if (e.k === 'pull') return 'Pulled ' + who(e.label, e.pod) + ' from ' + at(e.from);
+    if (e.k === 'move') {
+      if (e.from === 'out') return 'Put ' + who(e.label, e.pod) + ' back in, at ' + at(e.to) + capOff;
+      if (!parse(e.from)) return 'Planted ' + who(e.label, e.pod) + ' from ' + at(e.from) + ' at ' + at(e.to) + capOff;
+      return 'Moved ' + who(e.label, e.pod) + ' from ' + at(e.from) + ' to ' + at(e.to) + capOff;
+    }
+    if (e.k === 'cap') return (e.on ? 'Put a Cap on ' : 'Took the Cap off ') + at(e.at);
+    return e.t || '';
+  }
+  function groupWords(evs, codes) {
+    const pull = evs.find(e => e.k === 'pull'), plant = evs.find(e => e.k === 'plant' || e.k === 'move');
+    if (evs.length === 2 && pull && plant && pull.from === (plant.at || plant.to)) return 'Swapped ' + pull.label + (codes ? ' (pod ' + pull.pod + ')' : '') + ' for ' + chWords(plant, codes).replace(/^Planted /, '');
+    return evs.map((e, i) => { const w = chWords(e, codes); return i ? w.replace(/^./, c => c.toLowerCase()) : w; }).join(', then ');
+  }
+  /* Changes as he sees them: a swap is one line. Newest first. */
+  function mineRows() {
+    const rows = [], seen = new Set();
+    MINE.log.forEach(e => {
+      if (seen.has(e.id)) return;
+      const st = MINE.st[e.id];
+      if (st === 'inmap' || (e.k === 'undo' && e.sent)) return;
+      const grp = e.grp ? MINE.log.filter(x => x.grp === e.grp) : [e];
+      grp.forEach(x => seen.add(x.id));
+      const live = grp.filter(x => MINE.st[x.id] === 'live');
+      if (live.length === grp.length) rows.push({ evs: grp, st: 'live' });
+      else grp.forEach(x => { const s2 = MINE.st[x.id]; if (s2 === 'live' || s2 === 'stale' || s2 === 'note') rows.push({ evs: [x], st: s2 }); });
+    });
+    return rows.reverse();
+  }
+  const unsentMine = () => MINE.log.filter(e => !e.sent && (MINE.st[e.id] === 'live' || MINE.st[e.id] === 'note'));
+  function mineChanged() { applyMine(); renderAll(); if (!$('view-ideas').hidden) renderIdeas(); if (!$('view-salad').hidden) renderSalad(); }
+  /* Adds the changes only if every one of them lands on the map as he meant it. */
+  function addChanges(evs) {
+    const log = MINE.log.concat(evs), st = replayMine(log).st;
+    if (evs.some(e => st[e.id] !== 'live')) { toast('That seat changed in the meantime, so nothing was saved.', 3000); return false; }
+    MINE.log = log; saveMine(); mineChanged(); return true;
+  }
+  function undoChange(id) {
+    const e = MINE.log.find(x => x.id === id); if (!e) return false;
+    const drop = new Set(e.grp ? MINE.log.filter(x => x.grp === e.grp).map(x => x.id) : [id]);
+    const rest = MINE.log.filter(x => !drop.has(x.id)), before = replayMine(MINE.log).st, after = replayMine(rest).st;
+    const blocked = rest.find(x => before[x.id] === 'live' && after[x.id] !== 'live');
+    if (blocked) { toast('Undo the later change first: ' + chWords(blocked) + '.', 3500); return false; }
+    const told = MINE.log.filter(x => drop.has(x.id) && x.sent && x.k !== 'undo');
+    MINE.log = rest;
+    const lc = w => w.replace(/^./, c => c.toLowerCase());
+    if (told.length) MINE.log.push({ id: chId(), k: 'undo', d: todayISO(), t: 'Undo a change I sent on ' + fmtDate(told[0].sent) + ', so the map goes back to how it was: ' + lc(groupWords(told, true)), say: 'Undone: ' + lc(groupWords(told)) });
+    saveMine(); mineChanged(); return true;
+  }
+  function removeChange(id) { MINE.log = MINE.log.filter(x => x.id !== id); saveMine(); mineChanged(); }
+  function doPlant(S) {
+    const at = S.at || S.slot, d = todayISO(), grp = S.ex ? 'g' + chId() : undefined, evs = [];
+    const pid = S.pid && P.plants[S.pid] ? S.pid : '', name = pid ? P.plants[pid].name : String(S.name || '').trim();
+    if (!name) return null;
+    if (S.ex && POD[S.ex]) { const x = POD[S.ex]; evs.push({ id: chId(), k: 'pull', d, pod: x.id, from: cur(x), label: x.label, grp }); }
+    const cell = layout(at[0], 'now')[at], e = { id: chId(), k: 'plant', d, pod: 'u-' + chId(), at, name, label: newLabel(pid || myPid(name), name), how: S.how || 'picked', grp };
+    if (pid) e.p = pid; else e.g = S.g || (at[0] === 'F' ? 'fruit' : 'greens');
+    if (cell && !cell.pods.length && cell.hold && cell.hold.cap) e.cap = true;
+    evs.push(e);
+    return addChanges(evs) ? evs.map(x => x.id) : null;
+  }
+  function doPull(podId) {
+    const x = POD[podId]; if (!x || cur(x) === 'out') return null;
+    const e = { id: chId(), k: 'pull', d: todayISO(), pod: x.id, from: cur(x), label: x.label };
+    return addChanges([e]) ? [e.id] : null;
+  }
+  function doMove(podId, to, ex) {
+    const x = POD[podId]; if (!x || !parse(to)) return null;
+    const d = todayISO(), grp = ex ? 'g' + chId() : undefined, evs = [];
+    if (ex && POD[ex]) { const y = POD[ex]; evs.push({ id: chId(), k: 'pull', d, pod: y.id, from: cur(y), label: y.label, grp }); }
+    const cell = layout(to[0], 'now')[to], e = { id: chId(), k: 'move', d, pod: x.id, from: cur(x), to, label: x.label, grp };
+    if (cell && !cell.pods.length && cell.hold && cell.hold.cap) e.cap = true;
+    evs.push(e);
+    return addChanges(evs) ? evs.map(y => y.id) : null;
+  }
+  function doCap(slot, on) { const e = { id: chId(), k: 'cap', d: todayISO(), at: slot, on: !!on }; return addChanges([e]) ? [e.id] : null; }
+
+  /* ----- Telling Claude: the share sheet, until notes go to Claude straight from the app ----- */
+  function claudeNote(evs) {
+    const rows = [], seen = new Set();
+    evs.forEach(e => { if (seen.has(e.id)) return; const grp = e.grp ? evs.filter(x => x.grp === e.grp) : [e]; grp.forEach(x => seen.add(x.id)); rows.push('• ' + fmtDate(e.d) + ': ' + (e.k === 'undo' ? e.t : groupWords(grp, true)) + '.'); });
+    const typed = [...new Set(evs.filter(e => e.k === 'plant' && P.plants[podPlant(e)] && P.plants[podPlant(e)].mine).map(e => e.name))];
+    return ['Plant Book: changes I made to my towers (app ' + APP_VERSION + ').'].concat(rows, ['Each one is my yes for that change only. Please bring the maps in the Plant Book up to date to match, keeping the pod ids' + (typed.length ? ', and write a page for ' + listWords(typed) + ' under the id the app gave ' + (typed.length === 1 ? 'it' : 'them') : '') + '.']).join('\n');
+  }
+  function tellClaude() {
+    const evs = unsentMine();
+    if (!evs.length) { toast('Claude has all of these already.'); return; }
+    const text = claudeNote(evs);
+    const mark = how => { const d = todayISO(); evs.forEach(e => { e.sent = d; }); saveMine(); renderMine(); refreshSheet(); toast(how === 'copy' ? 'Copied. Paste it to Claude.' : 'Sent. Claude brings the maps in the book up to date.', 2600); };
+    const copy = () => copyText(text, () => mark('copy'), () => toast('Couldn’t share or copy it here.'));
+    if (isSite() && navigator.share) navigator.share({ title: 'Plant Book: pod changes', text }).then(() => mark('share')).catch(err => { if (!err || err.name !== 'AbortError') copy(); });
+    else copy();
+  }
+  function renderMine() {
+    const sec = $('mineSec'); if (!sec) return;
+    const rows = mineRows(), unsent = unsentMine().length;
+    sec.hidden = !rows.length;
+    if (!rows.length) { $('mine').innerHTML = ''; return; }
+    $('mineCount').textContent = rows.length === 1 ? '1 change' : rows.length + ' changes';
+    const seatOf = evs => { const e = evs[evs.length - 1]; const s = e.at || e.to || e.from; return parse(s) ? s : ''; };
+    $('mine').innerHTML = '<div class="list chs-list">' + rows.map(r => {
+      const e = r.evs[0], sl = seatOf(r.evs);
+      const meta = r.st === 'stale' ? 'The map in the book has moved on, so this one no longer applies.' : r.st === 'note' ? 'To tell Claude' : fmtDate(e.d) + ' · ' + (r.evs.every(x => x.sent) ? 'Claude has it' : 'not sent yet');
+      const words = r.st === 'note' ? e.say || e.t : groupWords(r.evs);
+      const act = r.st === 'live' ? '<button class="btn small ghost" data-act="chUndo" data-id="' + esc(e.id) + '">Undo</button>' : '<button class="btn small ghost" data-act="chRemove" data-id="' + esc(e.id) + '">Remove</button>';
+      return '<div class="' + r.st + '"><div><b class="what">' + (sl && r.st === 'live' ? '<button class="linkish" data-act="chSee" data-slot="' + sl + '">' + esc(words) + '</button>' : esc(words)) + '</b><span class="meta">' + esc(meta) + '</span></div>' + act + '</div>';
+    }).join('') + '</div>' +
+      '<div class="btnrow">' + (unsent ? '<button class="btn small primary" data-act="chTell">Tell Claude (' + unsent + ' new)</button>' : '<span class="small muted">Claude has every one of these.</span>') + '</div>' +
+      '<p class="small muted" style="margin:0">Your changes show on the map at once, with a green dot, and live on this phone and in your backups. Each one you send is your yes for that change only; Claude brings the maps in the book up to match, and the dot goes away.</p>';
+  }
+
+  /* ----- Change this pod: the sheet ----- */
+  const chAttrs = o => Object.keys(o).map(k => ' data-' + k + '="' + esc(o[k] == null ? '' : o[k]) + '"').join('');
+  function whyList(f, m, full) {
+    const g = f.good.concat(m ? m.good : []), w = f.warn.concat(m ? m.warn : []), i = full && m ? m.info : [], pet = full && m && m.pet;
+    const li = (c, t) => '<li' + (c ? ' class="' + c + '"' : '') + '>' + esc(t) + '</li>';
+    return '<ul class="chs-why">' + (full ? g : g.slice(0, 2)).map(t => li('', t)).join('') + (full ? w : w.slice(0, 1)).map(t => li('w', t)).join('') + i.map(t => li('i', t)).join('') + (pet ? li(pet.w ? 'w' : 'i', pet.t) : '') + '</ul>';
+  }
+  function chOptions(slot, occ, capped) {
+    const o = (patch, title, sub, act) => '<button class="fix" data-act="' + (act || 'chGo') + '"' + chAttrs(patch) + '><span><h4>' + esc(title) + '</h4><span class="small">' + esc(sub) + '</span></span><span class="go" aria-hidden="true">›</span></button>';
+    if (occ) return o({ step: 'suggest', slot, ex: occ.id }, 'Swap it for another plant', 'Pull ' + occ.label + ' and plant something new here. The book suggests what suits this seat.') +
+      o({ step: 'pull', slot }, 'Pull it', 'Take ' + occ.label + ' out. The pod shows open until you plant it.') +
+      o({ step: 'away', pod: occ.id }, 'Move it to another seat', 'The open seats, ranked for ' + occ.label + '.');
+    return o({ step: 'suggest', slot, ex: '' }, 'Suggest a plant for this seat', 'Ranked by light, headroom, pairs and how each plant gives.' + (capped ? ' Planting takes the Cap off.' : '')) +
+      o({ step: 'pick', slot, ex: '' }, 'I’m putting in…', 'Pick it from the book or type its name. The book checks this seat and says if another one suits it better.') +
+      o({ step: 'here', slot }, 'Move a plant here', 'From the dome, the pulled pods, or a seat that suits it less.') +
+      (capped ? o({ what: 'capOff', slot }, 'Take the Cap off', 'The pod shows open.', 'chDo') : o({ what: 'capOn', slot }, 'Put a Cap on', 'Keeps the pod empty, as headroom for the plant below.', 'chDo'));
+  }
+  function plantCard(x, patch, top) {
+    const pl = P.plants[x.pid], gv = givesOf(x.pid), pet = P.pets[x.pid];
+    const chips = (gv ? '<span class="chip gv-' + gv.k + '">' + HV.givesWord[gv.k] + '</span>' : '') + (STATUS_SHORT[pl.status] ? '<span class="chip">' + STATUS_SHORT[pl.status] + '</span>' : '') + (pet ? '<span class="chip' + (pet.toxic ? ' wait' : pet.unlisted ? '' : ' ok') + '">' + (pet.toxic ? 'cat: careful' : pet.unlisted ? 'cat: not listed' : 'cat-safe') + '</span>' : '');
+    return '<button class="chs-card' + (top ? ' top' : '') + '" data-act="chGo"' + chAttrs(patch) + '><span class="gwrap">' + plantPic(x.pid) + '</span><span class="chs-t"><b>' + esc(pl.name) + '</b><span class="chips">' + chips + '</span>' + whyList(x.f, x.m) + '</span><span class="go" aria-hidden="true">›</span></button>';
+  }
+  function podCard(y, patch, cta) {
+    const p = y.p, c = cur(p);
+    const where = parse(c) ? 'Now at ' + seatName(c, true) : c === 'out' ? 'Pulled ' + fmtDate((MINE.last[p.id] || {}).d) : c === 'sow' ? 'Not sown yet' : 'In ' + seatWords(c);
+    return '<div class="chs-card"><span class="gwrap">' + plantPic(p.p) + '</span><span class="chs-t"><b>' + esc(p.label) + '</b><span class="small">' + esc(where) + '</span>' + whyList(y.f, null) + '</span><div class="btnrow"><button class="btn small primary" data-act="chDo"' + chAttrs(patch) + '>' + esc(cta) + '</button></div></div>';
+  }
+  function seatOpt(x, patch, cta, top) {
+    const z = zoneOf(x.slot);
+    return '<div class="chs-card noimg' + (top ? ' top' : '') + '"><span class="chs-t"><b>' + esc(seatTitle(x.slot)) + '</b><span class="chips"><span class="chip z-' + z + '">' + ZONE[z] + '</span><span class="chip">Faces ' + facing(x.slot) + '</span></span>' + whyList(x.f, null) + '</span><div class="btnrow"><button class="btn small' + (top ? ' primary' : '') + '" data-act="chDo"' + chAttrs(patch) + '>' + esc(cta) + '</button></div></div>';
+  }
+  function pickRows(S) {
+    const q = String(S.q || '').trim().toLowerCase(), t = (S.slot || 'S')[0];
+    const rank = { tower: 0, dome: 1, planned: 1, idea: 2, retired: 3 };
+    const ids = Object.keys(P.plants).filter(id => {
+      const pl = P.plants[id]; if (pl.status === 'micro') return false;
+      if (!q) return (pl.group === 'fruit') === (t === 'F') && (['tower', 'planned', 'dome'].includes(pl.status) || !!SCOUT[id]);
+      return (pl.name + ' ' + (pl.latin || '')).toLowerCase().includes(q);
+    }).sort((a, b) => (q ? (P.plants[a].name.toLowerCase().startsWith(q) ? 0 : 1) - (P.plants[b].name.toLowerCase().startsWith(q) ? 0 : 1) : 0) || ((rank[P.plants[a].status] ?? 4) - (rank[P.plants[b].status] ?? 4)) || P.plants[a].name.localeCompare(P.plants[b].name));
+    if (!ids.length) return '<p class="small" style="margin:0">Nothing in the book by that name. Type it below, and Claude writes its page.</p>';
+    return (q ? '' : '<p class="small muted" style="margin:0">On the towers, planned, and on your shortlist. Search for the rest of the book.</p>') + ids.slice(0, 30).map(id => {
+      const pl = P.plants[id], z = (pl.gb || {}).zone;
+      return '<button class="prow" data-act="chGo"' + chAttrs({ step: 'plant', pid: id, at: S.slot, how: 'picked' }) + '><span class="gwrap">' + plantPic(id) + '</span><span style="min-width:0"><span class="nm">' + esc(pl.name) + '</span><span class="wh" style="display:block">' + esc([STATUS_SHORT[pl.status] || '', z ? ZONE[z].toLowerCase() : ''].filter(Boolean).join(' · ')) + '</span></span><span class="go" aria-hidden="true">›</span></button>';
+    }).join('');
+  }
+  function changeSheet(st) {
+    const S = Object.assign({}, st, { kind: 'change' });
+    const head = (eyebrow, title, sub) => '<div><div class="eyebrow">' + esc(eyebrow) + '</div><h2 id="sheetTitle">' + esc(title) + '</h2>' + (sub ? '<p class="small chs-sub">' + esc(sub) + '</p>' : '') + '</div>';
+    const back = (patch, label) => '<button class="btn small ghost" data-act="chGo"' + chAttrs(patch) + '>‹ ' + esc(label || 'Back') + '</button>';
+    const slot = S.slot && parse(S.slot) ? S.slot : null, cell = slot ? layout(slot[0], 'now')[slot] : null;
+    const occ = cell && cell.pods[0] ? cell.pods[0] : null, capped = !!(cell && !occ && cell.hold && cell.hold.cap);
+    const seatLine = sl => ZONE[zoneOf(sl)] + ', faces ' + facing(sl) + '. ' + leanText(sl);
+    let h = '';
+    if (S.step === 'menu' && slot) {
+      h += head(seatTitle(slot), 'Change this pod', occ ? occ.label + ' is here now.' : capped ? 'A Cap is on this pod.' : 'This pod is open.');
+      h += '<div class="btnrow"><span class="chip z-' + zoneOf(slot) + '">' + ZONE[zoneOf(slot)] + '</span><span class="chip">Faces ' + facing(slot) + ' ' + (facing(slot) === 'right' ? '►' : '◄') + '</span></div>';
+      h += '<div class="stack">' + chOptions(slot, occ, capped) + '</div>';
+    } else if (S.step === 'suggest' && slot) {
+      const ex = S.ex && POD[S.ex] && cur(POD[S.ex]) === slot ? POD[S.ex] : null; if (!ex) S.ex = '';
+      if (occ && !ex) return changeSheet({ step: 'menu', slot });
+      const L = layout(slot[0], 'now'), all = suggestFor(slot, S.ex), best = all[0];
+      const grown = all.filter(x => P.plants[x.pid].status !== 'idea').slice(0, 4), fresh = all.filter(x => P.plants[x.pid].status === 'idea').slice(0, 3);
+      const wait = waitingPods().filter(p => forTower(p, slot[0])).map(p => ({ p, f: seatFit(p.p, slot, S.ex || p.id, L) }));
+      h += head(seatTitle(slot), ex ? 'Swap ' + ex.label + ' for…' : 'What to plant here', seatLine(slot) + (capped ? ' Planting takes the Cap off.' : '') + (ex ? ' ' + ex.label + ' comes out when you choose.' : ''));
+      if (wait.length) h += '<div class="block"><h3>Waiting for a seat</h3><div class="stack">' + wait.map(x => podCard(x, { what: 'move', pod: x.p.id, to: slot, ex: S.ex || '' }, ex ? 'Swap it in' : 'Plant it here')).join('') + '</div></div>';
+      const block = (title, arr) => arr.length ? '<div class="block"><h3>' + title + '</h3><div class="stack">' + arr.map(x => plantCard(x, { step: 'plant', pid: x.pid, at: slot, how: 'suggested' }, x === best)).join('') + '</div></div>' : '';
+      h += block('More of what you grow', grown) + block('New to your towers', fresh);
+      h += '<div class="btnrow">' + back({ step: 'menu', ex: '' }) + '<button class="btn small" data-act="chGo"' + chAttrs({ step: 'pick' }) + '>Choose it yourself</button></div>';
+    } else if (S.step === 'pick' && slot) {
+      if (S.ex && !(POD[S.ex] && cur(POD[S.ex]) === slot)) S.ex = '';
+      const g = S.g || (slot[0] === 'F' ? 'fruit' : 'greens');
+      h += head(seatTitle(slot), 'I’m putting in…', 'Pick it from the book, or type its name.' + (capped ? ' Planting takes the Cap off.' : '') + (S.ex ? ' ' + POD[S.ex].label + ' comes out when you choose.' : ''));
+      h += '<input class="search" id="chQ" type="search" placeholder="Search the book: catnip, basil, lettuce…" autocomplete="off" aria-label="Search the book" value="' + esc(S.q || '') + '">';
+      h += '<div class="stack" id="chList">' + pickRows(S) + '</div>';
+      h += '<div class="card chs-typed"><h4>Not in the book?</h4><p class="small">Type its name. It goes on the map now, and Claude writes its page once you tell Claude.</p><input id="chName" class="search" type="text" maxlength="40" autocomplete="off" placeholder="Lemon verbena" aria-label="The plant’s name" value="' + esc(S.name || '') + '">' +
+        '<div class="seg sm" role="group" aria-label="What kind of plant">' + Object.keys(GROUP_SHORT).map(k => '<button data-act="chGroup" data-g="' + k + '" aria-pressed="' + (g === k) + '">' + GROUP_SHORT[k] + '</button>').join('') + '</div><div class="btnrow"><button class="btn small primary" data-act="chTyped">Use this name</button></div></div>';
+      h += '<div class="btnrow">' + back({ step: S.ex ? 'suggest' : 'menu' }) + '</div>';
+    } else if (S.step === 'plant' && slot) {
+      if (S.ex && !(POD[S.ex] && cur(POD[S.ex]) === slot)) S.ex = '';
+      const at = S.at && parse(S.at) ? S.at : slot, ex = S.ex ? POD[S.ex] : null;
+      const pid = S.pid && P.plants[S.pid] ? S.pid : '', pl = pid ? P.plants[pid] : null, name = pl ? pl.name : String(S.name || '').trim();
+      if (!name) return changeSheet({ step: 'pick', slot, ex: S.ex });
+      S.at = at;
+      const atCell = layout(at[0], 'now')[at], atBusy = atCell.pods.some(p => p.id !== S.ex);
+      h += head(seatTitle(at), (ex ? 'Swap in ' : 'Plant ') + name, at !== slot ? 'Instead of ' + seatName(slot, true) + '.' : '');
+      if (atBusy) h += '<div class="warn"><b>This seat isn’t open now.</b> ' + esc(atCell.pods.map(p => p.label).join(' and ')) + ' is there. Go back and choose another.</div>';
+      else if (pl && !pl.mine) {
+        const f = seatFit(pid, at, S.ex), m = plantMerit(pid), b = betterSeat(pid, at, S.ex);
+        h += '<div class="card chs-fit">' + whyList(f, m, true) + '</div>';
+        if (b) h += '<div class="callout"><b>' + esc(seatTitle(b.slot)) + ' suits it better.</b>' + whyList(b.f, null) + '<div class="btnrow" style="margin-top:8px"><button class="btn small" data-act="chGo"' + chAttrs({ at: b.slot }) + '>Plant it there instead</button></div></div>';
+      } else h += '<div class="card chs-fit"><ul class="chs-why"><li class="i">' + esc(pl ? 'You planted it before, and it still isn’t in the book, so the light, size and headroom are guesses.' : 'It isn’t in the book yet, so the light, size and headroom can’t be checked. Claude writes its page once you tell Claude.') + '</li><li class="i">' + esc(seatLine(at) + ' ' + twoUp(at, 'now')) + '</li></ul></div>';
+      if (at !== slot) h += '<div class="btnrow">' + back({ at: slot }, 'Back to ' + seatName(slot, true)) + '</div>';
+      if (ex) h += '<p class="small chs-sub">' + esc(ex.label + ' comes out of ' + seatName(slot, true) + (at !== slot ? ' either way, and that pod shows open.' : ' first.')) + '</p>';
+      if (!atBusy) h += '<div class="btnrow"><button class="btn primary" data-act="chDo" data-what="plant">' + esc(ex ? 'Pull ' + ex.label + ' and plant ' + name : 'Plant ' + name + ' here') + '</button>' + back({ step: S.how === 'suggested' ? 'suggest' : 'pick', at: '' }) + '</div>';
+      else h += '<div class="btnrow">' + back({ step: 'menu', at: '' }) + '</div>';
+    } else if (S.step === 'pull' && slot) {
+      if (!occ) return changeSheet({ step: 'menu', slot });
+      const pl = P.plants[occ.p], kin = P.pods.filter(p => p.p === occ.p && p.id !== occ.id && cur(p) !== 'out');
+      h += head(seatTitle(slot), 'Pull ' + occ.label + '?', '');
+      const lines = ['The pod shows open on the map, with a green dot, until the maps in the book catch up.', kin.length ? 'Your other ' + pl.name + (kin.length > 1 ? ' pods stay where they are.' : ' stays where it is.') : pl.name + ' moves to Retired. Its page, your notes and your photos stay in the book.', 'Its pickings stay counted.'];
+      h += '<div class="card"><ul class="chs-why">' + lines.map(x => '<li class="i">' + esc(x) + '</li>').join('') + '</ul></div>';
+      h += '<div class="btnrow"><button class="btn primary" data-act="chDo"' + chAttrs({ what: 'pull', pod: occ.id }) + '>Pull it</button><button class="btn small" data-act="chGo"' + chAttrs({ step: 'suggest', ex: occ.id }) + '>Swap it instead</button>' + back({ step: 'menu' }) + '</div>';
+    } else if (S.step === 'away' && S.pod && POD[S.pod]) {
+      const pod = POD[S.pod], from = cur(pod), onT = !!parse(from), pl = P.plants[pod.p];
+      const list = rankSeats(pod.p, pod.id, from, from).slice(0, 6);
+      S.slot = onT ? from : S.slot;
+      h += head(onT ? seatTitle(from) : pod.label, onT ? 'Move ' + pod.label + ' to…' : from === 'out' ? 'Put ' + pod.label + ' back' : 'Choose a seat for ' + pod.label, 'The open seats that suit ' + pl.name + ' best' + (onT && from[0] !== homeOf(pod.p) ? ', on both towers' : ', on the ' + (homeOf(pod.p) === 'F' ? 'fruiting' : 'salad') + ' tower') + '. Seats with a Cap aren’t listed.');
+      h += list.length ? '<div class="stack">' + list.map((x, i) => seatOpt(x, { what: 'move', pod: pod.id, to: x.slot }, onT ? 'Move it here' : 'Plant it here', i === 0)).join('') + '</div>' : '<div class="card small">No open seat without a Cap. Pull a plant or take a Cap off first.</div>';
+      if (onT) h += '<div class="btnrow">' + back({ step: 'menu', slot: from }) + '</div>';
+      else if (from !== 'out') h += '<div class="btnrow"><button class="btn small ghost" data-act="chDo"' + chAttrs({ what: 'pull', pod: pod.id }) + '>It didn’t make it: take it off the list</button></div>';
+    } else if (S.step === 'here' && slot) {
+      if (occ) return changeSheet({ step: 'menu', slot });
+      const x = hereList(slot);
+      const sec = (title, arr, cta, sub) => arr.length ? '<div class="block"><h3>' + esc(title) + '</h3>' + (sub ? '<p class="small">' + esc(sub) + '</p>' : '') + '<div class="stack">' + arr.map(y => podCard(y, { what: 'move', pod: y.p.id, to: slot }, cta)).join('') + '</div></div>' : '';
+      h += head(seatTitle(slot), 'Move a plant here', seatLine(slot) + (capped ? ' Moving a plant here takes the Cap off.' : ''));
+      h += sec('Waiting for a seat', x.wait, 'Plant it here') + sec('Pulled', x.pulled, 'Plant it here') + sec('Better here than where it is', x.moved, 'Move it here', 'Plants this seat suits better than their own.');
+      if (!x.wait.length && !x.pulled.length && !x.moved.length) h += '<div class="card small">Nothing is waiting for a seat, and no plant on the towers would do better here than where it is.</div>';
+      h += '<div class="btnrow">' + back({ step: 'menu' }) + '</div>';
+    } else if (S.step === 'done') {
+      const evs = (S.did || []).map(id => MINE.log.find(e => e.id === id)).filter(Boolean);
+      if (!evs.length) { if (slot) return changeSheet({ step: 'menu', slot }); hideSheet(); return; }
+      const sent = evs.every(e => e.sent), cellNow = slot ? layout(slot[0], 'now')[slot] : null;
+      h += head(slot ? seatTitle(slot) : 'Your changes', 'Done', 'The map shows it now, with a green dot.');
+      h += '<div class="card"><p style="margin:0">' + esc(groupWords(evs)) + '.</p><p class="small muted" style="margin:6px 0 0">Kept on this phone and in your backups. ' + (sent ? 'Claude has it.' : 'Tell Claude when you’re ready, and the maps in the book catch up.') + '</p></div>';
+      h += '<div class="btnrow">' + (sent ? '' : '<button class="btn primary" data-act="chTell">Tell Claude</button>') + '<button class="btn small ghost" data-act="chUndo"' + chAttrs({ id: evs[0].id, back: '1' }) + '>Undo</button></div>';
+      const next = [], open = [...new Set(evs.map(e => e.k === 'pull' || e.k === 'move' ? e.from : e.k === 'cap' && !e.on ? e.at : '').filter(x => parse(x) && !layout(x[0], 'now')[x].pods.length))];
+      open.slice(0, 1).forEach(x => next.push(['chGo', { step: 'suggest', slot: x, ex: '' }, x === slot ? 'Suggest a plant for this seat' : 'Suggest a plant for ' + seatName(x, x[0] !== (slot || '')[0])]));
+      if (cellNow && cellNow.pods.length) next.push(['chSee', { slot }, 'See ' + cellNow.pods[0].label]);
+      if (next.length) h += '<div class="btnrow">' + next.map(([act, o, l]) => '<button class="btn small" data-act="' + act + '"' + chAttrs(o) + '>' + esc(l) + '</button>').join('') + '</div>';
+    } else { hideSheet(); return; }
+    showSheet(h, S);
+  }
+  function chGo(patch, fresh) {
+    const S = Object.assign({}, !fresh && SHEET && SHEET.kind === 'change' ? SHEET : {}, patch);
+    changeSheet(S);
+    if (!SHEET || SHEET.kind !== 'change') return;
+    $('sheet').scrollTop = 0;
+    const t = $('sheetTitle'); if (t) { t.setAttribute('tabindex', '-1'); try { t.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function chDo(a) {
+    const S = SHEET && SHEET.kind === 'change' ? SHEET : {}, w = a.dataset.what;
+    let did = null, slot = S.slot;
+    if (w === 'plant') { did = doPlant(S); slot = S.at || S.slot; }
+    else if (w === 'pull') { did = doPull(a.dataset.pod); slot = did ? MINE.log.find(e => e.id === did[0]).from : slot; }
+    else if (w === 'move') { did = doMove(a.dataset.pod, a.dataset.to, a.dataset.ex || ''); slot = a.dataset.to; }
+    else if (w === 'capOn' || w === 'capOff') { slot = a.dataset.slot; did = doCap(slot, w === 'capOn'); }
+    if (did) chGo({ step: 'done', did, slot }, true);
+  }
+  /* Open a seat from Your changes without leaving the place on the page. */
+  function seeSeat(slot) {
+    if ($('view-towers').hidden) return openSeat(slot);
+    if (UI.tower !== slot[0] || UI.mode !== 'now') { UI.tower = slot[0]; UI.mode = 'now'; saveUI(); renderTower(); }
+    const cell = layout(slot[0], 'now')[slot]; if (!cell) return;
+    if (cell.pods.length) openPod(cell.pods[0].id); else seatSheet(slot);
+  }
+  function mineSaid(e, slot) {
+    if (e.k === 'pull' && e.from === slot) return 'You pulled ' + e.label + ' from here on ' + fmtDate(e.d) + '.';
+    if (e.k === 'move' && e.from === slot) return 'You moved ' + e.label + ' from here to ' + seatName(e.to, e.to[0] !== slot[0]) + ' on ' + fmtDate(e.d) + '.';
+    if (e.k === 'cap' && !e.on) return 'You took the Cap off on ' + fmtDate(e.d) + '.';
+    return '';
   }
 
   /* ----- Plant list ----- */
@@ -536,7 +1073,8 @@
   function plantWhere(pid) {
     const pods = P.pods.filter(p => p.p === pid); if (!pods.length) return '';
     const onS = pods.filter(p => parse(cur(p)) && parse(cur(p)).t === 'S').length, onF = pods.filter(p => parse(cur(p)) && parse(cur(p)).t === 'F').length;
-    const waiting = pods.filter(p => !parse(cur(p))).length;
+    const waiting = pods.filter(p => !parse(cur(p)) && cur(p) !== 'out').length;
+    const pulled = pods.filter(p => cur(p) === 'out' && MINE.last[p.id]);
     const pend = pods.filter(p => { const m = MOVE_BY_POD[p.id]; return m && !isDone(m) && parse(cur(p)); });
     const outN = pend.filter(p => MOVE_BY_POD[p.id].kind === 'out').length, moving = pend.length - outN;
     const bits = [];
@@ -545,6 +1083,7 @@
     if (waiting) bits.push(pods.length === 1 ? (pods[0].now === 'sow' ? 'to sow' : 'in the dome') + ' → ' + seatName(pods[0].plan, true) : waiting + ' to sow or in the dome');
     if (moving) bits.push(moving + ' moving');
     if (outN) bits.push(outN + ' coming out');
+    if (pulled.length && !bits.length) bits.push('pulled ' + fmtDate(pulled[pulled.length - 1] && MINE.last[pulled[pulled.length - 1].id].d));
     return bits.join(' · ');
   }
   function renderPlants() {
@@ -607,7 +1146,8 @@
       return '<div class="phase"><h4>' + esc(meta.title) + '</h4><p>' + esc(meta.sub) + '</p>' + items.map(m => {
         const d = isDone(m), rd = readiness(m);
         const gate = (P.phases[m.phase] || {}).gate;
-        const status = d ? '<span class="chip ok">Done ' + fmtDate(DONE[mkey(m)]) + '</span>' : !rd.ready ? '<span class="chip wait">Waiting</span>' : gate ? (m.kind === 'move' || m.kind === 'cap' ? '<span class="chip ok">Seat is free</span><span class="small muted">At ' + esc(gate) + '</span>' : '<span class="chip">At ' + esc(gate) + '</span>') : '<span class="chip ok">Ready</span>';
+        const by = d && !DONE[mkey(m)] ? doneBy(m) : null, gone = by && by.k === 'pull';
+        const status = d ? '<span class="chip ok">' + (gone ? 'Closed ' : 'Done ') + fmtDate(doneDate(m)) + '</span>' + (by ? '<span class="small muted">' + (gone ? 'the plant came out, by your change on the map' : 'by your change on the map') + '</span>' : '') : !rd.ready ? '<span class="chip wait">Waiting</span>' : gate ? (m.kind === 'move' || m.kind === 'cap' ? '<span class="chip ok">Seat is free</span><span class="small muted">At ' + esc(gate) + '</span>' : '<span class="chip">At ' + esc(gate) + '</span>') : '<span class="chip ok">Ready</span>';
         const pod = m.pod ? POD[m.pod] : null;
         return '<div class="mv-item' + (d ? ' done' : '') + '"><button class="tick" aria-pressed="' + d + '" data-act="toggleMoveKey" data-key="' + esc(mkey(m)) + '" aria-label="' + (d ? 'Mark not done' : 'Mark done') + '"><svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></svg></button><div>' + moveLine(m) +
           '<div class="mv-meta">' + status + (!d && !rd.ready ? '<span class="small" style="color:var(--warn)">' + esc(rd.why) + '</span>' : '') + (pod ? '<button class="btn small ghost" data-open="pod" data-pod="' + pod.id + '">Open</button>' : '') + '</div></div></div>';
@@ -1285,7 +1825,7 @@
   const sheetOpen = () => !$('sheet').hidden;
   function showSheet(html, state) {
     const s = $('sheet'), b = $('sheetBack');
-    const was = sheetOpen();
+    const was = sheetOpen() && s.classList.contains('show');   // not one on its way out
     $('sheetIn').innerHTML = html; SHEET = state || {};
     s.hidden = false; b.hidden = false;
     if (!was) { s.scrollTop = 0; requestAnimationFrame(() => { s.classList.add('show'); b.classList.add('show'); }); try { history.pushState({ sheet: 1 }, '', location.href); } catch (e) {} }
@@ -1308,6 +1848,7 @@
     else if (SHEET.kind === 'doctor') doctorSheet(SHEET.id);
     else if (SHEET.kind === 'seat') seatSheet(SHEET.slot);
     else if (SHEET.kind === 'forb') forbSheet(SHEET.id);
+    else if (SHEET.kind === 'change') changeSheet(SHEET);
     $('sheet').scrollTop = top;
   }
 
@@ -1470,8 +2011,8 @@
   function bkSummary(o) {
     const d = o.data, n = x => x ? (Array.isArray(x) ? x.length : Object.keys(x).length) : 0;
     const notes = d.notes ? Object.values(d.notes).reduce((s, l) => s + ((l || []).length || 0), 0) : 0;
-    const parts = [[n(d.care), 'care date', 'care dates'], [n(d.done), 'step done', 'steps done'], [notes, 'note', 'notes'], [n(d.harv) || n(d.pick), 'picking', 'pickings'], [n(d.flow), 'day of flowers', 'days of flowers'], [n(d.ate), 'bowl eaten', 'bowls eaten'], [n(d.prints), 'print', 'prints'], [n(d.seeds), 'seed entry', 'seed entries'], [o.photos.length, 'photo', 'photos']];
-    return parts.filter(p => p[0]).map(p => plural(p[0], p[1], p[2])).join(', ') || 'Nothing logged in it.';
+    const parts = [[n(d.care), 'care date', 'care dates'], [n(d.done), 'step done', 'steps done'], [notes, 'note', 'notes'], [n(d.harv) || n(d.pick), 'picking', 'pickings'], [n(d.flow), 'day of flowers', 'days of flowers'], [n(d.ate), 'bowl eaten', 'bowls eaten'], [n(d.prints), 'print', 'prints'], [n(d.seeds), 'seed entry', 'seed entries'], [n(d.mymap && d.mymap.log && d.mymap.log.filter(e => e && e.k !== 'undo')), 'pod change', 'pod changes'], [o.photos.length, 'photo', 'photos']];
+    return parts.filter(p => p[0]).map(p => plural(p[0], p[1], p[2])).join(', ') || 'nothing you’ve logged';
   }
   function offerRestore(txt) {
     const o = parseBackup(txt);
@@ -1479,6 +2020,7 @@
     BK.parsed = o; showView('care', 'dataSec'); renderData();
   }
   function loadAll() {
+    loadMine();
     DONE = store.get('done', {}); CARE = store.get('care', {}); CAMP = store.get('camp', {}); NOTES = store.get('notes', {}); TRAIL = store.get('trail', {});
     PICK = store.get('pick', {}); VERD = store.get('verdict', {}); SCOUT = store.get('scout', {}); ATE = store.get('ate', []);
     Object.assign(FOOT, { towers: 2, kwh: P.greener.kwh, rate: P.greener.rate }, store.get('foot', {}));
@@ -1490,6 +2032,7 @@
     priceDefaults(); Object.assign(PRICE, store.get('hprice', {}));
     Object.assign(UI, store.get('ui', {}));
     if ($('psW')) fillSet(); if ($('fTow')) { $('fTow').value = FOOT.towers; $('fKwh').value = FOOT.kwh; $('fRate').value = FOOT.rate; } fillPrices();
+    applyMine();   // after DONE, which the replay reads
   }
   async function doRestore() {
     const o = BK.parsed; if (!o) return;
@@ -1764,7 +2307,7 @@
   /* What Muse reads, in Josh's voice. Straight apostrophes: it travels in a link with a length limit. */
   function museText(items, note) {
     const live = items.some(i => buyKind(i.p) === 'live');
-    const line = i => { const pl = P.plants[i.p], s = lastSrc(i.p); return pl.name + ' (' + pl.latin + '), ' + buyUnit(i.p, i.n) + (s ? ', from ' + s + ' last time' : BUYX.from && BUYX.from[i.p] ? ', from ' + BUYX.from[i.p] + ' if they have it' : ''); };
+    const line = i => { const pl = P.plants[i.p], s = lastSrc(i.p); return pl.name + (pl.latin ? ' (' + pl.latin + ')' : '') + ', ' + buyUnit(i.p, i.n) + (s ? ', from ' + s + ' last time' : BUYX.from && BUYX.from[i.p] ? ', from ' + BUYX.from[i.p] + ' if they have it' : ''); };
     const kind = live ? '' : 'seeds ';
     const head = items.length === 1 ? 'Please buy ' + kind + 'for me: ' + line(items[0]) + '.' : 'Please buy these ' + kind + 'for me, from one seller if you can: ' + items.map(line).join('; ') + '.';
     const n = String(note || '').replace(/\s+/g, ' ').trim();
@@ -1893,9 +2436,15 @@
     document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { if (sheetOpen()) hideSheet(); showView(t.dataset.view); }));
     $('sheetBack').addEventListener('click', () => hideSheet());
     $('sheetX').addEventListener('click', () => hideSheet());
+    document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'chName') { e.preventDefault(); const b = $('sheetIn').querySelector('[data-act="chTyped"]'); if (b) b.click(); } });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('lightbox').hidden) { $('lightbox').hidden = true; return; } if (sheetOpen()) hideSheet(); } });
     $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) $('lightbox').hidden = true; });
     $('q').addEventListener('input', renderPlants);
+    document.addEventListener('input', e => {
+      const ch = SHEET && SHEET.kind === 'change' ? SHEET : null;
+      if (ch && e.target && e.target.id === 'chQ') { ch.q = e.target.value.slice(0, 40); const l = $('chList'); if (l) l.innerHTML = pickRows(ch); return; }
+      if (ch && e.target && e.target.id === 'chName') { ch.name = e.target.value.slice(0, 40); return; }
+    });
     document.addEventListener('input', e => { if (e.target && e.target.id === 'muNote') { MU.note = e.target.value.slice(0, 100); const p = $('muText'), items = muLive(); if (p) p.textContent = items.length ? museText(items, MU.note) : 'Nothing yet: every count is zero.'; } });
     let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!$('view-diy').hidden) renderTrail(); }, 150); });
     document.addEventListener('change', e => {
@@ -1931,6 +2480,8 @@
       }
       const a = t.closest('[data-act]'); if (!a || a.disabled) return;
       const act = a.dataset.act;
+      const settled = m => m && doneBy(m) && !DONE[mkey(m)];
+      if ((act === 'toggleMove' && settled(MOVE_BY_POD[a.dataset.pod])) || (act === 'toggleMoveKey' && settled(P.moves.find(x => mkey(x) === a.dataset.key)))) { toast('Your own change on the map settled this one. Undo it under Your changes, on the Towers tab, to reopen it.', 3800); return; }
       if (act === 'toggleMove') { const m = MOVE_BY_POD[a.dataset.pod]; const on = !isDone(m); setDone(m, on); toast(on ? (m.kind === 'out' ? 'Marked out.' : 'Marked moved. The Now map follows.') : 'Undone.'); renderAll(); refreshSheet(); }
       else if (act === 'toggleMoveKey') { const m = P.moves.find(x => mkey(x) === a.dataset.key); const on = !isDone(m); setDone(m, on); renderMoves(); renderToday(); renderTower(); }
       else if (act === 'careDone') { CARE[a.dataset.id] = todayISO(); store.set('care', CARE); renderCare(); renderToday(); toast('Logged for today.'); }
@@ -2005,6 +2556,24 @@
       else if (act === 'copyLink') copyLink(a.dataset.slot);
       else if (act === 'verdict') { const id = a.dataset.pid, v = a.dataset.v; if ((VERD[id] || {}).v === v) delete VERD[id]; else VERD[id] = { v, d: todayISO() }; store.set('verdict', VERD); if (!$('view-salad').hidden) renderFlights(); if (!$('view-plants').hidden) renderPlants(); if (SHEET) refreshSheet(); }
       else if (act === 'newsOk') { store.set('seenVersion', APP_VERSION); $('newsBox').hidden = true; renderBackupNote(); }
+      else if (act === 'chOpen') chGo({ step: 'menu', slot: a.dataset.slot }, true);
+      else if (act === 'chAway') chGo({ step: 'away', pod: a.dataset.pod }, true);
+      else if (act === 'chGo') { const o = {}; ['step', 'slot', 'ex', 'pid', 'at', 'how', 'pod'].forEach(k => { if (k in a.dataset) o[k] = a.dataset[k]; }); if (o.step && o.step !== 'plant' && o.step !== 'pick') o.q = ''; chGo(o); }
+      else if (act === 'chGroup') { if (SHEET && SHEET.kind === 'change') SHEET.g = a.dataset.g; a.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === a ? 'true' : 'false')); }
+      else if (act === 'chTyped') {
+        if (!SHEET || SHEET.kind !== 'change') return;
+        const el = $('chName'), nm = ((el && el.value) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+        if (!nm) { if (el) el.focus(); return; }
+        const lc = nm.toLowerCase(), byId = P.plants[myPid(nm)] ? myPid(nm) : '';
+        const hit = Object.keys(P.plants).find(id => P.plants[id].status !== 'micro' && P.plants[id].name.toLowerCase() === lc) || (byId && P.plants[byId].status !== 'micro' ? byId : '');
+        if (hit) { toast('It’s in the book: ' + P.plants[hit].name + '.'); chGo({ step: 'plant', pid: hit, name: '', how: 'picked', at: SHEET.slot }); }
+        else chGo({ step: 'plant', pid: '', name: nm, g: SHEET.g || (SHEET.slot[0] === 'F' ? 'fruit' : 'greens'), how: 'typed', at: SHEET.slot });
+      }
+      else if (act === 'chDo') chDo(a);
+      else if (act === 'chUndo') { const back = !!a.dataset.back && SHEET && SHEET.kind === 'change', sl = back ? SHEET.slot : null; if (undoChange(a.dataset.id)) { toast('Undone. The map is back as it was.'); if (back) { if (sl) chGo({ step: 'menu', slot: sl }, true); else hideSheet(); } else refreshSheet(); } }
+      else if (act === 'chRemove') { if (!a.dataset.armed) { a.dataset.armed = '1'; a.textContent = 'Tap again'; return; } removeChange(a.dataset.id); }
+      else if (act === 'chTell') tellClaude();
+      else if (act === 'chSee') seeSeat(a.dataset.slot);
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
