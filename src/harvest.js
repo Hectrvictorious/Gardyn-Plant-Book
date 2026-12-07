@@ -38,9 +38,9 @@ P.harvest = {
   /* How long seed keeps at room temperature, by the University of Delaware's 2025 ratings. */
   keep: {
     short: { say: 'Short-lived seed: a year or two at room temperature. Past that, sprout a few on a damp paper towel before trusting a packet.', yrs: 2,
-      ids: ['buttercrunch', 'butterhead', 'romaine', 'green-salanova', 'lollo-rossa', 'flashy-trout-back', 'pink-celery', 'dill', 'tam-jalapeno', 'shishito', 'lemon-pepper', 'italian-parsley', 'bunching-onions', 'magenta-lettuce', 'rex-lettuce'] },
+      ids: ['buttercrunch', 'butterhead', 'romaine', 'green-salanova', 'lollo-rossa', 'flashy-trout-back', 'pink-celery', 'dill', 'tam-jalapeno', 'shishito', 'lemon-pepper', 'italian-parsley', 'bunching-onions', 'magenta-lettuce', 'rex-lettuce', 'thai-hot-pepper'] },
     long: { say: 'Long-lived seed: five years or more, kept cool, dry and dark.', yrs: 5,
-      ids: ['bulls-blood', 'perpetual-spinach', 'yellow-cherry-tomato', 'peas', 'lime-basil', 'thai-basil'] },
+      ids: ['bulls-blood', 'perpetual-spinach', 'yellow-cherry-tomato', 'peas', 'lime-basil', 'thai-basil', 'yellow-canary-tomato', 'tom-thumb-pea', 'spicy-globe-basil'] },
     mid: { say: 'Seed that keeps a few years, cool, dry and dark.', yrs: 4,
       ids: ['cucumber', 'green-beans', 'fairytale-eggplant', 'mascotte-bean'] }
   },
@@ -86,7 +86,12 @@ P.harvest = {
       'ground-cherry': 'Fruits over a long season, dropping each one as it ripens.', cucamelon: 'Fruits all season; a perennial with tuberous roots.',
       'vietnamese-coriander': 'A perennial: cut stems back and it bushes out, and a cutting roots in days.', catalogna: 'A perennial chicory: cut it and it regrows, as long as it stays cool.',
       spigarello: 'Cut-and-come-again leaves, then little flower shoots.', 'magenta-lettuce': '', 'rex-lettuce': '',
-      'signet-marigold': 'Blooms early and keeps going; a light shearing keeps it at it.', 'african-blue-basil': 'A perennial basil that can’t set seed, so it never stops.'
+      'signet-marigold': 'Blooms early and keeps going; a light shearing keeps it at it.', 'african-blue-basil': 'A perennial basil that can’t set seed, so it never stops.',
+      'par-cel': 'Cut-and-come-again through the season. Expect a flower stalk in time, and cut it.', 'spicy-globe-basil': 'Snip it every week or two and it branches and keeps coming.',
+      mitsuba: 'Cut stems grow back from the crown, and NC State says a clump can live for years. Untested on a Gardyn.', endive: 'Outer leaves until warmth makes it bolt.',
+      impatiens: 'Gardyn says it blooms continuously: pick off spent flowers and it keeps going.', 'fiesta-gitana': 'Deadhead and it keeps setting new buds.',
+      'pesto-perpetuo-basil': 'It never flowers, so it never goes to seed and quits; pinch it for months, and keep it going for years from its own tips.',
+      'alexandria-alpine-strawberry': 'An everbearing perennial: it flowers and fruits again and again, not in one crop.', 'thai-hot-pepper': 'Picking keeps it setting new chiles, and with about 200 on a plant, a few go a long way.'
     },
     while: {
       borage: ['An annual whose flowers come in a run of several weeks, then it’s spent: growers sow it every four weeks to keep flowers coming. The big leaves are bristly and not for salads.', 'the flowers, as a garnish. If you aren’t using them, the seat would do more with something that keeps giving.', 'worth its seat if you use the flowers'],
@@ -99,7 +104,11 @@ P.harvest = {
       minutina: ['Regrows after each cut for several harvests; growers sow a little more every few weeks for the best blades.', 'a nutty, salty crunch nothing else on the towers has.'],
       spilanthes: ['Flowers for months indoors, where frost can’t reach it; a cutting starts the next one.', 'the buzz buttons, as a party trick and a garnish.'],
       'land-cress': ['Leaves until it flowers; then they turn tough and bitter.'],
-      'mascotte-bean': ['Weeks of picking every few days; sow another every few weeks.']
+      'mascotte-bean': ['Weeks of picking every few days; sow another every few weeks.'],
+      'sylvetta-arugula': ['Slow to bolt, so it should outlast the few cuttings salad arugula gives. How long it lasts on a tower is untested.'],
+      'cat-grass': ['Two to three weeks of grazing per pod, so it’s a rolling crop: start the next pod two weeks after the last.', 'Squeakers’ own crop.'],
+      'yellow-canary-tomato': ['A determinate: it sets most of its fruit at once and ripens it over several weeks. A fresh seedling every five or six weeks keeps yellow cherries coming.', 'Sarah’s yellow cherries from a single pod.'],
+      'tom-thumb-pea': ['A few weeks of picking from each plant; a fresh sowing every three or four weeks takes over.']
     },
     once: {
       'mini-broccoli': ['One small head, then a few side shoots. Here it never headed.']

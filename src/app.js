@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'Change this pod: tap any pod on the towers to pull a plant, swap it, plant one or move one, or to put a Cap on or take it off. For an open seat, the book suggests what suits it; for a plant you pick, it says if another seat suits it better. Your change shows on the map at once with a green dot. Tap Tell Claude, under Your changes, and the maps in the book catch up.'; // shown once to returning users
+  const NEWS = 'Change this pod: tap any pod on the towers to pull a plant, swap it, plant one or move one, or to put a Cap on or take it off. For an open seat, the book suggests what suits it; for a plant you pick, it says if another seat suits it better. Your change shows on the map at once with a green dot. Tap Tell Claude, under Your changes, and the maps in the book catch up. Also new: thirteen plants on the Ideas tab, each checked against your rules and the cat: Yellow Canary, a foot-tall yellow cherry tomato for Sarah; Alexandria, a red alpine strawberry from seed; Tom Thumb, a pea with no Trellis; Thai Hot, a small chile with real heat; cat grass for Squeakers; Pesto Perpetuo, a basil that never flowers; mitsuba and endive for the dim seats; and five more. Their seat notes are suggestions only. Nothing moved on your maps.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
