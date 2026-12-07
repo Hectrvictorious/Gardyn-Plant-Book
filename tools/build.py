@@ -6,7 +6,7 @@
                                       and artifact/plant-book-offline.html (a whole document to open from a folder)
 
 src/body.html holds the page; its /*@@CSS@@*/, /*@@DATA@@*/ and /*@@APP@@*/ markers are filled from
-src/style.css, src/data.js + taste.js + explore.js + forbidden.js + printer.js + harvest.js + cut.js (+ photos.json), and src/app.js. Every build gets a new BUILD stamp, which is how installed
+src/style.css, src/data.js + taste.js + explore.js + forbidden.js + printer.js + supplies.js + harvest.js + cut.js (+ photos.json), and src/app.js. Every build gets a new BUILD stamp, which is how installed
 phones notice an update (see src/sw.js)."""
 import datetime, os, sys
 
@@ -21,7 +21,7 @@ import json
 PH = json.load(open(os.path.join(ROOT, 'src', 'photos.json'), encoding='utf-8')) if os.path.exists(os.path.join(ROOT, 'src', 'photos.json')) else {}
 PICS = [('img/%s%s.webp?v=%s' % (t, k, v['v'])) for t in ('t/', '') for k, v in sorted(PH.items())]
 photos_js = 'window.PB.photos = ' + json.dumps(PH, ensure_ascii=False, separators=(',', ':')) + ';'
-for marker, names in (('/*@@CSS@@*/', ['style.css']), ('/*@@DATA@@*/', ['data.js', 'taste.js', 'explore.js', 'forbidden.js', 'printer.js', 'harvest.js', 'cut.js']), ('/*@@APP@@*/', ['app.js'])):
+for marker, names in (('/*@@CSS@@*/', ['style.css']), ('/*@@DATA@@*/', ['data.js', 'taste.js', 'explore.js', 'forbidden.js', 'printer.js', 'supplies.js', 'harvest.js', 'cut.js']), ('/*@@APP@@*/', ['app.js'])):
     assert page.count(marker) == 1, marker
     page = page.replace(marker, '\n'.join(src(n).strip() for n in names) + ('\n' + photos_js if marker == '/*@@DATA@@*/' else ''))
 

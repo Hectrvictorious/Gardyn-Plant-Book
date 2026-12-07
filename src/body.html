@@ -112,6 +112,7 @@
     <div class="sec"><h3>Next steps <span class="count" id="moveCount"></span></h3><div class="progress" aria-hidden="true"><i id="moveBar"></i></div><div class="moves" id="moves"></div></div>
     <div class="sec" id="doctorSec"><h3>Plant Doctor</h3><div class="card stack"><p style="margin:0"><b>What do you see?</b> Tap the closest match for what Gardyn says it usually is, and what to do.</p><div class="dchips" id="doctorChips"></div></div></div>
     <div class="sec"><h3>Your fixes</h3><div class="stack" id="fixes"></div></div>
+    <div class="sec" id="suppliesSec"><h3>Parts and supplies</h3><button class="fshelf spdoor" data-go="supplies"><span class="sp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.8v6.1c0 .5.2.9.5 1.2l8.4 8.4c.6.6 1.6.6 2.2 0l6-6c.6-.6.6-1.6 0-2.2L12.2 3.9c-.3-.3-.8-.5-1.2-.5H4.9c-.8 0-1.4.6-1.4 1.4z"/><circle cx="8" cy="8" r="1.6"/></svg></span><span class="fs-t"><b>Everything Gardyn sells</b><span>Parts, Plant Food, HydroBoost, yCubes, accessories and the membership: December&rsquo;s prices, Gardyn&rsquo;s own directions, and what can stand in for each.</span></span><span class="go" aria-hidden="true">›</span></button></div>
     <div class="sec" id="dataSec"><h3>Your data</h3><div class="card stack" id="dataCard"></div></div>
   </section>
 
@@ -155,6 +156,19 @@
     <p class="src" id="forbNote" style="margin:0"></p>
   </section>
 
+  <section class="view wrap" id="view-supplies" hidden>
+    <div class="view-head">
+      <button class="backlink" data-go="care" data-anchor="suppliesSec">‹ Care</button>
+      <div class="eyebrow">Gardyn&rsquo;s catalog</div>
+      <h2>Parts and supplies</h2>
+      <p id="spIntro"></p>
+    </div>
+    <div class="card sp-short" id="spShort"></div>
+    <div class="jumps" id="spJumps"></div>
+    <div class="sp-sections" id="spSections"></div>
+    <p class="src" id="spNote" style="margin:0"></p>
+  </section>
+
   <section class="view wrap" id="view-diy" hidden>
     <div class="view-head">
       <div class="eyebrow">Greener</div>
@@ -165,7 +179,7 @@
     <div class="sec" id="footSec"><h3>The footprint</h3><div class="card calc" id="footprint"></div></div>
     <div class="sec" id="harvSec"><h3>Harvest against power</h3><p class="small" style="margin:-2px 0 0">Every picking and every fruit you log, priced like the store, against what the towers cost to run. A scoreboard, not a ledger: the numbers are honest estimates, and the prices are yours to change.</p><div class="card calc hv" id="harvest"></div></div>
     <div class="sec"><h3>Water</h3><div class="card prose" id="waterCard"></div></div>
-    <div class="sec" id="wasteSec"><h3>Less waste</h3><div class="list" id="wasteList"></div></div>
+    <div class="sec" id="wasteSec"><h3>Less waste</h3><div class="list" id="wasteList"></div><p class="small" style="margin:0">What every Gardyn part is made of, and where it can go at the end: <button class="linkish" data-go="supplies" data-anchor="sp-sec-after">Parts and supplies</button>.</p></div>
     <div class="sec" id="printSec"><h3>The printer</h3>
       <p class="small" style="margin:-2px 0 0">A printer is only as green as what it replaces. Every print has to earn its plastic back, and here’s how to tell, with your own numbers.</p>
       <div class="rules3" id="printRules"></div>

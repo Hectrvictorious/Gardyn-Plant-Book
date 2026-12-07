@@ -4,7 +4,7 @@
    (Help Center plant articles); seats and notes come from Josh's maps v4/v5 (salad) and v8/v9 (fruiting).
    Slot codes: tower letter + row + column, e.g. S3L = salad tower, row 3, left; F10C = fruiting, row 10, center. */
 window.PB = {
-version: '2026.12.07e',
+version: '2026.12.07f',
 
 /* ---------- The book ---------- */
 groups: { greens: 'Leafy green', herbs: 'Herb', flowers: 'Edible flower', fruit: 'Fruiting plant' },
@@ -645,7 +645,7 @@ shop: [
   ['Bambu filament', 'https://us.store.bambulab.com/collections/bambu-lab-3d-printer-filament', 'PETG HF from $19.99/kg on Oct 30']
 ],
 bench: [
-  { title: 'Water-level alarm', text: 'Both units’ level sensors are gone. Three ways around it: ask Gardyn support (support@mygardyn.com) for a replacement part; a printed dipstick marked at full and at the Tank Top-off line; or a printed float read by a reed switch outside the Tank, wired to a small microcontroller that beeps or pings your phone. The two printed ones are under Worth printing.' },
+  { title: 'Water-level alarm', text: 'Both units’ level sensors are gone. Three ways around it: ask Gardyn support (support@mygardyn.com) for a replacement part; a printed dipstick marked at full and at the Tank Top-off line; or a printed float read by a reed switch outside the Tank, wired to a small microcontroller that beeps or pings your phone. The two printed ones are under Worth printing. Dec 7: a fourth way, a non-contact level sensor taped outside the Tank wall, and the news that Gardyn has sent free sensors to owners out of warranty, are in Care, Parts and supplies.' },
   { title: 'QR tags for the yPods', text: 'A small printed tag on each yPod whose QR code opens that seat in this app. The link is the app’s address plus #seat- and the seat, like hectrvictorious.github.io/Gardyn-Plant-Book/#seat-S9R for the borage (S for salad, F for fruiting, then row and column). Every seat page has a Copy link button, and the printable sheet below has a code for all 60 seats.' }
 ],
 why: [

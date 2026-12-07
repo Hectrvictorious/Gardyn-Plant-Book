@@ -558,6 +558,36 @@ td .small { display: block; margin-top: 2px; }
 .forblink .eyebrow { font-size: 10.5px; }
 .forblink b { font-family: var(--font-display); font-size: 14.5px; }
 
+/* ---------- Parts and supplies (Care → Parts and supplies) ---------- */
+.spdoor .sp-ico { width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; background: var(--band-soft); }
+.spdoor .sp-ico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.spdoor b { line-height: 1.2; }
+.sp-short { display: grid; gap: 6px; border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.sp-short h4 { font-size: 17px; }
+.sp-short ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 14.5px; color: var(--ink-2); }
+.sp-short b { font-family: var(--font-display); font-size: 15.5px; color: var(--ink); }
+.sp-sections { display: grid; gap: 16px; }
+.sp-list { display: grid; gap: 6px; }
+details.sp-item { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; min-width: 0; }
+details.sp-item > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 11px 12px 11px 14px; }
+details.sp-item > summary::-webkit-details-marker { display: none; }
+details.sp-item[open] > summary { border-bottom: 1px solid var(--line); }
+.sp-s { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.sp-top { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 12px; width: 100%; flex-wrap: wrap; }
+.sp-top b { font-family: var(--font-display); font-size: 17px; line-height: 1.15; }
+.sp-price { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sp-s .chip { white-space: normal; text-transform: none; letter-spacing: .01em; font-size: 12.5px; }
+.sp-gist { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.sp-chev { font-family: var(--font-display); font-size: 21px; color: var(--muted); transition: transform .2s; }
+details.sp-item[open] .sp-chev { transform: rotate(90deg); }
+.sp-body { padding: 4px 14px 13px; font-size: 14.5px; }
+.sp-body .src { margin: 10px 0 0; }
+table.sp-spec { font-size: 13.5px; margin-top: 4px; }
+table.sp-spec th { font-family: var(--font-display); font-weight: 700; font-size: 14px; width: 32%; padding: 7px 10px 7px 0; text-transform: none; letter-spacing: 0; color: var(--ink); background: none; }
+table.sp-spec td { padding: 7px 0; }
+table.sp-spec tr:first-child > * { border-top: 0; }
+table.sp-parts td.pr { font-family: var(--font-display); font-weight: 600; font-size: 15px; min-width: 112px; }
+
 /* Legal in Maine? */
 .fgame { display: grid; gap: 11px; background: var(--band); color: var(--band-ink); border-color: color-mix(in srgb, var(--band-ink) 14%, var(--band)); padding: 16px; }
 .fgame .eyebrow, .fg-meta { color: var(--band-ink); opacity: .72; }
