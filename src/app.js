@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'Purslane’s cut rule changed after the topped stem died: pluck leaves and leave the stem, or pinch only the top inch or two above a pair of full-sized leaves, with three or four pairs left below. Never cut a stem back to bare joints. The purslane page, its ruler and the tip of the day all say so now.'; // shown once to returning users
+  const NEWS = 'Thirteen new plants on the Ideas tab, each checked against your rules and the cat: Yellow Canary, a foot-tall yellow cherry tomato for Sarah; Alexandria, a red alpine strawberry from seed; Tom Thumb, a pea with no Trellis; Thai Hot, a small chile with real heat; cat grass for Squeakers; Pesto Perpetuo, a basil that never flowers; mitsuba and endive for the dim seats; and five more. Their seat notes are suggestions only. Nothing moved on your maps.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
