@@ -75,8 +75,8 @@ python3 tools/build.py --artifact # also artifact/plant-book.html (claude.ai pre
 ```
 
 `src/body.html` is the skeleton; the build pours in `style.css`, the data files (`data.js`,
-`taste.js`, `explore.js`, `forbidden.js`, `printer.js`, `harvest.js`, `cut.js`, `photos.json`)
-and `app.js`. README.md has the table of what each file holds.
+`taste.js`, `explore.js`, `forbidden.js`, `printer.js`, `supplies.js`, `harvest.js`, `cut.js`,
+`photos.json`) and `app.js`. README.md has the table of what each file holds.
 
 ## Check before publishing
 
@@ -88,8 +88,8 @@ and `app.js`. README.md has the table of what each file holds.
 4. If you touched anything stored, run the old-backup restore test above.
 
 Links into the app: `#seat-S9R` a seat, `#p-borage` a plant page, `#pick` the picking round,
-`#doctor` the Plant Doctor, `#forbidden` the Forbidden Shelf, and the tab names `#towers`,
-`#plants`, `#salad`, `#care`, `#ideas`, `#diy` (the Greener tab).
+`#doctor` the Plant Doctor, `#forbidden` the Forbidden Shelf, `#supplies` Parts and supplies,
+and the tab names `#towers`, `#plants`, `#salad`, `#care`, `#ideas`, `#diy` (the Greener tab).
 
 ## After publishing
 

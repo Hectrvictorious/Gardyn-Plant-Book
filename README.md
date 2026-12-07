@@ -35,7 +35,7 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
   tests, Gardyn's microgreens with a finish-together planner, and the cautions.
 - **Care**: a catch-up sheet for jobs with no date yet, the rhythm with due dates, the campaigns,
   the next steps, a **Plant Doctor** (what you see → what Gardyn says it usually is and what to do),
-  and your fixes.
+  your fixes, and the door to **Parts and supplies**.
 - **Ideas**: the house rule at the top (grow what keeps giving; one-harvest crops are better bought
   unless they earn a seat another way, and which plants on the towers are the exceptions); 43 plants
   to try: Gardyn's catalog, plus 14 from outside it (ice plant, oyster leaf and miner's lettuce, then
@@ -49,6 +49,12 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
   cat in mind, what Maine and the USDA ban, and plants that were once banned), each with the law,
   the Gardyn angle and sources, plus *Legal in Maine?*, a ten-card game that keeps your best score.
   History and law only, never a grow guide. Plant pages link to their shelf entries.
+- **Parts and supplies** (`#supplies`, from Care): everything Gardyn sells for a Home 3.0, read from
+  its store and Help Center on December 7, 2026. The tower part by part (what each does, what Gardyn
+  says to do when it fails, and the water-level alarms you could build), the parts price list, the
+  supplies (Plant Food, HydroBoost, CAL-MAG, yCubes), the accessories and which to print, the
+  membership and Kelby, buying smart, the warranty, firmware, power and water, and what it's all made
+  of. Each card names its sources. Facts only: nothing on it changes a dose, a seat or a map.
 - **Greener**: what the towers cost in power at your rate; **harvest against power**, the month's
   logged harvest priced like the store (USDA national averages for Oct 23, 2026, editable to the
   island's prices) against the month's electricity, with the day the towers paid for their power and
@@ -99,7 +105,7 @@ into a backup file. What was asked, and when, is in `pb:asks`.
 
 **Links into the app**: `#seat-S9R` opens that seat (S salad or F fruiting, row, column); `#p-borage`
 opens a plant page; `#pick` the picking round; `#doctor` the Plant Doctor; `#forbidden` the Forbidden
-Shelf; `#salad`, `#care` and the other tab names open a tab. **`site/tags.html`** is a printable sheet of QR tags for all 60 seats;
+Shelf; `#supplies` Parts and supplies; `#salad`, `#care` and the other tab names open a tab. **`site/tags.html`** is a printable sheet of QR tags for all 60 seats;
 regenerate it with `pip install segno && python3 tools/tags.py`.
 
 ## Editing
@@ -113,6 +119,7 @@ The page is built from `src/`:
 | `src/explore.js` | The plant scout, more cat checks, the Plant Doctor, the Greener figures and the tips |
 | `src/forbidden.js` | The Forbidden Shelf: six shelves, 42 plants with law, sources and links to the towers, and the Legal in Maine? cards |
 | `src/printer.js` | The printer on the Greener tab: the rules, payback factors, parts worth printing, habits, scrap and spools |
+| `src/supplies.js` | Parts and supplies: every Gardyn part, supply and accessory for a Home 3.0, with its price, Gardyn's directions, what can stand in for it, and sources |
 | `src/harvest.js` | The harvest log's store prices and item weights, flower-to-ripe windows with sources, and how long seed keeps |
 | `src/app.js` | The app itself |
 | `src/style.css` | The look |

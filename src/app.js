@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'Purslane’s cut rule changed after the topped stem died: pluck leaves and leave the stem, or pinch only the top inch or two above a pair of full-sized leaves, with three or four pairs left below. Never cut a stem back to bare joints. The purslane page, its ruler and the tip of the day all say so now.'; // shown once to returning users
+  const NEWS = 'New: Care, Parts and supplies. Everything Gardyn sells for your Home 3.0 towers, with December’s prices, Gardyn’s own directions and what can stand in for each. Two things worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
@@ -688,6 +688,28 @@
     el.innerHTML = h;
   }
 
+  /* ----- Parts and supplies (Care → Parts and supplies): Gardyn's catalog for a Home 3.0, read Dec 7, 2026 (src/supplies.js).
+     Facts only, nothing stored: each product is a <details> card, so it opens without any state. ----- */
+  function renderSupplies() {
+    const SP = P.supplies, box = $('spSections'); if (!SP || box.dataset.done) return;
+    const srcs = a => a && a.length ? '<p class="src">Sources: ' + a.map(v => '<a href="' + esc(v[1]) + '" target="_blank" rel="noopener">' + esc(v[0]) + '</a>').join(' · ') + '</p>' : '';
+    const card = x => '<details class="sp-item" id="sp-' + x.id + '"><summary><span class="sp-s"><span class="sp-top"><b>' + esc(x.name) + '</b>' + (x.price ? '<span class="sp-price">' + esc(x.price) + '</span>' : '') + '</span>' +
+      (x.tag ? '<span class="chip ' + esc(x.tag[1]) + '">' + esc(x.tag[0]) + '</span>' : '') + '<span class="sp-gist">' + esc(x.gist) + '</span></span><span class="sp-chev" aria-hidden="true">›</span></summary>' +
+      '<div class="sp-body prose">' + x.body + srcs(x.src) + '</div></details>';
+    $('spIntro').textContent = SP.intro;
+    $('spShort').innerHTML = '<h4>Worth doing</h4><ul>' + SP.short.map(([a, b]) => '<li><b>' + esc(a) + '</b> ' + esc(b) + '</li>').join('') + '</ul>';
+    $('spJumps').innerHTML = SP.sections.map(sc => '<button data-jump="sp-sec-' + sc.id + '">' + esc(sc.name) + '</button>').join('');
+    box.innerHTML = SP.sections.map(sc => {
+      const items = SP.items.filter(x => x.sec === sc.id);
+      let h = '<div class="sec" id="sp-sec-' + sc.id + '"><h3>' + esc(sc.name) + (items.length ? ' <span class="count">' + items.length + '</span>' : '') + '</h3><p class="small" style="margin:-2px 0 0">' + esc(sc.blurb) + '</p>';
+      if (sc.id === 'parts') h += '<div class="tbl-wrap"><table class="sp-parts"><thead><tr><th>Part</th><th>Gardyn’s price</th></tr></thead><tbody>' + SP.parts.map(([n, pr]) => '<tr><td>' + esc(n) + '</td><td class="pr">' + esc(pr) + '</td></tr>').join('') + '</tbody></table></div><p class="small" style="margin:0">' + esc(SP.notSold) + '</p>' + srcs(SP.partsSrc);
+      if (items.length) h += '<div class="sp-list">' + items.map(card).join('') + '</div>';
+      return h + '</div>';
+    }).join('');
+    $('spNote').textContent = SP.note;
+    box.dataset.done = '1';
+  }
+
   /* ----- Ideas ----- */
   let SCOUT = store.get('scout', {});
   const inScout = (id, pl, f) => f === 'all' ? true : f === 'short' ? !!SCOUT[id] : f === 'outside' ? !!pl.notGardyn : f === 'keeps' ? (givesOf(id) || {}).k === 'keeps' : (pl.fit || []).includes(f);
@@ -811,7 +833,7 @@
     const el = $('calc');
     if (!el.dataset.ready) {
       el.innerHTML = '<div class="fields">' +
-        '<label for="cYc">yCube price<select id="cYc"><option value="5.99">$5.99, non-member with shipping</option><option value="3.40">$3.40, member credit ($408 a year ÷ 120)</option><option value="1.99">$1.99, member extra yCube</option></select></label>' +
+        '<label for="cYc">yCube price<select id="cYc"><option value="5.99">$5.99, non-member with shipping</option><option value="4.99">$4.99, non-member, 11 or more ship free</option><option value="3.40">$3.40, member credit ($408 a year ÷ 120)</option><option value="1.99">$1.99, member extra yCube</option></select></label>' +
         '<label for="cPlug">Plug in the printed pod<select id="cPlug"><option value="0.21">Rapid Rooter, $0.21</option><option value="0.06">Jiffy-7C coir, $0.06</option><option value="0.16">Grodan A-OK rockwool, $0.16</option><option value="0.23">Root Riot, $0.23</option></select></label>' +
         '<label for="cRot">Plantings per pod per year<input id="cRot" type="number" min="1" max="6" step="1" value="2" inputmode="numeric"></label>' +
         '<label for="cBer">Strawberry pods on pebbles<input id="cBer" type="number" min="0" max="30" step="1" value="11" inputmode="numeric"></label>' +
@@ -1315,13 +1337,14 @@
   let toastT; function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms || 2000); }
 
   /* ----- Views ----- */
-  const VIEWS = ['towers', 'plants', 'salad', 'care', 'ideas', 'diy', 'forbidden'];
+  const VIEWS = ['towers', 'plants', 'salad', 'care', 'ideas', 'diy', 'forbidden', 'supplies'];
   function showView(v, anchor) {
     if (!VIEWS.includes(v)) v = 'towers';
     VIEWS.forEach(k => { $('view-' + k).hidden = (k !== v); });
-    const tabV = v === 'forbidden' ? 'ideas' : v;
+    const tabV = v === 'forbidden' ? 'ideas' : v === 'supplies' ? 'care' : v;
     document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.view === tabV ? 'true' : 'false'));
     if (v === 'forbidden') renderForbidden();
+    if (v === 'supplies') renderSupplies();
     if (v === 'plants') renderPlants();
     if (v === 'care') renderCare();
     if (v === 'ideas') renderIdeas();

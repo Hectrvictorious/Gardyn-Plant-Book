@@ -20,7 +20,7 @@ P.printer = {
   standbyW: 6.5,                          // A1 mini sitting on: 6.1–7.3 W
   capEach: 6.00,                          // a Gardyn Cap: $29.99 for 5
   mats: [['petg', 'PETG'], ['rpetg', 'Recycled PETG'], ['other', 'Something else']],
-  ycOptions: [[5.99, '$5.99, non-member with shipping'], [3.40, '$3.40, member credit'], [1.99, '$1.99, member extra yCube']],
+  ycOptions: [[5.99, '$5.99, non-member with shipping'], [4.99, '$4.99, non-member, 11 or more ship free'], [3.40, '$3.40, member credit'], [1.99, '$1.99, member extra yCube']],
   plugOptions: [[0.21, 'Rapid Rooter, $0.21'], [0.06, 'Jiffy-7C coir, $0.06'], [0.16, 'Grodan A-OK rockwool, $0.16'], [0.23, 'Root Riot, $0.23']],
 
   /* Parts worth printing. Grams and minutes are starting points: use what the slicer says. */
