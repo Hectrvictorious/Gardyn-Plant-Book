@@ -7,7 +7,8 @@ real app with no browser badge; long-press the icon for shortcuts to Salad, the 
 Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
 
 - **Towers**: both towers drawn as they stand, every yPod a button. *Now* is the Nov 2 maps
-  (salad v5, fruiting v9), in place as of Nov 5, plus any steps ticked off; *Next* appears while a
+  (salad v5, fruiting v9), in place as of Nov 5, plus any steps ticked off and your own changes
+  (**Change this pod**, below, marked with a green dot); *Next* appears while a
   tower still has steps to come (choosing the bean's seat; the cucumbers stay). Four views: *Light* (Gardyn's zones), *Flavor*
   (what each plant brings to a salad, one-word heads-ups like bristly or stringy, and your taste-test
   verdicts), *Picking* (days since each leafy pod was picked) and *Pods* (which seats hold a printed
@@ -66,7 +67,7 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
   pod), seed saving and plants that keep giving.
 
 Everything you log (ticks, dates, picks, the harvest log, flowers, verdicts, stars, bowls, notes,
-seeds, Muse requests, printed-pod seats, the print log) is stored on the phone, with photos in its IndexedDB.
+seeds, Muse requests, printed-pod seats, the print log, your pod changes) is stored on the phone, with photos in its IndexedDB.
 **Care → Your data** backs it all up as one file, photos included, through the phone's share sheet
 (Drive, Gmail, Files), and restores it from a file, with an undo. A reminder appears on the Towers
 tab when there's something new and no backup for a week, and turns firmer after two. The app also
@@ -102,6 +103,28 @@ listener directly, it offers *Send through the Nexus app* (`plantbook.html` on t
 address), and *Share it* sends the same text anywhere. The connection comes from the QR code that
 `Connect Plant Book.cmd` in the Nexus Kit shows; it's kept on the phone (`pb:nexus`) and never goes
 into a backup file. What was asked, and when, is in `pb:asks`.
+
+**Change this pod** (Dec 7, 2026): every seat on the *Now* map has *Change this pod*, so Josh can
+change the towers himself. Pull a plant (it's done, or it didn't make it), swap it for another,
+plant an open seat, move a plant to another seat, or put a Cap on or take it off; a plant waiting in
+the dome gets *Choose its seat*. For an open seat the book suggests plants, each with its reasons:
+first what's waiting in the dome or was just pulled, then *More of what you grow* and *New to your
+towers*. For a plant he picks (from the book, or typed by name when it isn't in the book yet), it
+says how the seat suits it and names a better open seat when one suits it clearly better for light
+or room, with *Plant it there instead*. The reasons are worked out on the phone from the book, with
+no signal needed: Gardyn's light zone for the plant (or, for a plant outside Gardyn's catalog, the
+zone its page lists, from the seller or an extension service) against the seat's zone (a long vine
+like the cucamelon gets Gardyn's vine seat, low in the fruiting tower's center Column), room above
+for giants (the pod two rows up in the same Column, and Caps), which way the pod faces and what it
+leans into, the salt rule on the fruiting tower (for beans and strawberries, which FAO's crop table
+rates salt-sensitive, and the cucamelon, which the map keeps in the center Column), pairs (favorites
+run as pairs, never two rows apart in one Column), how it gives, his verdicts, the shortlist, the
+seed box and the cat check. A change shows on the map at once with a green dot, and steps it settles
+read as done. *Your changes*, on the Towers tab, lists them with Undo (newest first; a later change
+that depends on one has to be undone first). *Tell Claude* sends the new ones as a note through the
+share sheet (or copies it): each change he sends is his yes for exactly that change, and once the
+maps in `src/data.js` match, the change reads as in the map and its dot goes away. They're kept on
+the phone in `pb:mymap` and go into backups.
 
 **Links into the app**: `#seat-S9R` opens that seat (S salad or F fruiting, row, column); `#p-borage`
 opens a plant page; `#pick` the picking round; `#doctor` the Plant Doctor; `#forbidden` the Forbidden
