@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'New: Care, Parts and supplies. Everything Gardyn sells for your Home 3.0 towers, with December’s prices, Gardyn’s own directions and what can stand in for each. Two things worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
+  const NEWS = 'Thirteen new plants on the Ideas tab, each checked against your rules and the cat: Yellow Canary, a foot-tall yellow cherry tomato for Sarah; Alexandria, a red alpine strawberry from seed; Tom Thumb, a pea with no Trellis; Thai Hot, a small chile with real heat; cat grass for Squeakers; Pesto Perpetuo, a basil that never flowers; mitsuba and endive for the dim seats; and five more. Their seat notes are suggestions only. Nothing moved on your maps. Also new: Care, Parts and supplies. Everything Gardyn sells for your Home 3.0 towers, with December’s prices, Gardyn’s own directions and what can stand in for each. Two things worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
