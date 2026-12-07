@@ -374,6 +374,7 @@
   function seatCheck(pl, slot) {
     const seat = zoneOf(slot), want = pl.gb && pl.gb.zone; if (!want) return '';
     const d = ZRANK[seat] - ZRANK[want];
+    if (pl.notGardyn) return d === 0 ? 'The zone its page lists.' : (d > 0 ? (d === 1 ? 'One zone brighter' : 'Two zones brighter') : (d === -1 ? 'One zone dimmer' : 'Two zones dimmer')) + ' than its page lists.';
     if (d === 0) return 'Gardyn’s own zone for it.';
     if (d === 1) return 'One zone brighter than Gardyn lists; its kit layouts do the same.';
     if (d === -1) return 'One zone dimmer than Gardyn lists, which its fallback rule allows.';
@@ -644,16 +645,20 @@
      plant gives, his verdicts and shortlist, the seed box and the cat check. Each change goes on the map at once and
      into "Your changes" (above), where he can undo it or send it to Claude. A change he logs is his yes for exactly
      that change, so Claude brings the maps in the code up to match. */
-  const SALTY = /^(Phaseolus|Pisum|Fragaria|Melothria)\b/, BEANY = /^(Phaseolus|Pisum)\b/;
+  // Salt-sensitive ("S" in FAO's crop salt tolerance table): beans and strawberries; the cucamelon by the map's own rule.
+  // Peas are only moderately sensitive there, like tomatoes and cucumbers.
+  const SALTY = /^(Phaseolus|Fragaria|Melothria)\b/, BEANY = /^Phaseolus\b/;
   const FRAC_N = { '½': 0.5, '¼': 0.25, '¾': 0.75 };
   const GROUP_SHORT = { greens: 'Greens', herbs: 'Herb', flowers: 'Flower', fruit: 'Fruit' };
   const STATUS_SHORT = { tower: 'on the towers', planned: 'planned', dome: 'in the dome', idea: 'an idea', retired: 'retired' };
   /* Gardyn's plant size as inches: 'Under 1 ft' 10, '1½–3 ft' 36, '12–15 in' 15; vines count as 48. */
   function heightIn(pl) {
     const s = String((pl && pl.gb && pl.gb.size) || ''); if (/vine/i.test(s)) return 48;
-    const nums = (s.replace(/(\d?)([½¼¾])/g, (x, d, f) => String((+d || 0) + FRAC_N[f])).match(/\d+(?:\.\d+)?/g) || []).map(Number);
-    if (!nums.length) return null;
-    let n = Math.max(...nums) * (/ft/.test(s) ? 12 : 1);
+    // Each number takes the unit that follows it ('4 in to 3 ft' is 36); in a range like '2–3 ft' the top end carries it.
+    const t = s.replace(/(\d?)([½¼¾])/g, (x, d, f) => String((+d || 0) + FRAC_N[f])), re = /\d+(?:\.\d+)?/g;
+    let m, n = null;
+    while ((m = re.exec(t))) { const u = /^[^\d]*?\b(ft|feet|foot|in|inch|inches)\b/i.exec(t.slice(m.index + m[0].length)); const v = +m[0] * (u && /^f/i.test(u[1]) ? 12 : 1); n = n == null ? v : Math.max(n, v); }
+    if (n == null) return null;
     if (/^under/i.test(s)) n -= 2;
     if (/\+/.test(s)) n += 2;
     return n;
@@ -661,7 +666,8 @@
   function isBig(pid) { const pl = P.plants[pid]; if (!pl) return false; const h = heightIn(pl); return (pl.tags || []).includes('giant') || (h != null && h >= 21) || /vine|trail/i.test((pl.gb || {}).size || ''); }
   const salty = pid => { const pl = P.plants[pid]; return !!pl && (SALTY.test(pl.latin || '') || ['green-beans', 'strawberry', 'cucamelon'].includes(pid)); };
   const beany = pid => { const pl = P.plants[pid]; return !!pl && (BEANY.test(pl.latin || '') || pid === 'green-beans'); };
-  function tomatoAbove(slot) { const s = parse(slot); return P.pods.some(p => { const q = parse(cur(p)); return p.p === 'yellow-cherry-tomato' && q && q.t === s.t && q.c === s.c && q.r < s.r; }); }
+  const isTomato = pid => pid === 'yellow-cherry-tomato' || /^Solanum lycopersicum\b/.test((P.plants[pid] || {}).latin || '');
+  function tomatoAbove(slot) { const s = parse(slot); return P.pods.some(p => { const q = parse(cur(p)); return isTomato(p.p) && q && q.t === s.t && q.c === s.c && q.r < s.r; }); }
   const leanTo = sl => { const s = parse(sl), out = s.r % 2 ? 'R' : 'L'; return s.c === out ? null : s.t + s.r + (s.c === 'C' ? out : 'C'); };
   const waitingPods = () => P.pods.filter(p => { const c = cur(p); return !parse(c) && c !== 'out'; });
   const pulledPods = () => P.pods.filter(p => cur(p) === 'out' && p.id in MINE.seat);
@@ -679,12 +685,13 @@
     const vineSeat = vine && s.t === 'F' && s.c === 'C' && s.r >= 9;
     if (vineSeat) { sc += 3; good.push('Gardyn’s vine seat: it starts low and climbs the Trellis toward the high light.'); }
     else if (want) {
-      const d = ZRANK[z] - ZRANK[want];
-      if (d === 0) { sc += 3; good.push(ZONE[z] + ', Gardyn’s own zone for it.'); }
-      else if (d === 1) { sc += 2; good.push(ZONE[z] + ', one zone brighter than Gardyn lists; its kit layouts do the same.'); }
-      else if (d === -1) { sc += 0.5; warn.push(ZONE[z] + ', one zone dimmer than Gardyn lists, which its fallback rule allows.'); }
-      else { sc -= 4; warn.push(ZONE[z] + ', two zones ' + (d > 0 ? 'brighter' : 'dimmer') + ' than Gardyn lists for it.'); }
-    } else warn.push('Gardyn lists no light zone for it, so the light here is a guess.');
+      // A plant outside Gardyn's catalog has its zone from the seller or an extension service, named on its page.
+      const d = ZRANK[z] - ZRANK[want], gd = !pl.notGardyn;
+      if (d === 0) { sc += 3; good.push(ZONE[z] + (gd ? ', Gardyn’s own zone for it.' : ', the zone its page lists.')); }
+      else if (d === 1) { sc += 2; good.push(ZONE[z] + (gd ? ', one zone brighter than Gardyn lists; its kit layouts do the same.' : ', one zone brighter than its page lists.')); }
+      else if (d === -1) { sc += 0.5; warn.push(ZONE[z] + (gd ? ', one zone dimmer than Gardyn lists, which its fallback rule allows.' : ', one zone dimmer than its page lists.')); }
+      else { sc -= 4; warn.push(ZONE[z] + ', two zones ' + (d > 0 ? 'brighter' : 'dimmer') + (gd ? ' than Gardyn lists for it.' : ' than its page lists.')); }
+    } else warn.push(pl.mine ? 'It isn’t in the book yet, so the light here is a guess.' : pl.notGardyn ? 'Its page lists no light zone, so the light here is a guess.' : 'Gardyn lists no light zone for it, so the light here is a guess.');
     // The right tower
     if ((pl.group === 'fruit') !== (s.t === 'F')) { sc -= 3; warn.push(pl.group === 'fruit' ? 'A fruiting plant, and fruit goes on the fruiting tower.' : 'The fruiting tower is kept for fruit.'); }
     // What the map holds this seat for

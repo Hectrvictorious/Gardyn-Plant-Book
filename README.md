@@ -106,17 +106,19 @@ first what's waiting in the dome or was just pulled, then *More of what you grow
 towers*. For a plant he picks (from the book, or typed by name when it isn't in the book yet), it
 says how the seat suits it and names a better open seat when one suits it clearly better for light
 or room, with *Plant it there instead*. The reasons are worked out on the phone from the book, with
-no signal needed: Gardyn's light zone for the plant against the seat's zone (a long vine like the
-cucamelon gets Gardyn's vine seat, low in the fruiting tower's center Column), room above for giants
-(the pod two rows up in the same Column, and Caps), which way the pod faces and what it leans into,
-the salt rule on the fruiting tower, pairs (favorites run as pairs, never two rows apart in one
-Column), how it gives, his verdicts, the shortlist, the seed box and the cat check. A change shows
-on the map at once with a green dot, and steps it settles read as done. *Your changes*, on the
-Towers tab, lists them with Undo (newest first; a later change that depends on one has to be undone
-first). *Tell Claude* sends the new ones as a note through the share sheet (or copies it): each
-change he sends is his yes for exactly that change, and once the maps in `src/data.js` match, the
-change reads as in the map and its dot goes away. They're kept on the phone in `pb:mymap` and go
-into backups.
+no signal needed: Gardyn's light zone for the plant (or, for a plant outside Gardyn's catalog, the
+zone its page lists, from the seller or an extension service) against the seat's zone (a long vine
+like the cucamelon gets Gardyn's vine seat, low in the fruiting tower's center Column), room above
+for giants (the pod two rows up in the same Column, and Caps), which way the pod faces and what it
+leans into, the salt rule on the fruiting tower (for beans and strawberries, which FAO's crop table
+rates salt-sensitive, and the cucamelon, which the map keeps in the center Column), pairs (favorites
+run as pairs, never two rows apart in one Column), how it gives, his verdicts, the shortlist, the
+seed box and the cat check. A change shows on the map at once with a green dot, and steps it settles
+read as done. *Your changes*, on the Towers tab, lists them with Undo (newest first; a later change
+that depends on one has to be undone first). *Tell Claude* sends the new ones as a note through the
+share sheet (or copies it): each change he sends is his yes for exactly that change, and once the
+maps in `src/data.js` match, the change reads as in the map and its dot goes away. They're kept on
+the phone in `pb:mymap` and go into backups.
 
 **Links into the app**: `#seat-S9R` opens that seat (S salad or F fruiting, row, column); `#p-borage`
 opens a plant page; `#pick` the picking round; `#doctor` the Plant Doctor; `#forbidden` the Forbidden
