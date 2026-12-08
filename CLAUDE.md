@@ -94,9 +94,9 @@ The code is the block headed "The Landing" in `src/app.js`.
 - To test it, serve both sites from one local address (`/Gardyn-Plant-Book/` and `/the-landing/`),
   catch the relay's address in Playwright, and open what was posted with The Landing's own
   `landing_sync.py` and a test key.
-- As of December 8, 2026, The Landing's service worker deletes every cache at this address when it
-  updates, the Plant Book's included; the Plant Book refills them the next time it opens with a
-  signal. The fix belongs in The Landing's `site/sw.js`.
+- Each app's service worker clears only its own caches (`plantbook-…` here, `landing-…` in The
+  Landing). Until The Landing's PR 5 (December 8, 2026), every Landing update deleted the Plant
+  Book's offline copy and photos too. Keep both that way.
 
 ## What goes on a page
 
