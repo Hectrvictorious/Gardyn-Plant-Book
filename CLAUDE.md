@@ -73,6 +73,31 @@ puts Caps on or takes them off himself. What he logs is a list of events in `pb:
   rule, pairs, how a plant gives, his verdicts, the shortlist, the seed box and the cat check. When
   one of those rules changes on the map or in the book, change it there too.
 
+## Send to The Landing (`pb:landing`)
+
+Since 2026.12.07g a Gardyn job can go to The Landing, Josh's daily page (repository
+`Hectrvictorious/the-landing`, live at https://hectrvictorious.github.io/the-landing/), as a reminder.
+The code is the block headed "The Landing" in `src/app.js`.
+
+- The two apps share one web address, so they share the phone's storage. The Plant Book reads The
+  Landing's key from `tl.key` to seal each reminder the way The Landing seals its own taps. Never copy
+  that key into a `pb:` record, a backup, the page or a log, and never write or clear anything at this
+  address that isn't the Plant Book's own (`pb:` records, `plantbook` caches and database).
+- What goes out stays exactly what The Landing's own reminder form writes: an inbox note
+  `{ at, day, handled: false, kind: 'capture', text, ref: 'add/reminder', value }` in an op
+  `{ id, ts, w: 'set', p: 'inbox/…', d }`, sealed in The Landing's envelope. The Landing's agent refuses
+  anything else (`check_op` in its `tools/landing_sync.py`). When The Landing changes `sealGroup` or
+  `aadOf` (`site/app.js`), `addInbox` or `remsave` (`site/page.js`), or `check_op`, change `landSeal`
+  and `landNote` to match, and test that `check_op` still allows what the Plant Book sends.
+- A resend keeps the op's id, so a task can never arrive twice. Keep it that way.
+- `landing` is in `KEYS`, so backups carry the sent list (never the key).
+- To test it, serve both sites from one local address (`/Gardyn-Plant-Book/` and `/the-landing/`),
+  catch the relay's address in Playwright, and open what was posted with The Landing's own
+  `landing_sync.py` and a test key.
+- As of December 8, 2026, The Landing's service worker deletes every cache at this address when it
+  updates, the Plant Book's included; the Plant Book refills them the next time it opens with a
+  signal. The fix belongs in The Landing's `site/sw.js`.
+
 ## What goes on a page
 
 - Gardyn's own words, exactly: Tank, Tank Top-off, Tank Refresh, Plant Food, HydroBoost,

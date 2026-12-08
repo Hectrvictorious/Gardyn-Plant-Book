@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'Change this pod: tap any pod on the towers to pull a plant, swap it, plant one or move one, or to put a Cap on or take it off. For an open seat, the book suggests what suits it; for a plant you pick, it says if another seat suits it better. Your change shows on the map at once with a green dot. Tap Tell Claude, under Your changes, and the maps in the book catch up. Also new: thirteen plants on the Ideas tab, each checked against your rules and the cat: Yellow Canary, a foot-tall yellow cherry tomato for Sarah; Alexandria, a red alpine strawberry from seed; Tom Thumb, a pea with no Trellis; Thai Hot, a small chile with real heat; cat grass for Squeakers; Pesto Perpetuo, a basil that never flowers; mitsuba and endive for the dim seats; and five more. Their seat notes are suggestions only. Nothing moved on your maps. And under Care, Parts and supplies: everything Gardyn sells for your towers, with December’s prices and what can stand in for each. Two things worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
+  const NEWS = 'Send to The Landing: a care job, a harvest or the picking round can now go to The Landing, your daily page, as a reminder on the day you choose, and it sits at the top of Today there. Look under each job in the Care rhythm, under Harvest on any plant on the towers, and at the bottom of the picking round; for anything else, Care has Write a task. It goes straight from this phone once The Landing is set up in this browser. And from the last update: Change this pod: tap any pod on the towers to pull a plant, swap it, plant one or move one, or to put a Cap on or take it off. For an open seat, the book suggests what suits it; for a plant you pick, it says if another seat suits it better. Your change shows on the map at once with a green dot. Tap Tell Claude, under Your changes, and the maps in the book catch up. Also new: thirteen plants on the Ideas tab, each checked against your rules and the cat: Yellow Canary, a foot-tall yellow cherry tomato for Sarah; Alexandria, a red alpine strawberry from seed; Tom Thumb, a pea with no Trellis; Thai Hot, a small chile with real heat; cat grass for Squeakers; Pesto Perpetuo, a basil that never flowers; mitsuba and endive for the dim seats; and five more. Their seat notes are suggestions only. Nothing moved on your maps. And under Care, Parts and supplies: everything Gardyn sells for your towers, with December’s prices and what can stand in for each. Two things worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
@@ -13,7 +13,7 @@
     set(k, v) { try { localStorage.setItem('pb:' + k, JSON.stringify(v)); } catch (e) { /* storage off: the page still works */ } if (TRACKED.has(k)) touched(); },
     raw(k, v) { try { if (v == null) localStorage.removeItem('pb:' + k); else localStorage.setItem('pb:' + k, JSON.stringify(v)); } catch (e) {} }
   };
-  const KEYS = ['done', 'care', 'camp', 'notes', 'trail', 'ui', 'seenVersion', 'installLater', 'bowl', 'bowls', 'mgsel', 'pick', 'verdict', 'scout', 'ate', 'foot', 'podseats', 'prints', 'printer', 'fgame', 'harv', 'hamt', 'flow', 'hprice', 'seeds', 'asks', 'mymap'];
+  const KEYS = ['done', 'care', 'camp', 'notes', 'trail', 'ui', 'seenVersion', 'installLater', 'bowl', 'bowls', 'mgsel', 'pick', 'verdict', 'scout', 'ate', 'foot', 'podseats', 'prints', 'printer', 'fgame', 'harv', 'hamt', 'flow', 'hprice', 'seeds', 'asks', 'mymap', 'landing'];
   /* What counts as something worth backing up: everything but view settings and the game score. */
   const TRACKED = new Set(KEYS.filter(k => !['ui', 'seenVersion', 'installLater', 'bowl', 'mgsel', 'fgame'].includes(k)));
   function touched() { const d = store.get('dirty', null) || { n: 0, since: todayISO() }; d.n++; store.raw('dirty', d); }
@@ -454,7 +454,7 @@
       h += '<div class="block"><h3>On your towers</h3><ul>' + pods.map(p => { const c = cur(p), m = MOVE_BY_POD[p.id]; const now = parse(c) ? seatName(c, true) : c === 'out' && MINE.last[p.id] ? 'pulled ' + fmtDate(MINE.last[p.id].d) : seatName(c); const plan = p.plan === 'out' ? 'comes out' : seatName(p.plan, true); return '<li><button class="btn small ghost" data-open="pod" data-pod="' + p.id + '">' + esc(p.label) + '</button> ' + esc(now) + (m && !isDone(m) ? ' → ' + esc(plan) : '') + '</li>'; }).join('') + '</ul></div>';
     }
     if (pl.yours && pl.yours.length) h += '<div class="block"><h3>Your notes</h3><ul>' + pl.yours.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
-    if (pl.harvest) h += '<div class="block"><h3>Harvest</h3><ul>' + pl.harvest.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+    if (pl.harvest) h += '<div class="block"><h3>Harvest</h3><ul>' + pl.harvest.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' + (pods.some(onTowerNow) ? landBtn('lnPlant', ' data-pid="' + pid + '"' + (podId && POD[podId] && onTowerNow(POD[podId]) && pl.group !== 'fruit' ? ' data-pod="' + podId + '"' : ''), 'plant:' + (podId && POD[podId] && onTowerNow(POD[podId]) && pl.group !== 'fruit' ? podId : pid)) : '') + '</div>';
     if (pl.care || pl.pests) h += '<div class="block"><h3>Care</h3><ul>' + (pl.care || []).map(x => '<li>' + esc(x) + '</li>').join('') + (pl.pests ? '<li><b>Common pests:</b> ' + esc(pl.pests) + '</li>' : '') + '</ul></div>';
     if (pl.taste && typeof pl.taste === 'string') h += '<div class="block"><h3>Taste and use</h3><p>' + esc(pl.taste) + '</p></div>';
     if (pl.about || pl.origin) h += '<div class="block"><h3>Qualities and origin</h3>' + (pl.about ? '<p>' + esc(pl.about) + '</p>' : '') + (pl.origin ? '<p class="small" style="margin-top:6px">' + esc(pl.origin) + '</p>' : '') + '</div>';
@@ -1117,9 +1117,9 @@
       const chip = s.state === 'over' ? 'due' : s.state === 'due' ? 'due' : s.state === 'ok' ? 'ok' : '';
       const doneToday = CARE[c.id] === todayISO();
       return '<div class="task"><div><h4>' + esc(c.title) + '</h4><div class="where">' + esc(c.where) + ' · every ' + everyText(c.every) + '</div></div><div class="st"><span class="chip ' + chip + '">' + esc(s.text) + '</span>' +
-        (doneToday ? '<button class="btn small ghost" data-act="careUndo" data-id="' + c.id + '">Undo</button>' : '<button class="btn small' + (s.state === 'over' || s.state === 'due' ? ' primary' : '') + '" data-act="careDone" data-id="' + c.id + '">Done today</button>') + '</div><div class="txt">' + esc(c.text) + (c.id === 'pollinate' ? ' <button class="linkish" data-act="fruitRound">Count the flowers while you’re there</button>' : '') + '<label class="last">Last done <input type="date" data-care-date="' + c.id + '" value="' + (CARE[c.id] || '') + '" max="' + todayISO() + '" aria-label="Last done: ' + esc(c.title) + ', ' + esc(c.where) + '"></label></div></div>';
+        (doneToday ? '<button class="btn small ghost" data-act="careUndo" data-id="' + c.id + '">Undo</button>' : '<button class="btn small' + (s.state === 'over' || s.state === 'due' ? ' primary' : '') + '" data-act="careDone" data-id="' + c.id + '">Done today</button>') + '</div><div class="txt">' + esc(c.text) + (c.id === 'pollinate' ? ' <button class="linkish" data-act="fruitRound">Count the flowers while you’re there</button>' : '') + '<label class="last">Last done <input type="date" data-care-date="' + c.id + '" value="' + (CARE[c.id] || '') + '" max="' + todayISO() + '" aria-label="Last done: ' + esc(c.title) + ', ' + esc(c.where) + '"></label>' + landBtn('lnCare', ' data-id="' + c.id + '" aria-label="Send ' + esc(c.title) + ', ' + esc(c.where) + ', to The Landing"', 'care:' + c.id, true) + '</div></div>';
     }).join('');
-    renderCamps(); renderMoves(); renderFixes(); renderDoctor(); renderData();
+    renderLand(); renderCamps(); renderMoves(); renderFixes(); renderDoctor(); renderData();
   }
   function everyText(n) { return n === 7 ? 'week' : n === 14 ? '2 weeks' : n === 30 ? 'month' : n === 90 ? '3 months' : n + ' days'; }
   function renderCamps() {
@@ -1827,7 +1827,7 @@
     });
     h += L.length ? '<div class="btnrow"><button class="btn primary" data-act="pickAll">Picked them all today</button></div>' + sizeBlock() : '<div class="card small">Nothing leafy on the towers right now.</div>';
     if (fps.length) h += '<div class="block" id="fruitSec"><h3>Flowers and fruit</h3><p class="small">Count flowers as they open (the pollinating round is a good time) and fruit as you pick it. The app works out when each should be ripe, and learns your towers’ own timing.</p><div class="list fruits">' + fps.map(fruitRow).join('') + '</div></div>';
-    h += '<div class="callout tally">' + tallyLine() + '</div><div class="btnrow"><button class="btn small" data-act="shareCard">Share tonight’s picture</button></div>';
+    h += '<div class="callout tally">' + tallyLine() + '</div><div class="btnrow"><button class="btn small" data-act="shareCard">Share tonight’s picture</button><button class="btn small ghost" data-act="lnPick">Send to The Landing</button></div>';
     showSheet(h, { kind: 'pick' });
     if (focus === 'fruit' && $('fruitSec')) { const s = $('sheet'); s.scrollTop = Math.max(0, $('fruitSec').offsetTop - 12); }
   }
@@ -1878,6 +1878,7 @@
     else if (SHEET.kind === 'seat') seatSheet(SHEET.slot);
     else if (SHEET.kind === 'forb') forbSheet(SHEET.id);
     else if (SHEET.kind === 'change') changeSheet(SHEET);
+    else if (SHEET.kind === 'land') landSheet(SHEET);
     $('sheet').scrollTop = top;
   }
 
@@ -2041,7 +2042,7 @@
   function bkSummary(o) {
     const d = o.data, n = x => x ? (Array.isArray(x) ? x.length : Object.keys(x).length) : 0;
     const notes = d.notes ? Object.values(d.notes).reduce((s, l) => s + ((l || []).length || 0), 0) : 0;
-    const parts = [[n(d.care), 'care date', 'care dates'], [n(d.done), 'step done', 'steps done'], [notes, 'note', 'notes'], [n(d.harv) || n(d.pick), 'picking', 'pickings'], [n(d.flow), 'day of flowers', 'days of flowers'], [n(d.ate), 'bowl eaten', 'bowls eaten'], [n(d.prints), 'print', 'prints'], [n(d.seeds), 'seed entry', 'seed entries'], [n(d.mymap && d.mymap.log && d.mymap.log.filter(e => e && e.k !== 'undo')), 'pod change', 'pod changes'], [o.photos.length, 'photo', 'photos']];
+    const parts = [[n(d.care), 'care date', 'care dates'], [n(d.done), 'step done', 'steps done'], [notes, 'note', 'notes'], [n(d.harv) || n(d.pick), 'picking', 'pickings'], [n(d.flow), 'day of flowers', 'days of flowers'], [n(d.ate), 'bowl eaten', 'bowls eaten'], [n(d.prints), 'print', 'prints'], [n(d.seeds), 'seed entry', 'seed entries'], [n(d.mymap && d.mymap.log && d.mymap.log.filter(e => e && e.k !== 'undo')), 'pod change', 'pod changes'], [n(d.landing && d.landing.sent), 'task sent to The Landing', 'tasks sent to The Landing'], [o.photos.length, 'photo', 'photos']];
     return parts.filter(p => p[0]).map(p => plural(p[0], p[1], p[2])).join(', ') || 'nothing you’ve logged';
   }
   function offerRestore(txt) {
@@ -2058,7 +2059,7 @@
     { const pz = store.get('podseats', {}); PODS.seats = pz.seats || {}; PODS.past = pz.past || 0; }
     Object.assign(FGS, { best: null, plays: 0 }, store.get('fgame', {}));
     BOWL.splice(0, BOWL.length, ...store.get('bowl', []).filter(id => P.plants[id])); SAVED.splice(0, SAVED.length, ...store.get('bowls', [])); MGSEL.splice(0, MGSEL.length, ...store.get('mgsel', []));
-    HARV = store.get('harv', []); HAMT = store.get('hamt', {}); FLOW = store.get('flow', []); SEEDS = store.get('seeds', []);
+    HARV = store.get('harv', []); HAMT = store.get('hamt', {}); FLOW = store.get('flow', []); SEEDS = store.get('seeds', []); loadLand();
     priceDefaults(); Object.assign(PRICE, store.get('hprice', {}));
     Object.assign(UI, store.get('ui', {}));
     if ($('psW')) fillSet(); if ($('fTow')) { $('fTow').value = FOOT.towers; $('fKwh').value = FOOT.kwh; $('fRate').value = FOOT.rate; } fillPrices();
@@ -2448,6 +2449,196 @@
     return true;
   }
 
+  /* ----- The Landing: send a Gardyn task to Josh's daily page -----
+     The Landing (hectrvictorious.github.io/the-landing/) is Josh's daily page, an app at this same web address. Its own
+     Add a reminder form leaves a note in its inbox, { kind: 'capture', ref: 'add/reminder', value: {t, due, time,
+     repeat} }; The Landing shows the note at once (on its day at the top of Today, and in Loops until then) and
+     Claude's next pass files it as a reminder. A task sent from here is that same note, travelling the way The
+     Landing's own taps do: sealed with The Landing's key (AES-GCM, the envelope in its site/app.js) and posted to its
+     relay, whose messages The Landing's site keeps a sealed copy of. The key is read from this phone, where The
+     Landing keeps it (tl.key) once it has been opened in this browser; it is never copied, kept or backed up here.
+     Without it a task can still be copied into Tell The Landing. What was sent, and whether it went, is pb:landing.
+     Keep the envelope and the note in step with The Landing's site/app.js (sealGroup, aadOf), site/page.js (addInbox,
+     remsave) and tools/landing_sync.py (check_op). */
+  const LD = { relay: 'https://ntfy.sh/', copy: '/the-landing/data/sync.json', tz: 'America/New_York', chunk: 2700 };
+  const LD_PART = [['', 'Any time'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening']];
+  const LD_REP = [['', 'Just once'], ['daily', 'Every day'], ['weekly', 'Every week'], ['monthly', 'Every month']];
+  const LD_WAIT = [20000, 60000, 300000, 600000];   // the relay limits each address; when it says "not now", wait longer each time
+  const LW = { busy: false, refused: 0, until: 0, t: 0, checked: 0 };
+  let LAND = [];
+  function loadLand() { const o = store.get('landing', null); LAND = o && Array.isArray(o.sent) ? o.sent.filter(x => x && x.id && x.p && x.d && x.t && x.due) : []; }
+  loadLand();
+  function keepLand(fresh) { LAND = LAND.slice(-40); const v = { v: 1, sent: LAND }; if (fresh) store.set('landing', v); else store.raw('landing', v); }   // only a new task counts as something to back up
+  const ldB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const ldUn64 = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  const ldRid = n => ldB64(crypto.getRandomValues(new Uint8Array(n)));
+  async function ldHex(bytes) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), x => x.toString(16).padStart(2, '0')).join(''); }
+  async function ldFetch(url, opts, ms) { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms || 12000); try { return await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); } finally { clearTimeout(tm); } }
+  /* The Landing's key, as The Landing keeps it on this phone: 32 random bytes, base64url. */
+  function landRaw() {
+    if (!isSite() || !(window.crypto && crypto.subtle)) return null;
+    let v = null; try { v = JSON.parse(localStorage.getItem('tl.key') || 'null'); } catch (e) { v = null; }
+    return typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v) ? v : null;
+  }
+  let LK = null;
+  async function landKey() {
+    const raw = landRaw(); if (!raw) return null;
+    if (LK && LK.raw === raw) return LK;
+    const bytes = ldUn64(raw); if (bytes.length !== 32) return null;
+    LK = { raw, key: await crypto.subtle.importKey('raw', bytes, { name: 'AES-GCM' }, false, ['encrypt']), fp: (await ldHex(bytes)).slice(0, 8), topic: 'tl' + (await ldHex(new TextEncoder().encode('topic:' + raw))).slice(0, 22) };
+    return LK;
+  }
+  /* One tap, sealed as The Landing seals its own: what the envelope says in the clear is bound to its contents. */
+  async function landSeal(K, x) {
+    const te = new TextEncoder(), body = te.encode(JSON.stringify({ id: x.id, ts: x.ts, w: 'set', p: x.p, d: x.d }));
+    const n = Math.max(1, Math.ceil(body.length / LD.chunk)), out = [];
+    for (let i = 0; i < n; i++) {
+      const e = { v: 1, fp: K.fp, id: x.id + '.' + i, k: 'o', ts: x.ts, g: x.id, i, n };
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(['L1', e.fp, e.id, e.k, e.ts, e.g, e.i, e.n].join('|')) }, K.key, body.subarray(i * LD.chunk, (i + 1) * LD.chunk));
+      e.iv = ldB64(iv); e.ct = ldB64(new Uint8Array(ct)); out.push(e);
+    }
+    return out;
+  }
+  const ldYMD = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: LD.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return todayISO(); } };
+  const ldDay = ymd => { const [y, m, d] = ymd.split('-').map(Number); return DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()].slice(0, 3) + ', ' + fmtDate(ymd); };
+  const ldRepWord = r => (LD_REP.find(x => x[0] === r && r) || ['', ''])[1].toLowerCase();
+  const ldWhen = x => ldDay(x.due) + (x.time ? ', in the ' + x.time : '') + (x.repeat ? ', ' + ldRepWord(x.repeat) : '');
+  /* The note, word for word what The Landing's own reminder form writes, plus where it came from. */
+  const landNote = x => ({ at: new Date().toISOString(), day: ldYMD(), handled: false, kind: 'capture', text: 'Reminder: ' + x.t + ' (' + ldWhen(x) + '). From the Plant Book, for the Gardyn towers.', ref: 'add/reminder', value: JSON.stringify({ t: x.t, due: x.due, time: x.time, repeat: x.repeat }) });
+  function landAdd(task) {
+    const x = { id: ldRid(12), ts: Date.now(), p: 'inbox/' + ldRid(15), t: task.t, due: task.due, time: task.time || '', repeat: task.repeat || '', from: task.from || '', st: 'wait' };
+    x.d = landNote(x); LAND.push(x); keepLand(true);
+    return x;
+  }
+  /* Send what's waiting. With no signal it stays on this phone and goes on the next try: when the app opens or comes
+     back to the screen, when the phone finds a connection, and once a minute while something waits. */
+  async function landFlush() {
+    clearTimeout(LW.t);
+    if (LW.busy || !LAND.some(x => x.st === 'wait')) return;
+    const K = await landKey().catch(() => null); if (!K) return;
+    if (Date.now() < LW.until) { LW.t = setTimeout(landFlush, LW.until - Date.now() + 300); return; }
+    LW.busy = true; let moved = false;
+    try {
+      for (const x of LAND.filter(y => y.st === 'wait')) {
+        if (Date.now() - x.ts > 7 * 864e5) { x.st = 'stale'; moved = true; continue; }   // a week late, it would only confuse The Landing
+        let ok = true;
+        for (const e of await landSeal(K, x)) {
+          const r = await ldFetch(LD.relay + K.topic, { method: 'POST', body: JSON.stringify(e) });
+          if (r.status === 429) { const w = LD_WAIT[Math.min(LW.refused++, LD_WAIT.length - 1)]; LW.until = Date.now() + w; LW.t = setTimeout(landFlush, w + 300); ok = false; break; }
+          if (!r.ok) { ok = false; break; }
+        }
+        if (!ok) break;
+        LW.refused = 0; x.st = 'sent'; x.at = Date.now(); moved = true;
+      }
+    } catch (e) { /* no signal: it waits on this phone */ }
+    LW.busy = false;
+    if (moved) { keepLand(false); landChanged(); if (LAND.some(x => x.st === 'wait') && Date.now() >= LW.until) LW.t = setTimeout(landFlush, 300); }
+  }
+  /* The relay forgets a message after about 12 hours, so The Landing's site keeps a sealed copy of recent taps. One
+     that copy still lacks three hours on goes out again, as The Landing does with its own. It's the same note with
+     the same id, so it can't arrive twice. */
+  async function landCheck(force) {
+    const out = LAND.filter(x => x.st === 'sent'); if (!out.length || !isSite()) return;
+    if (!force && Date.now() - LW.checked < 10 * 60000) return;
+    LW.checked = Date.now();
+    let have = null;
+    try { const r = await ldFetch(LD.copy + '?t=' + Date.now(), { cache: 'no-store' }, 15000); if (r.ok) { const j = await r.json(); have = new Set((j && Array.isArray(j.events) ? j.events : []).map(e => e && e.g)); } } catch (e) { have = null; }
+    if (!have) return;
+    const now = Date.now(); let again = false;
+    out.forEach(x => { if (have.has(x.id)) x.st = 'kept'; else if (now - x.at > 3 * 36e5 && now - x.ts < 3 * 864e5) { x.st = 'wait'; again = true; } });
+    keepLand(false); landChanged();
+    if (again) landFlush();
+  }
+  function landChanged() { if (!$('view-care').hidden) renderCare(); if (SHEET && SHEET.kind === 'land') refreshSheet(); }
+  const ldGone = x => x.st === 'sent' || x.st === 'kept' || (x.st === 'wait' && x.at);   // a resend in progress still counts as sent
+  const ldLive = x => x.st !== 'stale' && (x.repeat || x.due >= todayISO());
+  function landFor(from) { for (let i = LAND.length - 1; i >= 0; i--) if (LAND[i].from === from && ldLive(LAND[i])) return LAND[i]; return null; }
+  const ldSaid = x => (ldGone(x) ? 'On The Landing for ' : 'Waiting to go to The Landing, for ') + ldWhen(x) + '.';
+
+  /* The sheet: the same three questions The Landing's own reminder form asks. */
+  function landOpen(pre) {
+    const t = todayISO(), due = pre.due && pre.due > t ? pre.due : t, back = SHEET && SHEET.kind !== 'land' ? SHEET : null;
+    landSheet({ kind: 'land', t: String(pre.t || '').replace(/\s+/g, ' ').trim().slice(0, 150), due, sug: pre.due && pre.due > addDays(t, 1) ? pre.due : '', why: pre.why || '', head: pre.head || '', time: '', repeat: '', from: pre.from || '', sent: '', back, backTop: back ? $('sheet').scrollTop : 0 });
+    if (!back) $('sheet').scrollTop = 0;
+  }
+  function landSheet(S) {
+    const t = todayISO(), x = S.sent ? LAND.find(y => y.id === S.sent) : null, key = landRaw(), site = isSite();
+    const chip = (act, v, label, on, sub) => '<button data-act="' + act + '" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(label) + (sub ? ' <small>' + esc(sub) + '</small>' : '') + '</button>';
+    const days = [[t, 'Today'], [addDays(t, 1), 'Tomorrow']];
+    if (S.sug) days.push([S.sug, ldDay(S.sug), S.why]);
+    if (S.sug !== addDays(t, 7)) days.push([addDays(t, 7), 'In a week']);
+    let h = '<div><div class="eyebrow">The Landing</div><h2 id="sheetTitle">Send it to your day</h2><p class="small" style="margin:4px 0 0">A reminder on The Landing, your daily page: on its day it sits at the top of Today, and it waits in Loops until then.' + (S.head ? ' ' + esc(S.head) : '') + '</p></div><div class="land">';
+    if (x) {
+      const went = ldGone(x);
+      h += '<p class="mu-st ' + (went ? 'ok' : 'warn') + '" role="status"><b>' + esc(x.t) + '</b><br>' + esc(went ? 'Sent for ' + ldWhen(x) + '. The Landing shows it the next time it opens, and Claude files it at its next pass.' : 'Saved on this phone for ' + ldWhen(x) + '. It goes to The Landing as soon as there’s a signal.') + '</p>';
+      h += '<div class="btnrow"><button class="btn small primary" data-act="lnDone">Done</button><button class="btn small ghost" data-act="lnAgain">Send another</button></div>';
+    } else {
+      h += '<label class="mu-note" for="lnT"><span>What should it say?</span><input id="lnT" type="text" maxlength="150" autocomplete="off" placeholder="Tank Refresh (fruiting tower)" value="' + esc(S.t) + '"></label>';
+      h += '<div class="ln-q"><span>Which day?</span><div class="dchips">' + days.map(d => chip('lnDay', d[0], d[1], S.due === d[0], d[2])).join('') + '</div><input id="lnDue" type="date" min="' + t + '" value="' + esc(S.due) + '" aria-label="The day"></div>';
+      h += '<div class="ln-q"><span>What part of the day?</span><div class="dchips">' + LD_PART.map(p => chip('lnTime', p[0] || 'any', p[1], S.time === p[0])).join('') + '</div></div>';
+      h += '<div class="ln-q"><span>Does it repeat?</span><div class="dchips">' + LD_REP.map(p => chip('lnRep', p[0] || 'once', p[1], S.repeat === p[0])).join('') + '</div></div>';
+      if (key) h += '<div class="btnrow"><button class="btn small primary" data-act="lnSend">Send to The Landing</button><button class="btn small ghost" data-act="lnDone">Cancel</button></div><p class="small muted mu-foot">It goes straight from this phone, sealed with The Landing’s own key, which the Plant Book reads where The Landing keeps it and never stores.</p>';
+      else h += '<p class="mu-st warn">' + (site ? 'The Landing isn’t set up in this browser yet, so the Plant Book can’t reach it. Open The Landing here once (on its Horizon page, tap Open in Chrome), and this sends straight to it. Until then, copy it into Tell The Landing.' : 'Sending to The Landing works in the Plant Book on your phone. Here, copy it into Tell The Landing.') + '</p><div class="btnrow"><button class="btn small primary" data-act="lnCopy">Copy it</button><button class="btn small ghost" data-act="lnDone">Cancel</button></div>';
+    }
+    showSheet(h + '</div>', S);
+  }
+  function landRead(S) {
+    const el = $('lnT'), t = String(el ? el.value : S.t).replace(/\s+/g, ' ').trim().slice(0, 150);
+    if (!t) { toast('Say what the task is first.'); if (el) el.focus(); return null; }
+    if (!(S.due >= todayISO())) { toast('Pick today or a later day.'); return null; }
+    S.t = t; return { t, due: S.due, time: S.time, repeat: S.repeat, from: S.from };
+  }
+  async function landSend() {
+    const S = SHEET; if (!S || S.kind !== 'land' || S.sent) return;
+    const v = landRead(S); if (!v) return;
+    const x = landAdd(v); S.sent = x.id; refreshSheet();
+    await landFlush();
+    if (!(SHEET && SHEET.kind === 'land' && SHEET.sent === x.id)) toast(ldGone(x) ? 'Sent to The Landing.' : 'Saved. It goes to The Landing when there’s a signal.', 3000);   // the sheet says so itself while it's open
+  }
+  function landCopy() {
+    const S = SHEET; if (!S || S.kind !== 'land') return;
+    const v = landRead(S); if (!v) return;
+    const text = 'Don’t let me forget: ' + v.t + ', ' + ldWhen(v) + '. (From the Plant Book, for the Gardyn towers.)';
+    copyText(text, () => toast('Copied. Paste it into Tell The Landing.', 3000), () => toast(text, 6000));
+  }
+  function landBack() {
+    const S = SHEET; if (!S || S.kind !== 'land' || !S.back) { hideSheet(); return; }
+    const top = S.backTop; SHEET = S.back; refreshSheet(); $('sheet').scrollTop = top;
+  }
+  /* What each place in the book puts in the sheet. */
+  function landCare(id) {
+    const c = P.care.find(x => x.id === id); if (!c) return;
+    const s = careStatus(c);
+    landOpen({ t: c.title + ' (' + c.where.toLowerCase() + ')', due: s.state === 'ok' ? s.due : '', why: 'when it’s due', from: 'care:' + id });
+  }
+  const ldFruit = pid => pid === 'strawberry' ? 'strawberries' : fw(pid, 2);
+  function landPlant(pid, podId) {
+    const pl = P.plants[pid]; if (!pl) return;
+    const pod = podId && POD[podId] && parse(cur(POD[podId])) ? POD[podId] : null;
+    if (pl.group === 'fruit') {
+      const m = fruitModel(pid), next = !m.now.length && m.next && m.next > todayISO() ? m.next : '';
+      landOpen({ t: 'Pick the ripe ' + ldFruit(pid), due: next, why: 'first ripe', from: 'plant:' + pid, head: m.now.length ? 'Going by the flowers you logged, ' + plural(m.now.length, fw(pid, 1), fw(pid, 2)) + ' should be ripe now.' : next ? 'Going by the flowers you logged, the first should be ripe about ' + fmtDate(next) + '.' : '' });
+      return;
+    }
+    const last = pod ? PICK[pod.id] : null, next = last ? addDays(last, PICK_EVERY) : '';
+    landOpen({ t: 'Harvest the ' + pl.name + (pod ? ' (' + seatName(cur(pod), true) + ')' : ''), due: next, why: 'a week on', from: 'plant:' + (pod ? pod.id : pid) });
+  }
+  function landPick() { landOpen({ t: 'Picking round, both towers', from: 'pick' }); }
+  function landBtn(act, attrs, from, quiet) {
+    const x = landFor(from);
+    return '<div class="ln-row' + (quiet ? ' quiet' : '') + '"><button class="' + (quiet ? 'linkish' : 'btn small ghost') + '" data-act="' + act + '"' + attrs + '>Send to The Landing</button>' + (x ? '<span class="small muted">' + esc(ldSaid(x)) + '</span>' : '') + '</div>';
+  }
+  function renderLand() {
+    const el = $('landCard'); if (!el) return;
+    const key = landRaw(), wait = LAND.filter(x => x.st === 'wait' && !x.at).length, recent = LAND.slice(-6).reverse();
+    $('landCount').textContent = wait ? wait + ' waiting' : '';
+    let h = '<p class="small" style="margin:0">Send a Gardyn job to The Landing, your daily page, and it sits at the top of Today on its day. Send to The Landing is on each job above, under Harvest on every plant on the towers, and on the picking round.' + (key || !isSite() ? '' : ' The Landing isn’t set up in this browser yet: open it here once, and the Plant Book can send to it.') + '</p>';
+    h += '<div class="btnrow"><button class="btn small primary" data-act="lnNew">Write a task</button></div>';
+    if (recent.length) h += '<div class="ln-sent"><div class="eyebrow">Sent lately</div>' + recent.map(x => { const st = x.st === 'stale' ? ['', 'Didn’t go'] : ldGone(x) ? ['ok', 'Sent'] : ['wait', 'Waiting']; return '<div class="ln-it"><span><b>' + esc(x.t) + '</b><span class="small">' + esc(ldWhen(x)) + '</span></span><span class="chip ' + st[0] + '">' + st[1] + '</span></div>'; }).join('') + '</div>';
+    el.innerHTML = h;
+  }
+
   /* ----- Wire up ----- */
   function openPod(podId) { const pod = POD[podId]; plantSheet(pod.p, podId); }
   function init() {
@@ -2461,12 +2652,18 @@
     if (start === 'pick') { showView('towers'); pickSheet(); }
     if (start === 'doctor') showView('care', 'doctorSec');
     setupWorker();
+    setTimeout(() => { landFlush(); landCheck(true); }, 1500);
+    window.addEventListener('online', landFlush);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { landFlush(); landCheck(); if (!$('view-care').hidden) renderLand(); } });
+    window.addEventListener('storage', e => { if (e.key !== 'tl.key') return; if (!$('view-care').hidden) renderLand(); if (SHEET && SHEET.kind === 'land' && !SHEET.sent) refreshSheet(); landFlush(); });
+    setInterval(() => { if (!document.hidden && LAND.some(x => x.st === 'wait')) landFlush(); }, 60000);
     window.addEventListener('hashchange', () => { if (/(?:^#|&)nexus=/.test(location.hash)) { nexusFromHash(); return; } const h = location.hash.slice(1); if (VIEWS.includes(h)) { if (sheetOpen()) hideSheet(true); showView(h); } else if (h === 'pick') { if (sheetOpen()) hideSheet(true); showView('towers'); pickSheet(); } else if (h === 'doctor') { if (sheetOpen()) hideSheet(true); showView('care', 'doctorSec'); } else if (/^p-/.test(h) && P.plants[h.slice(2)]) { if (sheetOpen()) hideSheet(true); showView('plants'); plantSheet(h.slice(2)); } else { const sm2 = /^seat-([SF](?:10|[1-9])[LCR])$/.exec(h); if (sm2) { if (sheetOpen()) hideSheet(true); openSeat(sm2[1]); } } });
     window.addEventListener('popstate', () => { if (sheetOpen()) hideSheet(true); });
     document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { if (sheetOpen()) hideSheet(); showView(t.dataset.view); }));
     $('sheetBack').addEventListener('click', () => hideSheet());
     $('sheetX').addEventListener('click', () => hideSheet());
     document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'chName') { e.preventDefault(); const b = $('sheetIn').querySelector('[data-act="chTyped"]'); if (b) b.click(); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'lnT') { e.preventDefault(); const b = $('sheetIn').querySelector('[data-act="lnSend"]'); if (b) b.click(); } });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('lightbox').hidden) { $('lightbox').hidden = true; return; } if (sheetOpen()) hideSheet(); } });
     $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) $('lightbox').hidden = true; });
     $('q').addEventListener('input', renderPlants);
@@ -2474,12 +2671,14 @@
       const ch = SHEET && SHEET.kind === 'change' ? SHEET : null;
       if (ch && e.target && e.target.id === 'chQ') { ch.q = e.target.value.slice(0, 40); const l = $('chList'); if (l) l.innerHTML = pickRows(ch); return; }
       if (ch && e.target && e.target.id === 'chName') { ch.name = e.target.value.slice(0, 40); return; }
+      if (SHEET && SHEET.kind === 'land' && e.target && e.target.id === 'lnT') SHEET.t = e.target.value.slice(0, 150);
     });
     document.addEventListener('input', e => { if (e.target && e.target.id === 'muNote') { MU.note = e.target.value.slice(0, 100); const p = $('muText'), items = muLive(); if (p) p.textContent = items.length ? museText(items, MU.note) : 'Nothing yet: every count is zero.'; } });
     let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!$('view-diy').hidden) renderTrail(); }, 150); });
     document.addEventListener('change', e => {
       const rs = e.target.closest && e.target.closest('input[data-restore]');
       if (rs) { const f = rs.files && rs.files[0]; rs.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => offerRestore(r.result); r.onerror = () => toast('That file couldn’t be read.'); r.readAsText(f); return; }
+      if (e.target.id === 'lnDue') { if (SHEET && SHEET.kind === 'land') { const v = e.target.value; if (v && v >= todayISO()) SHEET.due = v; refreshSheet(); } return; }
       if (e.target.id === 'hOz') { const v = parseFloat(e.target.value), d = todayISO(); if (isFinite(v) && v > 0) HAMT[d] = Math.min(400, Math.round(v * 10) / 10); else delete HAMT[d]; saveHamt(); harvestChanged(); return; }
       if (e.target.id === 'sbPick') { const pid = e.target.value; e.target.value = ''; if (P.plants[pid]) { plantSheet(pid); setTimeout(() => { const b = $('seedBlk'); if (b) $('sheet').scrollTop = Math.max(0, b.offsetTop - 12); }, 60); } return; }
       const ph = e.target.closest && e.target.closest('input[data-photo]');
@@ -2603,6 +2802,15 @@
       else if (act === 'chUndo') { const back = !!a.dataset.back && SHEET && SHEET.kind === 'change', sl = back ? SHEET.slot : null; if (undoChange(a.dataset.id)) { toast('Undone. The map is back as it was.'); if (back) { if (sl) chGo({ step: 'menu', slot: sl }, true); else hideSheet(); } else refreshSheet(); } }
       else if (act === 'chRemove') { if (!a.dataset.armed) { a.dataset.armed = '1'; a.textContent = 'Tap again'; return; } removeChange(a.dataset.id); }
       else if (act === 'chTell') tellClaude();
+      else if (act === 'lnCare') landCare(a.dataset.id);
+      else if (act === 'lnPlant') landPlant(a.dataset.pid, a.dataset.pod);
+      else if (act === 'lnPick') landPick();
+      else if (act === 'lnNew') landOpen({ from: 'own' });
+      else if (act === 'lnDay' || act === 'lnTime' || act === 'lnRep') { if (!SHEET || SHEET.kind !== 'land') return; const v = a.dataset.v; if (act === 'lnDay') SHEET.due = v; else if (act === 'lnTime') SHEET.time = v === 'any' ? '' : v; else SHEET.repeat = v === 'once' ? '' : v; refreshSheet(); }
+      else if (act === 'lnSend') landSend();
+      else if (act === 'lnCopy') landCopy();
+      else if (act === 'lnAgain') { if (SHEET && SHEET.kind === 'land') { SHEET.sent = ''; refreshSheet(); } }
+      else if (act === 'lnDone') landBack();
       else if (act === 'chSee') seeSeat(a.dataset.slot);
     });
   }

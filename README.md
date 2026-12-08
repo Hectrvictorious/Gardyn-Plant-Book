@@ -34,7 +34,8 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
 - **Salad**: build tonight's bowl from what's growing (flavor balance, texture, heads-ups, a matched
   dressing, what it's missing), save it, share it as a picture, count it; six house salads, island plates, taste
   tests, Gardyn's microgreens with a finish-together planner, and the cautions.
-- **Care**: a catch-up sheet for jobs with no date yet, the rhythm with due dates, the campaigns,
+- **Care**: a catch-up sheet for jobs with no date yet, the rhythm with due dates, **The Landing**
+  (send a Gardyn job to Josh's daily page, below), the campaigns,
   the next steps, a **Plant Doctor** (what you see → what Gardyn says it usually is and what to do),
   your fixes, and the door to **Parts and supplies**.
 - **Ideas**: the house rule at the top (grow what keeps giving; one-harvest crops are better bought
@@ -67,7 +68,7 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
   pod), seed saving and plants that keep giving.
 
 Everything you log (ticks, dates, picks, the harvest log, flowers, verdicts, stars, bowls, notes,
-seeds, Muse requests, printed-pod seats, the print log, your pod changes) is stored on the phone, with photos in its IndexedDB.
+seeds, Muse requests, printed-pod seats, the print log, your pod changes, tasks sent to The Landing) is stored on the phone, with photos in its IndexedDB.
 **Care → Your data** backs it all up as one file, photos included, through the phone's share sheet
 (Drive, Gmail, Files), and restores it from a file, with an undo. A reminder appears on the Towers
 tab when there's something new and no backup for a week, and turns firmer after two. The app also
@@ -125,6 +126,23 @@ that depends on one has to be undone first). *Tell Claude* sends the new ones as
 share sheet (or copies it): each change he sends is his yes for exactly that change, and once the
 maps in `src/data.js` match, the change reads as in the map and its dot goes away. They're kept on
 the phone in `pb:mymap` and go into backups.
+
+**Send to The Landing** (Dec 8, 2026): a Gardyn job can go to The Landing, Josh's daily page
+(https://hectrvictorious.github.io/the-landing/), as a reminder on the day he picks. *Send to The
+Landing* is under each job in the Care rhythm (offering the day it's due), under Harvest on every
+plant on the towers (offering a week after a leafy pod's last picking, or for fruit the day the
+first logged flower should be ripe), at the bottom of the picking round, and as *Write a task* under
+Care → The Landing. The sheet asks the questions The Landing's own reminder form asks: what it
+should say, which day, what part of the day, and whether it repeats. On its day the reminder sits at the top of
+The Landing's Today, it waits in Loops until then, and Claude files it at The Landing's next pass.
+The two apps share one web address, so once The Landing has been opened in the same Chrome, the
+Plant Book reads The Landing's key where The Landing keeps it (`tl.key`), seals the reminder exactly
+as The Landing seals its own taps, and posts it to The Landing's relay. The key is never copied into
+the Plant Book's storage or a backup. With no signal the reminder waits on the phone and goes when
+there's one; if The Landing's site copy still lacks it three hours on, it goes again under the same
+id, so it can't arrive twice. Where The Landing isn't set up, *Copy it* gives the words to paste into
+*Tell The Landing*. *Sent lately* shows the last six with Sent, Waiting or Didn't go; they're kept in
+`pb:landing` and go into backups.
 
 **Links into the app**: `#seat-S9R` opens that seat (S salad or F fruiting, row, column); `#p-borage`
 opens a plant page; `#pick` the picking round; `#doctor` the Plant Doctor; `#forbidden` the Forbidden
