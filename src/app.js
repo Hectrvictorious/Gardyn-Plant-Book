@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'Send to The Landing goes by way of GitHub now. The service that carried your tasks stopped taking them on December 16, so any you sent since then are still on this phone. They all go once you’ve done one step at the top of Today in The Landing, and after that everything goes by itself. <button class="linkish" data-go="care" data-anchor="landSec">The Landing, in Care</button>, lists what’s waiting and says why.<br><br>Note to Claude: ask about a plant, a seat, a care job or the app itself, or just say what you see, with a photo if it helps. The answer comes back to the same spot by the next day, and to the top of this tab. Look for it on every plant and seat, under each job in Care, in the Plant Doctor and under tonight’s bowl. Tell Claude, under Your changes, and Ask Claude about it, on an entry in Plant trouble, go the same way now. It takes a few minutes to set up, once: <button class="linkish" data-go="care" data-anchor="mailSec">Notes to Claude, in Care</button>.<br><br>Plant trouble: when a plant struggles or dies, tap its pod and choose Struggling or lost? Log what you see, the roots, gnats, the day and a photo. The book says what to look at next, asks again in three days, and counts what repeats. October’s three bean losses are already in, so add the one that’s failing now, and any others you remember, from Plant trouble on the Care tab. It counts and never guesses at a cause, and nothing on your maps moved.<br><br>Care also has a fungus gnat guide, with a date for every round and what to watch for with the cat.<br><br>Still new from the last updates: Send to The Landing, Change this pod, thirteen plants on the Ideas tab, and Parts and supplies under Care. Two things there are worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
+  const NEWS = 'Sowing: the book now says what to start, and when, so a young plant is ready as an old one finishes. <button class="linkish" data-go="care" data-anchor="sowSec">Sowing, in Care</button>, lists what to start now, what’s in the dome and when it can move up, and what comes next. The dates come from your maps, what you log, and Gardyn’s own growing times, and “about” marks an estimate. If you know the day a plant went in, set it on that plant and its dates get closer. On the towers, Age colors each pod by how far along it is. There’s a plan for all of 2027 to look over too. It’s only a proposal, and nothing on your maps moved.<br><br>Send to The Landing goes by way of GitHub now. The service that carried your tasks stopped taking them on December 16, so any you sent since then are still on this phone. They all go once you’ve done one step at the top of Today in The Landing, and after that everything goes by itself. <button class="linkish" data-go="care" data-anchor="landSec">The Landing, in Care</button>, lists what’s waiting and says why.<br><br>Note to Claude: ask about a plant, a seat, a care job or the app itself, or just say what you see, with a photo if it helps. The answer comes back to the same spot by the next day, and to the top of this tab. Look for it on every plant and seat, under each job in Care, in the Plant Doctor and under tonight’s bowl. Tell Claude, under Your changes, and Ask Claude about it, on an entry in Plant trouble, go the same way now. It takes a few minutes to set up, once: <button class="linkish" data-go="care" data-anchor="mailSec">Notes to Claude, in Care</button>.<br><br>Plant trouble: when a plant struggles or dies, tap its pod and choose Struggling or lost? Log what you see, the roots, gnats, the day and a photo. The book says what to look at next, asks again in three days, and counts what repeats. October’s three bean losses are already in, so add the one that’s failing now, and any others you remember, from Plant trouble on the Care tab. It counts and never guesses at a cause, and nothing on your maps moved.<br><br>Care also has a fungus gnat guide, with a date for every round and what to watch for with the cat.<br><br>Still new from the last updates: Send to The Landing, Change this pod, thirteen plants on the Ideas tab, and Parts and supplies under Care. Two things there are worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
@@ -13,7 +13,7 @@
     set(k, v) { try { localStorage.setItem('pb:' + k, JSON.stringify(v)); } catch (e) { /* storage off: the page still works */ } if (TRACKED.has(k)) touched(); },
     raw(k, v) { try { if (v == null) localStorage.removeItem('pb:' + k); else localStorage.setItem('pb:' + k, JSON.stringify(v)); } catch (e) {} }
   };
-  const KEYS = ['done', 'care', 'camp', 'trouble', 'notes', 'trail', 'ui', 'seenVersion', 'installLater', 'bowl', 'bowls', 'mgsel', 'pick', 'verdict', 'scout', 'ate', 'foot', 'podseats', 'prints', 'printer', 'fgame', 'harv', 'hamt', 'flow', 'hprice', 'seeds', 'asks', 'mymap', 'landing', 'mail'];
+  const KEYS = ['done', 'care', 'camp', 'trouble', 'notes', 'trail', 'ui', 'seenVersion', 'installLater', 'bowl', 'bowls', 'mgsel', 'pick', 'verdict', 'scout', 'ate', 'foot', 'podseats', 'prints', 'printer', 'fgame', 'harv', 'hamt', 'flow', 'hprice', 'seeds', 'asks', 'mymap', 'landing', 'mail', 'sow'];
   /* What counts as something worth backing up: everything but view settings and the game score. */
   const TRACKED = new Set(KEYS.filter(k => !['ui', 'seenVersion', 'installLater', 'bowl', 'mgsel', 'fgame'].includes(k)));
   function touched() { const d = store.get('dirty', null) || { n: 0, since: todayISO() }; d.n++; store.raw('dirty', d); }
@@ -252,6 +252,7 @@
     if (UI.lens === 'pick') $('towerSub').textContent = mode === 'plan' ? 'Picking shows on the Now map.' : 'Colored by picking: about once a week keeps leafy plants from bolting. Fruit shows when the flowers you’ve logged should ripen. Tap a pod to log it, or open the picking round from the Today strip.';
     else if (UI.lens === 'flavor') $('towerSub').textContent = 'Colored by what each plant brings to a salad. The word on each pod is its taste, or a heads-up marked ! before you eat it. Tap a pod for texture and pairings.';
     else if (UI.lens === 'pods') { const n = Object.keys(PODS.seats).filter(x => x[0] === t).length; $('towerSub').textContent = mode === 'plan' ? 'Printed pods show on the Now map.' : n + ' of 30 seats on this tower ' + (n === 1 ? 'is' : 'are') + ' in a printed pod. Tap a pod to mark one, or to count a replanting.'; }
+    else if (UI.lens === 'age') $('towerSub').textContent = mode === 'plan' ? 'Age shows on the Now map.' : 'Colored by age: about when each plant is usually done, so you can see what to replace next. Tap a pod for its dates.';
     let pods = '';
     for (let r = 1; r <= 10; r++) for (const c of ['L', 'C', 'R']) pods += podHTML(t + r + c, L[t + r + c], mode);
     let bars = ''; for (let r = 1; r <= 10; r++) bars += '<span>' + r + '</span>';
@@ -262,7 +263,8 @@
       '<div class="tank"><b>Tank</b><span>' + (t === 'S' ? 'Salad Tank · Refresh monthly' : 'Fruiting Tank · Refresh every two weeks') + '</span></div></div>';
     document.querySelectorAll('[data-lens]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lens === (UI.lens || 'light') ? 'true' : 'false'));
     const lensNow = UI.lens || 'light';
-    $('legendLight').hidden = lensNow !== 'light'; $('legendFlavor').hidden = lensNow !== 'flavor'; $('legendPick').hidden = lensNow !== 'pick'; $('legendPods').hidden = lensNow !== 'pods';
+    $('legendLight').hidden = lensNow !== 'light'; $('legendFlavor').hidden = lensNow !== 'flavor'; $('legendPick').hidden = lensNow !== 'pick'; $('legendPods').hidden = lensNow !== 'pods'; $('legendAge').hidden = lensNow !== 'age';
+    if (lensNow === 'age') $('legendAge').innerHTML = '<span><i class="sw k-none"></i>growing, or no date</span><span><i class="sw k-fresh"></i>giving</span><span><i class="sw k-near"></i>nearing its end: start the next</span><span><i class="sw k-due"></i>past its usual run, or flagged</span><span><b class="agek">✓</b>&nbsp;the next one is started</span>';
     if (lensNow === 'pods') $('legendPods').innerHTML = '<span><i class="sw k-printed"></i>printed pod (× plantings)</span><span><i class="sw k-rock"></i>yCube</span><span><i class="sw k-none" style="border-style:dashed"></i>open</span>';
     if (lensNow === 'pick') $('legendPick').innerHTML = '<span><i class="sw k-fresh"></i>picked this week</span><span><i class="sw k-due"></i>due a picking</span><span><i class="sw k-none"></i>not logged</span><span><i class="sw k-ripe"></i>ripe? some of this plant’s fruit should be</span><span><i class="sw k-fruit"></i>fruit: ~ when its logged flowers ripen</span>';
     if (UI.lens === 'flavor') $('legendFlavor').innerHTML = P.roleOrder.filter(r => r !== 'topper').map(r => '<span><i class="sw ax-' + r + '"></i>' + esc(P.roles[r].name) + '</span>').join('') + '<span><b class="flagk" aria-hidden="true">!</b>a heads-up before you eat it</span>';
@@ -293,13 +295,15 @@
       if (lens) cls.push('r-' + pl.flav.roles[0]);
       const pk = UI.lens === 'pick' && mode === 'now';
       const pz = UI.lens === 'pods' && mode === 'now';
+      const pa = UI.lens === 'age' && mode === 'now';
       let pkTag = '';
+      if (pa) { const [k, tag] = swLens(pod); cls.push(k); pkTag = tag; }
       if (pz) { const ps = PODS.seats[slot]; cls.push(ps ? 'k-printed' : 'k-rock'); pkTag = ps ? (ps.n ? 'printed ×' + ps.n : 'printed') : ''; }
       if (pk) { if (!pickable(pod)) { const fm = fmCached(pod.p); if (fm && fm.now.length) { cls.push('k-ripe'); pkTag = 'ripe?'; } else { cls.push('k-fruit'); pkTag = fm && fm.next ? '~' + fmtDate(fm.next) : fm && fm.open.length ? 'in flower' : 'fruit'; } } else { const last = PICK[pod.id], d = last ? dayNum(todayISO()) - dayNum(last) : null; cls.push(d === null ? 'k-none' : d >= PICK_EVERY ? 'k-due' : 'k-fresh'); pkTag = d === null ? 'not logged' : d === 0 ? 'today' : d >= PICK_EVERY ? d + 'd · due' : d + 'd ago'; } }
-      const tg = (pk || pz) ? esc(pkTag) : lens ? esc(pl.flav.flag || (pl.flav.flavor.find(x => x !== 'mild' && x.length <= 9) || pl.flav.flavor.find(x => x !== 'mild') || pl.flav.flavor[0]).replace(/ \(.*\)/, '')) : tagStr(pl);
+      const tg = (pk || pz || pa) ? esc(pkTag) : lens ? esc(pl.flav.flag || (pl.flav.flavor.find(x => x !== 'mild' && x.length <= 9) || pl.flav.flavor.find(x => x !== 'mild') || pl.flav.flavor[0]).replace(/ \(.*\)/, '')) : tagStr(pl);
       const vd = lens && VERD[pod.p] ? VERD[pod.p].v : '';
-      inner = '<span class="top">' + plantGlyph(pl) + '<span class="t' + ((pk || pz) ? ' fwt' : lens ? ' fwt' + (pl.flav.flag ? ' flagged' : '') : '') + '">' + tg + (cell.pods.length > 1 ? ' +' + (cell.pods.length - 1) : '') + '</span></span><span class="n">' + esc(pod.label) + (vd ? ' <span class="vb vd-' + vd + '" title="Your verdict: ' + VNAME[vd] + '">' + ({ keep: '✓', retry: '↻', retire: '✕' })[vd] + '</span>' : '') + '</span>' + badge;
-      label = where + ': ' + cell.pods.map(x => x.label).join(' and ') + (badge ? (mode === 'now' ? ', move waiting' : ', moved here') : '') + (ill ? ', in Plant trouble' : '') + (yours ? ', your change' : '');
+      inner = '<span class="top">' + plantGlyph(pl) + '<span class="t' + ((pk || pz || pa) ? ' fwt' : lens ? ' fwt' + (pl.flav.flag ? ' flagged' : '') : '') + '">' + tg + (cell.pods.length > 1 ? ' +' + (cell.pods.length - 1) : '') + '</span></span><span class="n">' + esc(pod.label) + (vd ? ' <span class="vb vd-' + vd + '" title="Your verdict: ' + VNAME[vd] + '">' + ({ keep: '✓', retry: '↻', retire: '✕' })[vd] + '</span>' : '') + '</span>' + badge;
+      label = where + ': ' + cell.pods.map(x => x.label).join(' and ') + (pa ? ', ' + pkTag : '') + (badge ? (mode === 'now' ? ', move waiting' : ', moved here') : '') + (ill ? ', in Plant trouble' : '') + (yours ? ', your change' : '');
       return '<button class="' + cls.join(' ') + '" data-slot="' + slot + '" data-pod="' + pod.id + '" aria-label="' + esc(label) + '">' + inner + '</button>';
     }
     if (cell.hold && cell.hold.cap) {
@@ -322,9 +326,10 @@
   function renderDome() {
     const t = UI.tower;
     const list = P.pods.filter(p => (p.now === 'dome' || p.now === 'sow') && !(p.id in MINE.seat) && parse(p.plan) && parse(p.plan).t === t && !(MOVE_BY_POD[p.id] && isDone(MOVE_BY_POD[p.id])));
-    $('domeSec').hidden = !list.length;
-    $('domeTitle').textContent = list.some(p => p.now === 'dome') ? 'In the dome, headed here' : 'Still to sow';
-    $('dome').innerHTML = list.map(p => { const pl = P.plants[p.p]; return '<button data-pod="' + p.id + '" data-open="plant">' + plantGlyph(pl) + esc(p.label) + ' <small>' + (p.now === 'sow' ? 'to sow · ' : '') + '→ ' + esc(seatName(p.plan)) + '</small></button>'; }).join('');
+    const sown = swDome().filter(x => (parse(x.at) ? x.at[0] : x.g === 'fruit' ? 'F' : homeOf(swPid(x))) === t);
+    $('domeSec').hidden = !list.length && !sown.length;
+    $('domeTitle').textContent = sown.length || list.some(p => p.now === 'dome') ? 'In the dome, headed here' : 'Still to sow';
+    $('dome').innerHTML = sown.map(x => '<button data-act="swCase" data-id="' + esc(x.id) + '">' + (P.plants[swPid(x)] ? plantGlyph(P.plants[swPid(x)]) : glyph('leaf')) + esc(swName(x)) + ' <small>' + esc(swState(x).chip[0].toLowerCase()) + (parse(x.at) ? ' → ' + esc(seatName(x.at)) : '') + '</small></button>').join('') + list.map(p => { const pl = P.plants[p.p]; return '<button data-pod="' + p.id + '" data-open="plant">' + plantGlyph(pl) + esc(p.label) + ' <small>' + (p.now === 'sow' ? 'to sow · ' : '') + '→ ' + esc(seatName(p.plan)) + '</small></button>'; }).join('');
   }
 
   /* ----- Today strip ----- */
@@ -421,7 +426,7 @@
     }
     if (pod.unsure) h += '<p class="small" style="margin:0"><b>To confirm:</b> ' + esc(pod.unsure) + '</p>';
     if (pod.note) h += '<p class="small" style="margin:0">' + esc(pod.note) + '</p>';
-    if (onTower && UI.mode !== 'plan') { const pk = pickable(pod), last = PICK[pod.id], td = last === todayISO(); h += '<div class="pickrow">' + (pk ? '<span class="small">' + (td ? 'Picked today' : last ? 'Last picked ' + fmtDate(last) : 'No picking logged yet') + '</span>' : '<span></span>') + '<span class="btnrow">' + (pk ? '<button class="btn small' + (td ? ' ghost' : '') + '" data-act="pickToggle" data-pod="' + pod.id + '">' + (td ? 'Undo' : 'Picked today') + '</button>' : '') + '<button class="btn small ghost" data-act="copyLink" data-slot="' + here + '">Copy link</button></span></div>' + podRow(here); }
+    if (onTower && UI.mode !== 'plan') { const pk = pickable(pod), last = PICK[pod.id], td = last === todayISO(); h += '<div class="pickrow">' + (pk ? '<span class="small">' + (td ? 'Picked today' : last ? 'Last picked ' + fmtDate(last) : 'No picking logged yet') + '</span>' : '<span></span>') + '<span class="btnrow">' + (pk ? '<button class="btn small' + (td ? ' ghost' : '') + '" data-act="pickToggle" data-pod="' + pod.id + '">' + (td ? 'Undo' : 'Picked today') + '</button>' : '') + '<button class="btn small ghost" data-act="copyLink" data-slot="' + here + '">Copy link</button></span></div>' + podRow(here) + swSeatRow(pod); }
     if (UI.mode !== 'plan') h += '<div class="btnrow">' + (onTower ? '<button class="btn small" data-act="chOpen" data-slot="' + here + '">Change this pod</button>' : '<button class="btn small" data-act="chAway" data-pod="' + pod.id + '">' + (here === 'out' ? 'Put it back in a seat' : 'Choose its seat') + '</button>') + trSeatBtn(pod) + '</div>';
     if (m) {
       const done = isDone(m);
@@ -463,6 +468,7 @@
     if (pl.care || pl.pests) h += '<div class="block"><h3>Care</h3><ul>' + (pl.care || []).map(x => '<li>' + esc(x) + '</li>').join('') + (pl.pests ? '<li><b>Common pests:</b> ' + esc(pl.pests) + '</li>' : '') + '</ul></div>';
     if (pl.taste && typeof pl.taste === 'string') h += '<div class="block"><h3>Taste and use</h3><p>' + esc(pl.taste) + '</p></div>';
     if (pl.about || pl.origin) h += '<div class="block"><h3>Qualities and origin</h3>' + (pl.about ? '<p>' + esc(pl.about) + '</p>' : '') + (pl.origin ? '<p class="small" style="margin-top:6px">' + esc(pl.origin) + '</p>' : '') + '</div>';
+    h += swPlantBlock(pid);
     h += seedBlock(pid);
     h += journalHTML(pid);
     if (pl.src && pl.src.length) h += '<p class="src">Sources: ' + pl.src.map(s => '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a>').join(' · ') + '</p>';
@@ -636,7 +642,7 @@
     if (cell.capNext) h += '<li>A Cap goes on here next.</li>';
     const said = mode !== 'plan' && MINE.last[slot] ? mineSaid(MINE.last[slot], slot) : '';
     h += '<li>' + esc(leanText(slot)) + '</li><li>' + esc(twoUp(slot, mode)) + '</li>' + (said ? '<li>' + esc(said) + '</li>' : '') + '</ul></div>';
-    if (mode !== 'plan') h += '<div class="block"><h3>Change this pod</h3><div class="stack">' + chOptions(slot, null, !!(cell.hold && cell.hold.cap)) + '</div></div>';
+    if (mode !== 'plan') h += '<div class="block"><h3>Change this pod</h3><div class="stack">' + chOptions(slot, null, !!(cell.hold && cell.hold.cap)) + '</div></div>' + swSeatOpen(slot);
     h += mailSpot('seat', slot);
     const fits = Object.entries(P.plants).filter(([id, pl]) => pl.status === 'idea' && pl.gb && pl.gb.zone && (pl.group === 'fruit') === (parse(slot).t === 'F') && Math.abs(ZRANK[pl.gb.zone] - ZRANK[z]) <= (z === 'low' ? 0 : 1)).slice(0, 4);
     if (fits.length && !cell.hold?.cap) h += '<div class="block"><h3>Ideas that suit this light</h3><div class="dome">' + fits.map(([id, pl]) => '<button data-open="plant" data-pid="' + id + '">' + plantGlyph(pl) + esc(pl.name) + '</button>').join('') + '</div></div>';
@@ -858,8 +864,9 @@
     const blocked = rest.find(x => before[x.id] === 'live' && after[x.id] !== 'live');
     if (blocked) { toast('Undo the later change first: ' + chWords(blocked) + '.', 3500); return false; }
     const going = mailRecall(drop);   // in a note that may be on its way already
-    const told = MINE.log.filter(x => drop.has(x.id) && (x.sent || going.has(x.id)) && x.k !== 'undo');
+    const told = MINE.log.filter(x => drop.has(x.id) && (x.sent || going.has(x.id)) && x.k !== 'undo'), sown = MINE.log.filter(x => drop.has(x.id) && x.k === 'plant').map(x => x.pod);
     MINE.log = rest;
+    swBack(sown);
     const lc = w => w.replace(/^./, c => c.toLowerCase());
     if (told.length) MINE.log.push({ id: chId(), k: 'undo', d: todayISO(), t: 'Undo a change I sent on ' + fmtDate(told[0].sent || todayISO()) + ', so the map goes back to how it was: ' + lc(groupWords(told, true)), say: 'Undone: ' + lc(groupWords(told)) });
     saveMine(); mineChanged(); return true;
@@ -944,19 +951,19 @@
       o({ step: 'here', slot }, 'Move a plant here', 'From the dome, the pulled pods, or a seat that suits it less.') +
       (capped ? o({ what: 'capOff', slot }, 'Take the Cap off', 'The pod shows open.', 'chDo') : o({ what: 'capOn', slot }, 'Put a Cap on', 'Keeps the pod empty, as headroom for the plant below.', 'chDo'));
   }
-  function plantCard(x, patch, top) {
+  function plantCard(x, patch, top, act) {
     const pl = P.plants[x.pid], gv = givesOf(x.pid), pet = P.pets[x.pid];
     const chips = (gv ? '<span class="chip gv-' + gv.k + '">' + HV.givesWord[gv.k] + '</span>' : '') + (STATUS_SHORT[pl.status] ? '<span class="chip">' + STATUS_SHORT[pl.status] + '</span>' : '') + (pet ? '<span class="chip' + (pet.toxic ? ' wait' : pet.unlisted ? '' : ' ok') + '">' + (pet.toxic ? 'cat: careful' : pet.unlisted ? 'cat: not listed' : 'cat-safe') + '</span>' : '');
-    return '<button class="chs-card' + (top ? ' top' : '') + '" data-act="chGo"' + chAttrs(patch) + '><span class="gwrap">' + plantPic(x.pid) + '</span><span class="chs-t"><b>' + esc(pl.name) + '</b><span class="chips">' + chips + '</span>' + whyList(x.f, x.m) + '</span><span class="go" aria-hidden="true">›</span></button>';
+    return '<button class="chs-card' + (top ? ' top' : '') + '" data-act="' + (act || 'chGo') + '"' + chAttrs(patch) + '><span class="gwrap">' + plantPic(x.pid) + '</span><span class="chs-t"><b>' + esc(pl.name) + '</b><span class="chips">' + chips + '</span>' + whyList(x.f, x.m) + '</span><span class="go" aria-hidden="true">›</span></button>';
   }
   function podCard(y, patch, cta) {
     const p = y.p, c = cur(p);
     const where = parse(c) ? 'Now at ' + seatName(c, true) : c === 'out' ? 'Pulled ' + fmtDate((MINE.last[p.id] || {}).d) : c === 'sow' ? 'Not sown yet' : 'In ' + seatWords(c);
     return '<div class="chs-card"><span class="gwrap">' + plantPic(p.p) + '</span><span class="chs-t"><b>' + esc(p.label) + '</b><span class="small">' + esc(where) + '</span>' + whyList(y.f, null) + '</span><div class="btnrow"><button class="btn small primary" data-act="chDo"' + chAttrs(patch) + '>' + esc(cta) + '</button></div></div>';
   }
-  function seatOpt(x, patch, cta, top) {
+  function seatOpt(x, patch, cta, top, act) {
     const z = zoneOf(x.slot);
-    return '<div class="chs-card noimg' + (top ? ' top' : '') + '"><span class="chs-t"><b>' + esc(seatTitle(x.slot)) + '</b><span class="chips"><span class="chip z-' + z + '">' + ZONE[z] + '</span><span class="chip">Faces ' + facing(x.slot) + '</span></span>' + whyList(x.f, null) + '</span><div class="btnrow"><button class="btn small' + (top ? ' primary' : '') + '" data-act="chDo"' + chAttrs(patch) + '>' + esc(cta) + '</button></div></div>';
+    return '<div class="chs-card noimg' + (top ? ' top' : '') + '"><span class="chs-t"><b>' + esc(seatTitle(x.slot)) + '</b><span class="chips"><span class="chip z-' + z + '">' + ZONE[z] + '</span><span class="chip">Faces ' + facing(x.slot) + '</span></span>' + whyList(x.f, null) + '</span><div class="btnrow"><button class="btn small' + (top ? ' primary' : '') + '" data-act="' + (act || 'chDo') + '"' + chAttrs(patch) + '>' + esc(cta) + '</button></div></div>';
   }
   function pickRows(S) {
     const q = String(S.q || '').trim().toLowerCase(), t = (S.slot || 'S')[0];
@@ -1020,7 +1027,7 @@
       } else h += '<div class="card chs-fit"><ul class="chs-why"><li class="i">' + esc(pl ? 'You planted it before, and it still isn’t in the book, so the light, size and headroom are guesses.' : 'It isn’t in the book yet, so the light, size and headroom can’t be checked. Claude writes its page once you tell Claude.') + '</li><li class="i">' + esc(seatLine(at) + ' ' + twoUp(at, 'now')) + '</li></ul></div>';
       if (at !== slot) h += '<div class="btnrow">' + back({ at: slot }, 'Back to ' + seatName(slot, true)) + '</div>';
       if (ex) h += '<p class="small chs-sub">' + esc(ex.label + ' comes out of ' + seatName(slot, true) + (at !== slot ? ' either way, and that pod shows open.' : ' first.')) + '</p>';
-      if (!atBusy) h += '<div class="btnrow"><button class="btn primary" data-act="chDo" data-what="plant">' + esc(ex ? 'Pull ' + ex.label + ' and plant ' + name : 'Plant ' + name + ' here') + '</button>' + back({ step: S.how === 'suggested' ? 'suggest' : 'pick', at: '' }) + '</div>';
+      if (!atBusy) h += swMatch(S, pid, name) + '<div class="btnrow"><button class="btn primary" data-act="chDo" data-what="plant">' + esc(ex ? 'Pull ' + ex.label + ' and plant ' + name : 'Plant ' + name + ' here') + '</button>' + (S.from === 'dome' && S.sow ? '<button class="btn small ghost" data-act="swUp" data-id="' + esc(S.sow) + '">‹ Back</button>' : back({ step: S.how === 'suggested' ? 'suggest' : 'pick', at: '' })) + '</div>';
       else h += '<div class="btnrow">' + back({ step: 'menu', at: '' }) + '</div>';
     } else if (S.step === 'pull' && slot) {
       if (!occ) return changeSheet({ step: 'menu', slot });
@@ -1071,7 +1078,7 @@
   function chDo(a) {
     const S = SHEET && SHEET.kind === 'change' ? SHEET : {}, w = a.dataset.what;
     let did = null, slot = S.slot;
-    if (w === 'plant') { did = doPlant(S); slot = S.at || S.slot; }
+    if (w === 'plant') { did = doPlant(S); slot = S.at || S.slot; if (did && S.sow) swUpped(S.sow, did); }
     else if (w === 'pull') { did = doPull(a.dataset.pod); slot = did ? MINE.log.find(e => e.id === did[0]).from : slot; }
     else if (w === 'move') { did = doMove(a.dataset.pod, a.dataset.to, a.dataset.ex || ''); slot = a.dataset.to; }
     else if (w === 'capOn' || w === 'capOff') { slot = a.dataset.slot; did = doCap(slot, w === 'capOn'); }
@@ -1136,7 +1143,7 @@
       return '<div class="task" id="care-' + c.id + '"><div><h4>' + esc(c.title) + '</h4><div class="where">' + esc(c.where) + ' · every ' + everyText(c.every) + '</div></div><div class="st"><span class="chip ' + chip + '">' + esc(s.text) + '</span>' +
         (doneToday ? '<button class="btn small ghost" data-act="careUndo" data-id="' + c.id + '">Undo</button>' : '<button class="btn small' + (s.state === 'over' || s.state === 'due' ? ' primary' : '') + '" data-act="careDone" data-id="' + c.id + '">Done today</button>') + '</div><div class="txt">' + esc(c.text) + (c.id === 'pollinate' ? ' <button class="linkish" data-act="fruitRound">Count the flowers while you’re there</button>' : '') + '<label class="last">Last done <input type="date" data-care-date="' + c.id + '" value="' + (CARE[c.id] || '') + '" max="' + todayISO() + '" aria-label="Last done: ' + esc(c.title) + ', ' + esc(c.where) + '"></label>' + '<div class="task-links">' + landBtn('lnCare', ' data-id="' + c.id + '" aria-label="Send ' + esc(c.title) + ', ' + esc(c.where) + ', to The Landing"', 'care:' + c.id, true) + mailSpot('care', c.id, true) + '</div></div></div>';
     }).join('');
-    renderLand(); renderMail(); renderTrouble(); renderCamps(); renderMoves(); renderFixes(); renderDoctor(); renderData();
+    renderSow(); renderLand(); renderMail(); renderTrouble(); renderCamps(); renderMoves(); renderFixes(); renderDoctor(); renderData();
   }
   function everyText(n) { return n === 7 ? 'week' : n === 14 ? '2 weeks' : n === 30 ? 'month' : n === 90 ? '3 months' : n + ' days'; }
   function renderCamps() {
@@ -1672,8 +1679,614 @@
     if (g.due) out.push('<button data-act="gnGuide"><b>Gnats:</b> round ' + (g.r.length + 1) + (g.next < t ? ' was due ' + fmtDate(g.next) : ' is due today') + '</button>');
     else if (g.checkDue) out.push('<button data-act="gnGuide"><b>Gnats:</b> time to count the card</button>');
     const ln = landStuck(); if (ln) out.push('<button data-go="care" data-anchor="landSec"><b>The Landing:</b> ' + plural(ln, 'task hasn’t', 'tasks haven’t') + ' gone yet</button>');
+    out.push(...swWatch());   // something to sow, or to move up
     el.hidden = !out.length; el.innerHTML = out.join('');
   }
+
+  /* ----- The sowing planner (Dec 23, 2026) -----
+     What to start now, so a young plant is ready when an old one is done. Each pod's dates are counted from the day it
+     went in: the day he set, the sowing it came from, his own change to the map, or what his dated maps can say, in that
+     order. The growing times and their sources are src/sow.js. A date worked out here says "about"; one he logged doesn't.
+     Many plants can come due at once, so the starts are spread out: a few every two weeks, one of a pair at a time, the
+     most pressing first.
+     It never touches the map. Starting something only notes what's in the dome, and moving it up goes through Change this
+     pod, like any other planting. Kept as pb:sow, { v: 1, log, pods, pace, plan }, and in backups:
+       log    what he started: { id, p (or name and g), d, for (a pod), at (a seat), how, sp (the day it sprouted), st, end,
+              pod, cube (one came off the seed box's count), row (the plan's row) }. st is dome, up (end is the day, pod
+              what it became) or gone.
+       pods   what he said about a pod: { p, up (the day) and as (up or sow), s (slow or bolt) and sd (that day), run (the
+              days it had given by then, from the sprout), ok (still giving, on this day), nx (the plant he chose to follow
+              it), skip (nothing follows it) }. A bed renewed a plant at a time is kept under 'bed:' and its plant.
+       pace   how many starts every two weeks.
+       plan   the year's plan he's following, if any: { id, off (the starts he skipped) }. */
+  const SW = P.sow, SW_EVERY = 14, SW_OK = 28, SW_PACE = [2, 4, 6, 8];
+  const SOW = { log: [], pods: {}, pace: 4, plan: null };
+  const SW_HOW = [['cube', 'yCube'], ['seed', 'Own seed'], ['runner', 'Runner'], ['cut', 'Cutting'], ['live', 'Live plant']];
+  /* How far along a plant is: the words, their chip, and the color on the map. */
+  const SW_ST = {
+    grow: ['Growing', '', 'k-none'], give: ['Giving', 'ok', 'k-fresh'], near: ['Nearing its end', 'wait', 'k-near'], past: ['Past its usual run', 'due', 'k-due'],
+    slow: ['Slowing down', 'due', 'k-due'], bolt: ['Bolting', 'due', 'k-due'], sick: ['Struggling', 'due', 'k-due'], lost: ['Lost', 'due', 'k-due'], ever: ['No end date', 'ok', 'k-fresh'], none: ['No date yet', '', 'k-none']
+  };
+  const swDay = v => /^\d{4}-\d\d-\d\d$/.test(v || '');
+  function loadSow() {
+    const o = store.get('sow', null) || {}, obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+    SOW.log = (Array.isArray(o.log) ? o.log : []).filter(x => x && x.id && (x.p || x.name) && swDay(x.d)).map(x => Object.assign(x, { st: ['up', 'gone'].includes(x.st) && swDay(x.end) ? x.st : 'dome' }));
+    SOW.pods = {}; if (obj(o.pods)) Object.keys(o.pods).forEach(k => { if (obj(o.pods[k])) SOW.pods[k] = o.pods[k]; });
+    SOW.pace = SW_PACE.includes(o.pace) ? o.pace : 4;
+    SOW.plan = obj(o.plan) && o.plan.id ? { id: o.plan.id, off: Array.isArray(o.plan.off) ? o.plan.off : [] } : null;
+  }
+  /* Says so when the phone couldn't keep it, instead of losing it quietly. */
+  function saveSow() {
+    const o = { v: 1, log: SOW.log, pods: SOW.pods, pace: SOW.pace }; if (SOW.plan) o.plan = SOW.plan;
+    if (!SOW.log.length && !Object.keys(SOW.pods).length && SOW.pace === 4 && !SOW.plan) { store.raw('sow', null); touched(); return true; }
+    store.set('sow', o); return JSON.stringify(store.get('sow', null)) === JSON.stringify(o);
+  }
+  loadSow();
+  function swSaved(msg, ms) {
+    const ok = saveSow(); renderToday(); renderTower(); if (!$('view-care').hidden) renderCare();
+    if (!ok) toast('This phone couldn’t keep that. Its storage may be full: make a backup under Care, Your data, then clear some space.', 6000); else if (msg) toast(msg, ms || 2600);
+  }
+  /* What he said about a pod. An empty answer is taken off, and a pod with none left isn't kept. */
+  function swSet(key, patch) {
+    const x = Object.assign({}, SOW.pods[key], POD[key] ? { p: POD[key].p } : null, patch);
+    Object.keys(x).forEach(k => { if (x[k] == null || x[k] === '') delete x[k]; });
+    if (Object.keys(x).some(k => k !== 'p')) SOW.pods[key] = x; else delete SOW.pods[key];
+  }
+
+  const swToday = () => dayNum(todayISO());
+  const swISO = n => addDays(todayISO(), n - swToday());
+  const swDate = n => { const iso = swISO(n); return fmtDate(iso) + (Math.abs(n - swToday()) > 300 ? ', ' + iso.slice(0, 4) : ''); };   // the year only when it's most of a year away
+  const swSpan = ([a, b]) => a === b ? swDate(a) : swISO(a).slice(0, 7) === swISO(b).slice(0, 7) ? swDate(a).replace(/, \d+$/, '') + '–' + swDate(b).replace(/^\w+ /, '') : swDate(a) + '–' + swDate(b);
+  const swWeeks = r => (r[0] === r[1] ? r[0] : r[0] + '–' + r[1]) + ' weeks';
+  const swPid = x => x.p && P.plants[x.p] ? x.p : myPid(x.name || x.p);
+  const swName = x => (P.plants[swPid(x)] || {}).name || x.name || 'A plant';
+  const swGap = pid => SW.gap[pid] || SW.gap.any;
+  const swPic = pid => P.plants[pid] ? plantPic(pid) : glyph('leaf', 'leaf');
+  const swOf = id => SOW.log.find(x => x.id === id) || null;
+  const swDome = () => SOW.log.filter(x => x.st === 'dome');
+  const swNext = podId => swDome().find(x => x.for === podId) || null;
+  const swSrc = keys => trSrc([...new Set(keys)].map(k => SW.src[k]).filter(Boolean));
+  const swSrcLine = keys => { const s = swSrc(keys); return s ? '<p class="src">' + (new Set(keys).size > 1 ? 'Sources: ' : 'Source: ') + s + '</p>' : ''; };
+  /* The seat a pod is in, or was in before he pulled it. */
+  const swSeat = pod => { const c = cur(pod), m = MINE.last[pod.id]; return parse(c) ? c : c === 'out' && m && parse(m.from) ? m.from : ''; };
+  /* Which plant a new one follows: 'Red Tatsoi A, salad row 6 right', or only the seat when its name says no more. */
+  const swAfter = (pod, at, name) => { const s = parse(at) ? seatName(at, true) : ''; return pod.label === name && s ? 'the one at ' + s : pod.label + (s ? ', ' + s : ''); };
+  /* Where one is headed: to follow a pod in its seat, or for a seat of its own. */
+  const swGoes = (pod, at, name) => { const s = pod ? swSeat(pod) : ''; return pod && (!parse(at) || at === s) ? 'to follow ' + swAfter(pod, s, name) : parse(at) ? 'for ' + seatName(at, true) + (pod ? ', after ' + pod.label : '') : ''; };
+  const swHeads = x => swGoes(x.for && POD[x.for], x.at, swName(x));
+
+  /* ----- The dates ----- */
+  function swTimes(pid, g) {
+    const pl = P.plants[pid] || {}, gb = pl.gb || {}, gv = givesOf(pid), how = SW.how[pid] || '';
+    const num = s => { const m = /(\d+)(?:–(\d+))?/.exec(String(s || '')); return m ? [+m[1], +(m[2] || m[1])] : null; };
+    const own = how ? null : num(gb.sprout), sp = how ? null : own || SW.sprout[pid] || SW.sprout[pl.group || g] || SW.sprout.greens;
+    const k = SW.run[pid] || SW.kin[pid] || '', run = SW.runs[k] || null, ever = SW.ever[pid] || null;
+    return {
+      how, sp, guess: !!sp && !own && !SW.sprout[pid], mat: num(gb.mature), k, run, kin: !!SW.kin[pid], ever, fromUp: SW.fromUp.includes(pid), once: !!gv && gv.k === 'once',
+      life: SW.life[pid] || (!run && !ever && gv && gv.k === 'keeps' ? SW.life.six : null),
+      lead: SW.ahead[pid] || (how === 'runner' ? SW.runnerDays : how ? null : sp[1] + SW.up.mid)   // days from the start to a plant that's ready for the tower
+    };
+  }
+  /* When a pod went in, as day bounds: sow, sp or up, whichever is known. x: exact, so it can teach the planner his own
+     run lengths. early: it was there already on the first map that shows it, so its dates are the latest they can be. */
+  function swBorn(pod) {
+    const his = SOW.pods[pod.id] || {}, at = iso => [dayNum(iso), dayNum(iso)], s = SOW.log.find(x => x.pod === pod.id && x.st === 'up');
+    if (swDay(his.up)) return his.as === 'sow' ? { sow: at(his.up), x: true, say: 'Sown ' + dayYear(his.up) } : { up: at(his.up), x: true, say: dayYear(his.up) };
+    if (s) return { sow: at(s.d), sp: s.sp ? at(s.sp) : null, up: at(s.end), x: true, say: dayYear(s.end) + ', started ' + dayYear(s.d) };
+    const e = MINE.log.find(y => y.pod === pod.id && (y.k === 'plant' || (y.k === 'move' && !parse(y.from) && y.from !== 'out')));
+    if (e) return { up: at(e.d), x: true, say: dayYear(e.d) };
+    const b = SW.born[pod.id]; if (!b) return null;
+    const map = iso => iso === '2026-07-31' ? 'July' : dayYear(iso), up = [dayNum(b[1]), dayNum(b[2] || b[1])];
+    return { up, x: b[0] === 'on', early: b[0] === 'by', say: b[0] === 'on' ? map(b[1]) : b[0] === 'by' ? 'By your ' + map(b[1]) + ' map' : b[0] === 'dome' ? 'About ' + swSpan(up) + ', from the dome' : 'Between your ' + (b[1] === '2026-07-31' ? 'July' : fmtDate(b[1])) + ' and ' + map(b[2]) + ' maps' };
+  }
+  /* His own numbers, once he's marked two of a kind done that have a real first day: days from the sprout. */
+  function swOwn(pid) {
+    const a = Object.values(SOW.pods).filter(x => x.p === pid && x.run > 0).map(x => x.run).sort((x, y) => x - y);
+    return a.length > 1 ? { n: a.length, d: [a[0], a[a.length - 1]] } : null;
+  }
+  /* One pod's run: when it sprouted, its first full picking, when a plant like it is usually done (all as day bounds), and
+     the day to start the next one by, which aims for the middle of that window. */
+  function swRun(pod) {
+    const T = swTimes(pod.p), B = swBorn(pod), t = swToday(), his = SOW.pods[pod.id] || {}, own = T.ever ? null : swOwn(pod.p), sick = trOfPod(pod.id);
+    const lost = sick ? null : TR.log.find(c => c.st === 'lost' && c.pod === pod.id) || null, still = !!his.ok && t - dayNum(his.ok) < SW_OK;
+    const o = { pod, T, B, his, own, sick, lost, still }, add = (r, d) => [r[0] + d[0], r[1] + d[1]], two = [SW.up.mid, SW.up.mid];
+    if (B) {
+      o.sp = B.sp || (B.sow ? (T.sp ? add(B.sow, T.sp) : B.sow) : T.sp ? add(B.up, [-two[0], -two[1]]) : B.up);
+      const from = { sprout: o.sp, up: B.up || (T.sp ? add(o.sp, two) : o.sp), sow: B.sow || (T.sp ? add(o.sp, [-T.sp[1], -T.sp[0]]) : o.sp) };
+      if (T.mat) o.first = add(T.fromUp ? from.up : o.sp, T.mat);
+      if (own) o.end = add(o.sp, own.d);
+      else if (T.life) o.end = add(from[T.life.from], T.life.d);
+      else if (T.run && o.first) o.end = add(o.first, [T.run[0] * 7, T.run[1] * 7]);
+      else if (T.once && o.first) o.end = o.first;
+      if (o.end) { o.aim = Math.round((o.end[0] + o.end[1]) / 2); if (T.lead != null) o.by = o.aim - T.lead; }
+    }
+    o.st = lost ? 'lost' : his.s === 'bolt' ? 'bolt' : his.s === 'slow' || (pod.fading && !still) ? 'slow' : sick ? 'sick' : T.ever ? 'ever' : !o.end ? 'none' : t > o.end[1] ? 'past' : o.by != null && t >= o.by ? 'near' : o.first && t < o.first[0] ? 'grow' : 'give';
+    o.word = o.st === 'slow' && !his.s ? 'Fading' : SW_ST[o.st][0]; o.chip = SW_ST[o.st][1];
+    if (still && (o.st === 'past' || o.st === 'near')) { o.st = 'give'; o.word = 'Still giving'; o.chip = 'ok'; }
+    o.loud = ['lost', 'bolt', 'slow', 'sick'].includes(o.st);
+    return o;
+  }
+  const swDone = r => !r.end ? '' : r.B.early ? 'by about ' + swDate(r.end[1]) : 'about ' + swSpan(r.end);
+  /* Why a pod is on the list, in a sentence. */
+  function swWhy(r) {
+    if (r.st === 'lost') return 'You logged it lost on ' + fmtDate(trEnd(r.lost)) + '.';
+    if (r.st === 'bolt') return 'You marked it bolting on ' + fmtDate(r.his.sd) + '.';
+    if (r.st === 'slow') return r.his.s ? 'You marked it slowing down on ' + fmtDate(r.his.sd) + '.' : 'It’s fading, by the book’s notes.';
+    if (r.st === 'sick') return 'It’s in Plant trouble, struggling since ' + fmtDate(r.sick.d) + '.';
+    return !r.end ? '' : r.st === 'past' ? 'Usually done by about ' + swDate(r.end[1]) + '.' : 'Usually done ' + swDone(r) + '.';
+  }
+  /* How long this plant gives, whose number that is, and where it's from. */
+  function swLasts(pid) {
+    const T = swTimes(pid), own = T.ever ? null : swOwn(pid), wk = d => Math.round(d / 7);
+    if (own) return { t: 'Yours have lasted ' + swWeeks([wk(own.d[0]), wk(own.d[1])]) + ' from the sprout (' + own.n + ' plants), so the planner goes by that.', src: [] };
+    if (T.ever) return { t: T.ever[0], src: T.ever[1] ? [T.ever[1]] : [] };
+    if (T.life) return { t: T.life.say, src: T.life.src };
+    if (T.k === 'borage') return { t: 'Maryland’s extension sows borage every four weeks, to keep the flowers coming.', src: ['borage'] };
+    if (T.run) return { t: T.kin ? 'Gardyn gives no figure for this one, so this is its nearest relative’s: ' + swWeeks(T.run) + ' of ' + T.run[2] + ' once it’s grown.' : 'Gardyn says to count on ' + swWeeks(T.run) + ' of ' + T.run[2] + ' once it’s grown.', src: [T.k] };
+    if (T.once) return { t: 'It gives one harvest, once it’s grown.', src: [] };
+    return { t: 'No source gives a figure for how long this one lasts, so it has no end date.', src: [] };
+  }
+
+  /* ----- What to start, and when ----- */
+  /* The plant to follow a pod: his choice, a plan he's mentioned, or the same again unless he's retired it. */
+  function swPick(pod) {
+    const nx = (SOW.pods[pod.id] || {}).nx, say = SW.say[pod.id];
+    return nx && P.plants[nx] ? nx : say && say.p ? say.p : (VERD[pod.p] || {}).v === 'retire' || !P.plants[pod.p] ? '' : pod.p;
+  }
+  function swQueue() {
+    const t = swToday(), q = [], beds = {};
+    P.pods.filter(onTowerNow).forEach(pod => {
+      const r = swRun(pod);
+      if (r.his.skip || swNext(pod.id) || (r.still && !r.loud)) return;
+      if (SW.bed[pod.p] && !r.loud) { if (r.end) beds[pod.p] = Math.min(beds[pod.p] || Infinity, r.end[0] - r.T.lead); return; }   // a bed takes months to renew, so it starts when the first of it could be done
+      if (r.loud || r.by != null) q.push({ pod, r, at: cur(pod), p: swPick(pod), rank: ['lost', 'bolt'].includes(r.st) ? 0 : r.loud ? 1 : r.st === 'past' ? 2 : 3, by: r.loud ? t : r.by, aim: r.aim != null ? r.aim : t, why: swWhy(r) });
+    });
+    Object.keys(beds).forEach(p => { const h = SOW.pods['bed:' + p] || {}; if (!h.skip && !(h.ok && t - dayNum(h.ok) < SW_OK)) q.push({ bed: p, p, at: '', rank: 3, by: beds[p], aim: beds[p], why: 'Renewed one at a time, for ' + SW.bed[p][1] + '.' }); });
+    // A seat he emptied himself and left open, unless the map has a use for it or something is already on its way there
+    ['S', 'F'].forEach(tw => { const L = layout(tw, 'now'); Object.keys(L).forEach(at => {
+      const e = MINE.last[at], pod = e && e.k === 'pull' && e.from === at ? POD[e.pod] : null;
+      if (!pod || L[at].pods.length || L[at].hold || SW.bed[pod.p] || (SOW.pods[pod.id] || {}).skip || swDome().some(x => x.at === at || x.for === pod.id)) return;
+      q.push({ pod, at, open: true, p: swPick(pod), rank: 1, by: t, aim: dayNum(e.d), why: 'You pulled ' + pod.label + ' on ' + fmtDate(e.d) + ', and the seat is open.' });
+    }); });
+    // The same plant in several seats is started one at a time, so the first of them has to go in early enough
+    const kinds = {}; q.filter(c => c.rank > 1 && !c.bed).forEach(c => { (kinds[c.p] = kinds[c.p] || []).push(c); });
+    Object.values(kinds).forEach(a => { a.sort((x, y) => x.by - y.by); for (let i = a.length - 2; i >= 0; i--) { const g = swGap(a[i].p); a[i].by = Math.min(a[i].by, a[i + 1].by - g); a[i].aim = Math.min(a[i].aim, a[i + 1].aim - g); } });
+    return q;
+  }
+  /* The queue spread over the next months: at most SOW.pace starts every two weeks, counting what he started lately. */
+  function swPlan() {
+    if (plOn()) return plPlan();
+    const t = swToday(), q = swQueue(), last = {}, out = [];
+    const fresh = SOW.log.filter(x => x.st !== 'gone' && !SW.how[swPid(x)] && dayNum(x.d) <= t && t - dayNum(x.d) < SW_EVERY);
+    SOW.log.forEach(x => { if (x.st !== 'gone') last[swPid(x)] = Math.max(last[swPid(x)] || 0, dayNum(x.d)); });
+    let left = SOW.pace - fresh.length, d = t; const full = left <= 0;
+    if (full) { d = Math.min(...fresh.map(x => dayNum(x.d))) + SW_EVERY; left = SOW.pace; }
+    const free = d;
+    for (let i = 0; i < 12 && q.length; i++, d += SW_EVERY, left = SOW.pace) {
+      const till = d + SW_EVERY - 1, again = c => last[c.p] != null && d - last[c.p] < 60, from = c => c.p && last[c.p] != null ? last[c.p] + swGap(c.p) : 0;
+      const key = c => (again(c) && c.rank === 2 ? 3 : c.rank) * 1000 + c.aim - t + (again(c) ? 28 : 0);   // while one of a pair is being renewed, its partner can wait
+      for (;;) {
+        const c = q.filter(y => (left > 0 || y.bed) && y.by <= till && from(y) <= till).sort((a, b) => key(a) - key(b))[0]; if (!c) break;
+        c.when = Math.max(d, c.by, from(c)); if (c.p) last[c.p] = c.when;
+        if (!c.bed) left--;
+        out.push(c); q.splice(q.indexOf(c), 1);
+      }
+    }
+    out.sort((a, b) => a.when - b.when);
+    return { now: out.filter(c => c.when <= t), soon: out.filter(c => c.when > t), later: q.sort((a, b) => a.by - b.by), full, free, fresh: fresh.length };
+  }
+  const swTurn = (plan, ref) => plan.now.concat(plan.soon, plan.later).find(c => ref.row ? c.row === ref.row : ref.bed ? c.bed === ref.bed : c.pod && c.pod.id === ref.pod) || null;
+
+  /* ----- A plan for the year (src/plan-2027.js) -----
+     A proposal until he taps "Use this plan". Then the starts come from its dates instead of the estimates above, and only
+     what he's marked himself is added to them. A seat change in it is still his to make. */
+  const PL = SW.plan || null, PL_ROW = {}, PL_LATE = 42;   // a start he's six weeks late for is let go
+  const plKey = r => r.d + '-' + r.at;
+  if (PL) PL.rows.forEach(r => { PL_ROW[plKey(r)] = r; });
+  const plOn = () => !!PL && !!SOW.plan && SOW.plan.id === PL.id;
+  const plOff = r => !!SOW.plan && SOW.plan.off.includes(plKey(r));
+  /* The sowing that stands for a row: started from it, or the same plant logged for the same seat around that day. */
+  const plDid = r => SOW.log.find(x => x.st !== 'gone' && (x.row ? x.row === plKey(r) : swPid(x) === r.p && (SW.bed[r.p] || x.at === r.at) && Math.abs(dayNum(x.d) - dayNum(r.d)) <= 21)) || null;
+  /* The rows still to start, each with the pod it takes over from: the one the plan names, or one he's planted there since. */
+  function plTurns() {
+    const t = swToday(), seen = new Set();
+    return PL.rows.filter(r => t - dayNum(r.d) <= PL_LATE && !plOff(r) && !plDid(r)).map(r => {
+      const bed = SW.bed[r.p] ? r.p : '', named = r.for && POD[r.for] && onTowerNow(POD[r.for]) ? POD[r.for] : null, inn = bed || seen.has(r.at) ? null : layout(r.at[0], 'now')[r.at].pods[0]; if (!bed) seen.add(r.at);
+      return { row: plKey(r), p: r.p, at: bed ? '' : r.at, bed, pod: bed ? null : named || (inn && /^u-/.test(inn.id) ? inn : null), when: Math.max(t, dayNum(r.d)), by: dayNum(r.d), rank: 3, why: r.why, r: null };
+    });
+  }
+  function plPlan() {
+    const t = swToday(), turns = plTurns();
+    const his = swQueue().filter(c => !c.bed && (c.open || (c.r.loud && !(c.r.st === 'slow' && !c.r.his.s))) && !turns.some(x => (x.at === c.at || (x.pod && x.pod === c.pod)) && x.when - t <= PL_LATE)).map(c => Object.assign(c, { when: t }));
+    const all = his.concat(turns).sort((a, b) => a.when - b.when), next = all.find(c => c.when > t);
+    return { now: all.filter(c => c.when <= t), soon: all.filter(c => c.when > t), later: [], full: false, free: next ? next.when : null, fresh: 0 };
+  }
+  /* What to know about a row before starting it: its condition, and a seat change he hasn't said yes to. */
+  const plNotes = r => (r.if ? '<p class="small"><b>Only if</b> ' + esc(r.if.replace(/\.$/, '')) + '.</p>' : '') + (r.seat === 'proposal' ? '<p class="small"><b>A seat change, if you want it.</b> ' + esc(cap1(seatName(r.at, true)) + plNow(r.at)) + '</p>' : '');
+  const plNow = at => { const c = layout(at[0], 'now')[at], p = c.pods[0]; return p ? ' has ' + p.label + ' now.' : c.hold && c.hold.cap ? ' has a Cap on it now.' : ' is open now.'; };
+
+  /* What a sowing is doing: a word, a sentence, and the next day to look at it. */
+  function swState(x) {
+    const t = swToday(), T = swTimes(swPid(x), x.g), d = dayNum(x.d), how = ['cube', 'seed'].includes(x.how) ? '' : x.how || T.how, sp = T.sp || SW.sprout.greens;
+    if (how === 'live') return { k: 'ready', chip: ['Ready', 'ok'], say: 'A live plant, so it can move up any time.', at: d };
+    if (how) { const r = how === 'runner' ? d + SW.runnerDays : null, on = r != null && t >= r; return { k: on ? 'ready' : 'root', chip: on ? ['Ready?', 'due'] : ['Rooting', ''], say: on ? 'Four weeks in. It can move up once its roots are half an inch long.' : r ? 'Rooted well enough to move up about ' + swDate(r) + '.' : 'It can move up once its roots are half an inch long.', at: r }; }
+    if (!x.sp) {
+      const lo = d + sp[0], hi = d + sp[1], cut = d + Math.max(SW.cutoff, sp[1] + 1);
+      if (t >= cut) return { k: 'late', chip: ['No sprout', 'due'], say: 'No sprout in ' + (t - d) + ' days. Gardyn gives credit for a yCube that hasn’t grown in ' + SW.cutoff + ', so start another.', at: cut };
+      if (t > hi) return { k: 'slow', chip: ['Sprout due', 'wait'], say: 'A sprout was due by about ' + swDate(hi) + '. Soak it again if the wool is light green and dry.', at: hi + 1 };
+      return { k: 'wait', chip: t >= lo ? ['Sprout due', 'wait'] : ['Started', ''], say: 'Look for a sprout ' + (t >= lo ? 'by about ' + swDate(hi) : 'about ' + swSpan([lo, hi])) + '.', at: hi + 1 };
+    }
+    const s = dayNum(x.sp), lo = s + SW.up.lo, hi = s + SW.up.hi;
+    if (t < lo) return { k: 'grow', chip: ['Sprouted', 'ok'], say: 'True leaves about ' + swSpan([lo, hi]) + '. Then it can move up.', at: s + SW.up.mid };
+    return { k: 'ready', chip: ['Ready?', 'due'], say: t > hi ? 'It should have true leaves by now. With them, it can wait about two weeks more.' : 'Look for true leaves, by about ' + swDate(hi) + '. With them, it can move up.', at: s + SW.up.mid };
+  }
+  /* Started on a day (today unless x says), when it can move up and give its first full picking. */
+  function swAhead(pid, x) {
+    const T = swTimes(pid, x && x.g), d = x ? dayNum(x.d) : swToday(); if (T.lead == null) return null;
+    const sp = x && x.sp ? [dayNum(x.sp), dayNum(x.sp)] : T.sp ? [d + T.sp[0], d + T.sp[1]] : null, up = x && x.sp ? dayNum(x.sp) + SW.up.mid : d + T.lead;
+    return { sp, up, first: !T.mat ? null : T.fromUp || !sp ? [up + T.mat[0], up + T.mat[1]] : [sp[0] + T.mat[0], sp[1] + T.mat[1]] };
+  }
+
+  /* ----- On the Care tab ----- */
+  const swVerb = pid => SW.how[pid] === 'runner' || SW.how[pid] === 'cut' ? 'I rooted one' : 'I started it';
+  const swRef = c => c.row ? { row: c.row } : c.bed ? { bed: c.bed } : { pod: c.pod.id };
+  const swTo = c => c.bed ? 'for ' + SW.bed[c.bed][1] : c.open ? 'for ' + seatName(c.at, true) : swGoes(c.pod, c.at, (P.plants[c.p] || {}).name);
+  function swCard(c) {
+    const a = c.p ? swAhead(c.p) : null, row = c.row && PL_ROW[c.row], say = !row && c.pod && SW.say[c.pod.id], b = (act, cls, label, o) => '<button class="btn small ' + cls + '" data-act="' + act + '"' + chAttrs(Object.assign({}, swRef(c), o)) + '>' + label + '</button>';
+    return '<div class="chs-card"><span class="gwrap">' + swPic(c.p || c.pod.p) + '</span><span class="chs-t"><b>' + esc(c.p ? P.plants[c.p].name : 'Something new') + '</b><span class="sw-to">' + esc(cap1(swTo(c))) + '</span><span class="small">' + esc(c.why + (!c.p ? ' You retired this plant, so choose another.' : row && c.when <= dayNum(row.d) + 3 ? ' The plan moves it up on ' + fmtDate(row.up) + '.' : a ? ' Start it today and it can move up about ' + swDate(a.up) + '.' : '')) + '</span>' + (say ? '<span class="small muted">' + esc(say.t) + '</span>' : '') + (row ? plNotes(row) : '') + '</span><div class="btnrow">' +
+      (c.p ? b('swStart', 'primary', swVerb(c.p)) + b('swOpen', '', 'Details') + (row ? b('swRowOff', 'ghost', 'Skip it') : c.r && c.r.st === 'past' ? b('swSay', 'ghost', 'Still giving', { v: 'ok' }) : '') : b('swElse', 'primary', 'Choose what to start') + b('swOpen', '', 'Details')) + '</div></div>';
+  }
+  /* A big day's list: one line each, with the details a tap away. */
+  const swQuick = c => { const row = c.row && PL_ROW[c.row], flag = !row ? '' : [row.seat === 'proposal' ? 'needs a seat change' : '', row.if ? 'has a condition' : ''].filter(Boolean).join(', '); return '<div class="sw-q"><button class="sw-n" data-act="swOpen"' + chAttrs(swRef(c)) + '><b>' + esc(c.p ? P.plants[c.p].name : 'Something new') + '</b><span class="small">' + esc(cap1(swTo(c))) + '</span>' + (flag ? '<span class="small sw-flag">' + esc(cap1(flag)) + '</span>' : '') + '</button><button class="btn small" data-act="' + (c.p ? 'swStart' : 'swOpen') + '"' + chAttrs(swRef(c)) + '>' + (c.p ? swVerb(c.p) : 'Choose') + '</button></div>'; };
+  const swLine = c => '<button class="prow" data-act="swOpen"' + chAttrs(swRef(c)) + '><span class="gwrap">' + swPic(c.p || c.pod.p) + '</span><span style="min-width:0"><span class="nm">' + esc(c.p ? P.plants[c.p].name : 'Something new') + '</span><span class="wh" style="display:block">' + esc(cap1(swTo(c))) + '</span></span><span class="go" aria-hidden="true">›</span></button>';
+  function swDomeCard(x, full) {
+    const s = swState(x), id = ' data-id="' + esc(x.id) + '"';
+    const main = s.k === 'ready' ? '<button class="btn small primary" data-act="swUp"' + id + '>Move it up</button>' : s.k === 'late' ? '<button class="btn small primary" data-act="swGone"' + id + '>It didn’t make it</button>' : x.sp || s.k === 'root' ? '' : '<button class="btn small primary" data-act="swSprout"' + id + '>It sprouted</button>';
+    return '<div class="chs-card"><span class="gwrap">' + swPic(swPid(x)) + '</span><span class="chs-t"><b>' + esc(swName(x)) + '</b><span class="chips"><span class="chip ' + s.chip[1] + '">' + s.chip[0] + '</span></span><span class="small">' + esc((x.sp ? 'Sprouted ' + fmtDate(x.sp) : 'Started ' + fmtDate(x.d)) + (full || !swHeads(x) ? '' : ', ' + swHeads(x)) + '. ' + s.say) + '</span></span><div class="btnrow">' + main + '<button class="btn small" data-act="swCase"' + id + '>Details</button>' + (x.d === todayISO() && !x.sp ? '<button class="btn small ghost" data-act="swUndo"' + id + '>Undo</button>' : '') + '</div></div>';
+  }
+  /* The dome pods the map had before the planner. */
+  const swMapDome = () => waitingPods().filter(p => cur(p) === 'dome');
+  function swMapDomeCard(p) {
+    const x = SW.dome[p.id];
+    return '<div class="chs-card"><span class="gwrap">' + swPic(p.p) + '</span><span class="chs-t"><b>' + esc(p.label) + '</b><span class="small">' + esc('In the dome' + (x ? ' on your ' + dayYear(x[0]) + ' map, with no day for the sowing. ' + (x[1] ? x[1] + ' ' : '') : '. ') + 'With true leaves, it can move up.') + '</span></span><div class="btnrow"><button class="btn small" data-act="chAway" data-pod="' + p.id + '">Choose its seat, or say it didn’t make it</button></div></div>';
+  }
+  /* Plants he said had fallen over or were failing, and hasn't said more about: the planner asks before it plans on them. */
+  function swAsk() {
+    return SW.check.map(c => ({ c, pods: c.pods.map(id => POD[id]).filter(p => {
+      if (!p || !onTowerNow(p)) return false;
+      const h = SOW.pods[p.id] || {}, m = MINE.last[p.id];
+      return !(h.ok >= c.d) && !(h.sd >= c.d) && !(m && m.d > c.d) && !TR.log.some(y => y.pod === p.id && trEnd(y) >= c.d);
+    }) })).filter(x => x.pods.length);
+  }
+  const swAskCard = ({ c, pods }) => '<div class="card sw-ask"><h4>' + (pods.length === 1 ? 'Is it still growing?' : 'Are these still growing?') + '</h4><p class="small">' + esc(c.t) + '</p>' + pods.map(p => '<div class="sw-q"><span><b>' + esc(p.label) + '</b><span class="small">' + esc(seatName(cur(p), true)) + '</span></span><span class="btnrow"><button class="btn small" data-act="swSay" data-pod="' + p.id + '" data-v="ok" aria-label="' + esc(p.label) + ' is still growing">Yes</button><button class="btn small ghost" data-act="chGo"' + chAttrs({ step: 'pull', slot: cur(p) }) + ' aria-label="' + esc(p.label) + ' is gone">It’s gone</button></span></div>').join('') + '</div>';
+  /* Every seat, by when its plant is usually done. */
+  function swEvery() {
+    const rs = P.pods.filter(onTowerNow).map(swRun), beds = {}, rows = [], now = todayISO().slice(0, 7);
+    rs.forEach(r => { if (SW.bed[r.pod.p] && !r.loud) (beds[r.pod.p] = beds[r.pod.p] || []).push(r); else rows.push({ r, aim: r.aim, name: r.pod.label, sub: seatName(cur(r.pod), true), ref: { pod: r.pod.id } }); });
+    Object.keys(beds).forEach(p => { const a = beds[p], ends = a.filter(r => r.end); rows.push({ r: a[0], aim: ends.length ? Math.min(...ends.map(r => r.aim)) : undefined, name: SW.bed[p][0], sub: plural(a.length, 'plant', 'plants') + ', renewed one at a time', ref: { bed: p } }); });
+    const head = x => x.r.loud ? 'Flagged' : x.r.st === 'past' ? 'Past the usual run' : x.r.st === 'ever' ? 'No end date' : x.aim == null ? 'No date yet' : swISO(x.aim).slice(0, 7) <= now ? 'Usually done this month or sooner' : MONTHS_LONG[+swISO(x.aim).slice(5, 7) - 1] + ' ' + swISO(x.aim).slice(0, 4);
+    const rank = x => x.r.loud ? -3e6 : x.r.st === 'past' ? -2e6 : x.r.st === 'ever' ? 3e6 : x.aim == null ? 2e6 : x.aim;
+    rows.sort((a, b) => rank(a) - rank(b) || (a.aim || 0) - (b.aim || 0) || a.name.localeCompare(b.name, 'en', { numeric: true }));
+    let h = '', was = '';
+    rows.forEach(x => {
+      const g = head(x), nx = x.ref.pod ? swNext(x.ref.pod) : null;
+      if (g !== was) { h += '<h4>' + esc(g) + '</h4>'; was = g; }
+      h += '<button class="sw-it" data-act="swOpen"' + chAttrs(x.ref) + '><span><b>' + esc(x.name) + '</b><span class="small">' + esc(x.sub) + '</span></span><span class="small sw-r">' + esc(nx ? 'next one started' : x.r.loud || x.r.st === 'ever' || x.aim == null ? x.r.word.toLowerCase() : x.r.st !== 'past' && x.aim <= swToday() ? 'about now' : 'about ' + swDate(x.aim)) + '</span></button>';
+    });
+    return h;
+  }
+  function renderSow() {
+    const el = $('sow'); if (!el) return;
+    const open = [...el.querySelectorAll('details[open]')].map(d => d.id), t = swToday(), W = swPlan(), dome = swDome().sort((a, b) => a.d < b.d ? -1 : 1), map = swMapDome(), past = SOW.log.filter(x => x.st !== 'dome').reverse();
+    const n = dome.length + map.length, num = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+    $('sowCount').textContent = [W.now.length ? W.now.length + ' to start' : '', n ? n + ' in the dome' : ''].filter(Boolean).join(' · ');
+    const list = cs => [...new Set(cs.map(c => c.when))].map(d => '<div class="sw-day"><h5>' + (on ? '' : 'About ') + swDate(d) + '</h5><div class="stack">' + cs.filter(c => c.when === d).map(swLine).join('') + '</div></div>').join('');
+    const fold = (id, title, body) => '<details class="rules" id="' + id + '"><summary>' + title + '</summary>' + body + '</details>';
+    const near = W.soon.filter(c => c.when - t <= 28), far = W.soon.filter(c => c.when - t > 28);
+    const on = plOn();
+    let h = '<div class="card"><p class="small" style="margin:0">' + esc(SW.intro + ' ' + SW.about) + '</p><div class="btnrow" style="margin-top:10px"><button class="btn small" data-act="swNew">Log something you started</button>' + (on ? '<button class="btn small ghost" data-act="swPlan">' + esc('Going by ' + PL.name) + '</button>' : '') + '</div></div>';
+    const year = PL && !on && todayISO() <= PL.rows[PL.rows.length - 1].d ? '<div class="card sw-plan"><h4>A plan for ' + esc(PL.id) + '</h4><p class="small">' + PL.rows.length + ' starts for the whole year, worked out ahead for both towers. It’s a proposal: look it over, and use its dates here instead of the estimates if you like it. Your maps don’t change either way.</p><div class="btnrow"><button class="btn small" data-act="swPlan">Look it over</button></div></div>' : '';
+    h += '<h4 class="sw-h">Start now</h4>';
+    if (W.now.length > 5) h += '<div class="card sw-many"><p class="small" style="margin:0">A big day. Tap a name for its dates and what to know first.</p>' + W.now.map(swQuick).join('') + '</div>';
+    else if (W.now.length) h += W.now.map(swCard).join('');
+    else h += '<p class="small sw-p">' + (W.full ? (num[W.fresh] || W.fresh) + ' started in the last two weeks. The next round is about ' + swDate(W.free) + '.' : 'Nothing to start today.' + (on && W.free ? ' ' + cap1(PL.name) + ' starts its next on ' + swDate(W.free) + '.' : '')) + '</p>';
+    if (n) h += '<h4 class="sw-h">In the dome or Nursery</h4>' + dome.map(x => swDomeCard(x)).join('') + map.map(swMapDomeCard).join('');
+    h += swAsk().map(swAskCard).join('');
+    if (near.length) h += '<h4 class="sw-h">Coming up</h4>' + list(near);
+    if (far.length && !on) h += fold('swFar', 'Later on (' + far.length + ')', '<div class="stack" style="margin-top:10px">' + list(far) + '</div>');
+    else if (far.length) h += '<div class="btnrow"><button class="btn small ghost" data-act="swPlan">The rest of the year</button></div>';
+    h += year + fold('swEvery', 'When each plant is usually done', '<div class="sw-list">' + swEvery() + '</div>');
+    if (past.length) h += fold('swPast', 'Moved up and lost (' + past.length + ')', '<div class="sw-list" style="margin-top:8px">' + past.slice(0, 60).map(x => '<button class="sw-it" data-act="swCase" data-id="' + esc(x.id) + '"><span><b>' + esc(swName(x)) + '</b><span class="small">started ' + esc(dayYear(x.d)) + '</span></span><span class="small sw-r">' + (x.st === 'up' ? 'up ' : 'lost ') + esc(dayYear(x.end)) + '</span></button>').join('') + '</div>');
+    h += fold('swHow', 'How the dates are worked out', '<ul>' + SW.rules.map(([b, s]) => '<li><b>' + esc(b) + ':</b> ' + esc(s) + '</li>').join('') + '</ul>' + (on ? '' : '<div class="ln-q" style="margin-top:12px"><span>Starts every two weeks</span><div class="dchips" role="group" aria-label="Starts every two weeks">' + SW_PACE.map(v => '<button data-act="swPace" data-v="' + v + '" aria-pressed="' + (SOW.pace === v) + '">' + v + '</button>').join('') + '</div></div>') + swSrcLine(['calendar', 'leaves', 'early', 'six', 'romaine', 'count']));
+    el.innerHTML = h;
+    open.forEach(id => { const d = $(id); if (d) d.open = true; });
+  }
+
+  /* ----- The sheets: a seat's plan, one sowing, the form, what goes in next, and moving it up ----- */
+  function sowSheet(S) { ({ case: swCaseSheet, form: swFormSheet, else: swElseSheet, up: swUpSheet, plan: plSheet, row: plRowSheet }[S.step] || swSeatSheet)(S); }
+  function swGo(S) { S.kind = 'sow'; sowSheet(S); if (!SHEET || SHEET.kind !== 'sow') return; $('sheet').scrollTop = 0; const t = $('sheetTitle'); if (t) { t.setAttribute('tabindex', '-1'); try { t.focus({ preventScroll: true }); } catch (e) {} } }
+  const swShow = (h, S) => showSheet('<div class="swz">' + h + '</div>', S);
+  const swChips = (act, k, v, opts, label) => '<div class="dchips" role="group" aria-label="' + esc(label) + '">' + opts.map(([id, l]) => '<button data-act="' + act + '" data-k="' + k + '" data-v="' + esc(id) + '" aria-pressed="' + (v === id) + '">' + esc(l) + '</button>').join('') + '</div>';
+  const swRows = rows => '<dl class="sw-dl">' + rows.filter(Boolean).map(([k, v, b]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + (b || '') + '</dd></div>').join('') + '</dl>';
+  /* The run as a bar: growing, giving, and the weeks a plant like it is usually done, with today marked on it. */
+  function swBar(r) {
+    if (!r.end) return '';
+    const t = swToday(), a = r.sp[0], f = Math.min(r.first ? r.first[0] : a, r.end[0]), z = Math.max(r.end[1], t) + 4, w = z - a;
+    const seg = (cls, x, y) => y > x ? '<i class="' + cls + '" style="flex:' + (y - x) + '"></i>' : '', at = Math.max(0, Math.min(100, (t - a) / w * 100));
+    return '<div class="sw-bar" role="img" aria-label="' + esc('Its run so far: ' + r.word.toLowerCase() + ', usually done ' + swDone(r)) + '"><div class="sw-seg">' + seg('g', a, f) + seg('v', f, r.end[0]) + seg('e', r.end[0], Math.max(r.end[1], r.end[0] + 3)) + seg('o', Math.max(r.end[1], r.end[0] + 3), z) + '</div><b style="left:' + at.toFixed(1) + '%"></b></div>' +
+      '<div class="sw-key"><span><i class="g"></i>growing</span><span><i class="v"></i>giving</span><span><i class="e"></i>usually done</span><span><i class="t"></i>today</span></div>';
+  }
+  /* The day to start the one that follows a pod: its turn on the list, which is spread out, or else its own date. */
+  function swWhen(pod, r) { if (r.his.skip || swNext(pod.id) || (r.still && !r.loud)) return null; const c = swTurn(swPlan(), { pod: pod.id }); return c ? (c.when != null ? c.when : c.by) : null; }
+  function swSeatSheet(S) {
+    if (S.bed && SW.bed[S.bed]) return swBedSheet(S);
+    const pod = POD[S.pod]; if (!pod) { hideSheet(); return; }
+    const on = onTowerNow(pod), r = swRun(pod), at = swSeat(pod), L = swLasts(pod.p), ref = { pod: pod.id }, m = MINE.last[pod.id], row = plOn() && !swNext(pod.id) ? plTurns().find(c => c.pod === pod) : null, n = row ? row.when : swWhen(pod, r);
+    let h = trHead(pod.p, 'Sowing', pod.label, at ? seatTitle(at) + (on ? '' : ', pulled' + (m ? ' ' + fmtDate(m.d) : '')) : cap1(seatName(cur(pod))));
+    if (on) {
+      const say = swWhy(r), day = !!r.his.up;
+      h += '<div class="card"><div class="btnrow"><span class="chip ' + r.chip + '">' + r.word + '</span></div>' + swBar(r) + swRows([
+        ['Went in', r.B ? r.B.say : 'No day yet', ' <button class="linkish" data-act="swDayOpen">' + (day ? 'Change it' : 'Set the day') + '</button>'],
+        r.first && ['First full picking', (r.B.early ? 'By about ' + swDate(r.first[1]) : 'About ' + swSpan(r.first))],
+        r.end && ['Usually done', cap1(swDone(r))],
+        n != null && !SW.bed[pod.p] && ['Start the next', (n <= swToday() ? 'Now' : (row ? '' : 'About ') + swDate(n)) + (row ? ', by ' + PL.name : '')]
+      ]);
+      if (S.day) h += '<div class="ln-q sw-set"><span>' + (S.as === 'sow' ? 'The day you sowed it' : 'The day it went into the tower') + ' <i>About is fine.</i></span>' + swChips('swAs', 'as', S.as || 'up', [['up', 'Into the tower'], ['sow', 'Sown']], 'Which day') + '<div class="tr-day"><input id="swDay" type="date" max="' + todayISO() + '" value="' + esc(r.his.up || '') + '" aria-label="The day">' + (day ? '<button class="linkish" data-act="swDayClear">Take it off</button>' : '') + '</div></div>';
+      h += '<p class="small">' + esc(L.t) + (r.loud && say ? ' <b>' + esc(say) + '</b>' : '') + '</p>' + swSrcLine(L.src) + '</div>';
+      h += '<div class="block"><h3>How is it doing?</h3>' + swChips('swSay', 's', r.his.s || (r.still ? 'ok' : ''), [['ok', 'Still giving'], ['slow', 'Slowing down'], ['bolt', 'Bolting']], 'How is it doing').replace(/data-act="swSay"/g, 'data-act="swSay" data-pod="' + pod.id + '"') + '<p class="small muted">' + esc(r.still && !r.his.s ? 'You said so ' + agoWords(r.his.ok) + '. The planner asks again about ' + swDate(dayNum(r.his.ok) + SW_OK) + '.' : SW.done) + '</p>' + (r.sick ? '<div class="btnrow"><button class="btn small" data-act="trOpen" data-id="' + esc(r.sick.id) + '">Its entry in Plant trouble</button></div>' : '') + '</div>';
+    }
+    h += '<div class="block"><h3>What goes in next</h3>' + (row ? plRowCard(PL_ROW[row.row]) : swNextHTML(pod, r, ref)) + '</div>';
+    h += '<div class="btnrow">' + (on ? '<button class="btn small ghost" data-act="chSee" data-slot="' + at + '">See the plant</button><button class="btn small ghost" data-act="chGo"' + chAttrs({ step: 'pull', slot: at }) + '>It’s gone already</button>' : '') + '</div>' + mailSpot('pod', pod.id);
+    swShow(h, S);
+  }
+  /* The next plant for a seat: the one in the dome, or the one to start, with what it needs. */
+  function swNextHTML(pod, r, ref) {
+    const nx = swNext(pod.id), pid = swPick(pod), say = SW.say[pod.id], t = swToday(), n = swWhen(pod, r);
+    if (nx) return swDomeCard(nx, true);
+    const b = (act, cls, label, o) => '<button class="btn small ' + cls + '" data-act="' + act + '"' + chAttrs(Object.assign({}, ref, o)) + '>' + label + '</button>';
+    if (r.his.skip) return '<div class="card"><p class="small" style="margin:0">Nothing, you said. The planner leaves this seat out.</p><div class="btnrow" style="margin-top:8px">' + b('swSkip', '', 'Plan for it again', { v: '' }) + '</div></div>';
+    if (!pid) return '<div class="card"><p class="small" style="margin:0">You retired ' + esc((P.plants[pod.p] || {}).name || pod.label) + ', so this seat wants something else.</p><div class="btnrow" style="margin-top:8px">' + b('swElse', 'primary', 'Choose what to start') + b('swSkip', 'ghost', 'Leave it open', { v: '1' }) + '</div></div>';
+    const his = r.his.nx === pid, when = r.st === 'ever' ? 'Nothing is due: this one comes back after a cut.' : n == null ? '' : n <= t ? 'Start it now.' : 'Start it about ' + swDate(n) + (r.by <= t ? ', after the ones that can’t wait.' : '.');
+    return '<div class="card sw-next"><div class="ph"><span class="gwrap">' + swPic(pid) + '</span><div><b>' + esc(P.plants[pid].name) + '</b><div class="small">' + esc(his ? 'Your choice for this seat.' : pid === pod.p ? 'The same again.' : 'Going by what you said.') + ' ' + esc(when) + '</div></div></div>' + swStartFacts(pid) + (say && (!say.p || say.p === pid || !his) ? '<p class="small">' + esc(say.t) + '</p>' : '') +
+      '<div class="btnrow">' + b('swStart', 'primary', swVerb(pid)) + b('swElse', '', 'Something else') + b('swSkip', 'ghost', 'Leave it open', { v: '1' }) + '</div>' + landBtn('swLand', chAttrs(ref), 'sow:' + pod.id, true) + '</div>';
+  }
+  /* What starting it today would mean, how to start it, and the seed on hand. */
+  function swStartFacts(pid) {
+    const a = swAhead(pid), T = swTimes(pid), tip = SW.tip[pid], s = seedsOf(pid);
+    return (a ? swRows([a.sp && ['If you start today', 'Sprouts about ' + swSpan(a.sp)], [a.sp ? 'Into the tower' : 'If you root one today', (a.sp ? 'About ' : 'Ready about ') + swDate(a.up)], a.first && ['First full picking', 'About ' + swSpan(a.first)]]) : '') +
+      '<ul class="chs-why">' + [tip, T.how ? '' : SW.apart].filter(Boolean).map(x => '<li class="i">' + esc(x) + '</li>').join('') + (s.length ? '<li' + (s.every(seedOut) ? ' class="w"' : '') + '>In the seed box: ' + s.map(seedLine).join(' · ') + '</li>' : T.how ? '' : '<li class="i">Nothing in the seed box for it yet.</li>') + '</ul>';
+  }
+  function swBedSheet(S) {
+    const p = S.bed, rs = P.pods.filter(x => x.p === p && onTowerNow(x)).map(swRun).sort((a, b) => (a.aim || 9e9) - (b.aim || 9e9) || a.pod.label.localeCompare(b.pod.label, 'en', { numeric: true })), c = swTurn(swPlan(), { bed: p }), L = swLasts(p), n = c && c.when;
+    let h = trHead(p, 'Sowing', SW.bed[p][0], plural(rs.length, 'plant', 'plants') + ', renewed one at a time');
+    h += '<div class="card"><p class="small" style="margin:0">' + esc(L.t) + '</p>' + swSrcLine(L.src.concat(SW.how[p] === 'runner' ? ['runner'] : [])) + '</div>';
+    h += '<div class="block"><h3>What goes in next</h3><div class="card sw-next"><p style="margin:0"><b>' + esc(P.plants[p].name) + '</b><span class="small"> ' + esc(n == null ? '' : n <= swToday() ? 'Root one now.' : 'Root one about ' + swDate(n) + ', then one every ' + swGap(p) / 7 + ' weeks.') + '</span></p>' + swStartFacts(p) + '<div class="btnrow"><button class="btn small primary" data-act="swStart" data-bed="' + p + '">' + swVerb(p) + '</button></div>' + landBtn('swLand', ' data-bed="' + p + '"', 'sow:bed:' + p, true) + '</div></div>';
+    h += '<div class="block"><h3>The oldest first</h3><div class="sw-list card">' + rs.map(r => '<button class="sw-it" data-act="swOpen" data-pod="' + r.pod.id + '"><span><b>' + esc(r.pod.label) + '</b><span class="small">' + esc(seatName(cur(r.pod), true)) + '</span></span><span class="small sw-r">' + esc(r.loud ? r.word.toLowerCase() : r.end ? swDone(r) : 'no date yet') + '</span></button>').join('') + '</div></div>';
+    swShow(h, S);
+  }
+  /* One start in the year's plan. */
+  const plDay = iso => DAYS[(dayNum(iso) + 4) % 7] + ', ' + fmtDate(iso);
+  function plRowCard(r, bare) {
+    const id = ' data-row="' + plKey(r) + '"', did = plDid(r), tip = SW.tip[r.p];
+    return '<div class="card sw-next">' + (bare ? '' : '<div class="ph"><span class="gwrap">' + swPic(r.p) + '</span><div><b>' + esc(P.plants[r.p].name) + '</b><div class="small">' + esc('From ' + PL.name + '.') + '</div></div></div>') +
+      swRows([[SW.how[r.p] ? 'Root one' : 'Start it', plDay(r.d)], ['Into the tower', plDay(r.up)], r.pick && ['First picking', 'By about ' + fmtDate(r.pick) + (r.pick.slice(0, 4) === r.d.slice(0, 4) ? '' : ', ' + r.pick.slice(0, 4))]]) + '<p class="small">' + esc(r.why) + '</p>' + plNotes(r) + (tip ? '<ul class="chs-why"><li class="i">' + esc(tip) + '</li></ul>' : '') +
+      (did ? '<div class="btnrow"><button class="btn small" data-act="swCase" data-id="' + esc(did.id) + '">Started ' + fmtDate(did.d) + '</button></div>' : plOff(r) ? '<div class="btnrow"><button class="btn small" data-act="swRowOff"' + id + '>Put it back in the plan</button></div>' :
+        '<div class="btnrow"><button class="btn small primary" data-act="swStart"' + id + '>' + swVerb(r.p) + '</button>' + (SW.bed[r.p] ? '' : '<button class="btn small" data-act="swElse"' + id + ' data-at="' + r.at + '">Something else</button>') + (plOn() ? '<button class="btn small ghost" data-act="swRowOff"' + id + '>Skip it</button>' : '') + '</div>' + landBtn('swLand', id, 'sow:' + plKey(r), true)) + '</div>';
+  }
+  function plRowSheet(S) {
+    const r = PL_ROW[S.row]; if (!r) { hideSheet(); return; }
+    const bed = SW.bed[r.p], inn = bed ? null : layout(r.at[0], 'now')[r.at].pods[0];
+    let h = trHead(r.p, cap1(PL.name), P.plants[r.p].name, 'For ' + (bed ? bed[1] : seatName(r.at, true)) + (plOn() ? '' : '. A proposal.')) + plRowCard(r, true);
+    if (inn) { const x = swRun(inn); h += '<div class="block"><h3>In that seat now</h3><button class="prow" data-act="swOpen" data-pod="' + inn.id + '"><span class="gwrap">' + swPic(inn.p) + '</span><span style="min-width:0"><span class="nm">' + esc(inn.label) + '</span><span class="wh" style="display:block">' + esc(x.word + (x.end ? ', usually done ' + swDone(x) : '')) + '</span></span><span class="go" aria-hidden="true">›</span></button><p class="small muted">If it’s still giving when the new one is ready, the new one can wait about two weeks more.</p></div>'; }
+    h += '<div class="btnrow"><button class="btn small ghost" data-act="swPlan">‹ The whole plan</button></div>';
+    swShow(h, S);
+  }
+  function plSheet(S) {
+    if (!PL) { hideSheet(); return; }
+    const on = plOn(), t = todayISO(), days = [...new Set(PL.rows.map(r => r.d))], asks = PL.rows.filter(r => r.seat === 'proposal').length, next = days.find(d => d >= t);
+    let h = trHead('', 'Sowing', 'A plan for ' + PL.id, on ? 'You’re using it: the planner goes by these dates.' : 'A proposal. Nothing goes by it until you say so.');
+    h += '<div class="card"><p class="small" style="margin:0">' + esc(PL.rows.length + ' starts, nearly all on the first Saturday of the month, so the Nursery has one busy day. Runners and cuttings are in it too. ' + asks + ' of them need a seat change you haven’t said yes to, and each says so. Using the plan changes what the planner tells you to start, never your maps.') + '</p><div class="btnrow" style="margin-top:10px">' + (on ? '<button class="btn small" data-act="swPlanOff">Stop using it</button>' : '<button class="btn primary" data-act="swPlanOn">Use this plan</button>') + '</div></div>';
+    h += days.map(d => { const rs = PL.rows.filter(r => r.d === d), left = rs.filter(r => !plDid(r) && !plOff(r)).length; return '<details class="rules"' + (d === next ? ' open' : '') + '><summary>' + esc(plDay(d)) + ' <span class="count">· ' + (d < t && !left ? 'done' : rs.length + ' to start') + '</span></summary><div class="sw-list">' + rs.map(r => { const did = plDid(r); return '<button class="sw-it" data-act="swOpen" data-row="' + plKey(r) + '"><span><b>' + esc(P.plants[r.p].name) + '</b><span class="small">' + esc(SW.bed[r.p] ? SW.bed[r.p][1] : seatName(r.at, true)) + '</span></span><span class="small sw-r">' + (did ? 'started ' + fmtDate(did.d) : plOff(r) ? 'skipped' : r.seat === 'proposal' ? 'seat change' : r.if ? 'has a condition' : '') + '</span></button>'; }).join('') + '</div></details>'; }).join('');
+    swShow(h, S);
+  }
+  function swCaseSheet(S) {
+    const x = swOf(S.id); if (!x) { hideSheet(); return; }
+    const pid = swPid(x), pl = P.plants[pid], s = swState(x), a = swAhead(pid, x), up = x.st === 'up', gone = x.st === 'gone', live = !up && !gone, id = ' data-id="' + esc(x.id) + '"';
+    const rooted = ['runner', 'cut', 'live'].includes(x.how), c = pl && cubeOf(pid), how = (SW_HOW.find(y => y[0] === x.how) || ['', ''])[1];
+    let h = trHead(pid, live ? 'In the dome or Nursery' : 'Sowing', swName(x), cap1(swHeads(x)) || 'No seat chosen yet');
+    h += '<div class="card"><div class="btnrow"><span class="chip ' + (up ? 'ok' : gone ? '' : s.chip[1]) + '">' + (up ? 'Moved up' : gone ? 'Didn’t make it' : s.chip[0]) + '</span></div>' + swRows([
+      [rooted ? 'Rooted' : 'Started', dayYear(x.d) + (how ? ', ' + how.replace(/^[A-Z]/, y => y.toLowerCase()) : '')],
+      !rooted && (x.sp || live) && ['Sprouted', x.sp ? dayYear(x.sp) : 'Not yet. ' + (a && a.sp ? 'About ' + swSpan(a.sp) + '.' : '')],
+      up ? ['Into the tower', dayYear(x.end)] : gone ? ['Given up', dayYear(x.end)] : a && ['Can move up', 'About ' + swDate(a.up)],
+      !gone && a && a.first && ['First full picking', 'About ' + swSpan(a.first)]
+    ]) + (live ? '<p>' + esc(s.say) + '</p>' : '') + '</div>';
+    if (live) {
+      h += '<div class="btnrow">' + (rooted || x.sp ? '' : '<button class="btn small primary" data-act="swSprout"' + id + '>It sprouted</button>') + '<button class="btn small' + (s.k === 'ready' ? ' primary' : '') + '" data-act="swUp"' + id + '>Move it up</button><button class="btn small" data-act="swGone"' + id + '>It didn’t make it</button></div>';
+      if (c && x.how === 'cube' && !x.cube && c.n > 0) h += '<p class="small" style="margin:0">Your seed box says ' + plural(c.n, 'yCube', 'yCubes') + '. <button class="linkish" data-act="swCube"' + id + '>Take this one off the count</button></p>';
+      const T = swTimes(pid, x.g), care = [SW.tip[pid], rooted ? '' : SW.soak, rooted || x.sp ? '' : SW.apart, x.how === 'live' ? '' : rooted ? SW.rooted : SW.ready].filter(Boolean);
+      if (care.length) h += '<div class="block"><h3>While it waits</h3><ul>' + care.map(y => '<li>' + esc(y) + '</li>').join('') + '</ul>' + swSrcLine(rooted ? ['ready'].concat(T.how === 'runner' ? ['runner'] : []) : ['soak', 'food', 'leaves', 'ready']) + '</div>';
+      h += landBtn('swLand', id, 'sow:' + x.id, true);
+    } else if (up && POD[x.pod] && onTowerNow(POD[x.pod])) h += '<div class="btnrow"><button class="btn small" data-act="chSee" data-slot="' + cur(POD[x.pod]) + '">See ' + esc(POD[x.pod].label) + '</button></div>';
+    h += '<div class="btnrow">' + (up ? '' : '<button class="btn small ghost" data-act="swEdit"' + id + '>Edit</button>') + '<button class="btn small ghost" data-act="swDel"' + id + '>Delete</button>' + (pl ? '<button class="btn small ghost" data-open="plant" data-pid="' + pid + '">Its page</button>' : '') + '</div>';
+    swShow(h, S);
+  }
+  /* A new entry, or one to edit. A plant that isn't in the book goes in by name. */
+  function swForm(pre) {
+    const x = pre.id ? swOf(pre.id) : null, pod = pre.pod && POD[pre.pod], p = x ? (P.plants[x.p] ? x.p : '') : pre.p || '', at = x ? x.at || '' : pod ? swSeat(pod) : pre.at || '';
+    swGo({ step: 'form', id: x ? x.id : '', row: pre.row || '', p, other: !!x && !p, name: x && !p ? swName(x) : '', g: x && x.g || 'greens', d: x ? x.d : todayISO(), how: x ? x.how || 'cube' : p ? swHow(p) : 'cube', to: x ? (x.for && POD[x.for] ? 'pod:' + x.for : at ? 'at:' + at : '') : pod ? 'pod:' + pod.id : at ? 'at:' + at : '', sp: x && x.sp || '' });
+  }
+  /* How he'd most likely start it: a cutting or runner, a yCube he has, or his own seed. */
+  const swHow = pid => { const c = cubeOf(pid); return SW.how[pid] || (c && c.n > 0 ? 'cube' : !hasCubes(pid) || seedsOf(pid).some(s => s.kind === 'pack' && !seedOut(s)) ? 'seed' : 'cube'); };
+  function swFormSheet(S) {
+    const t = todayISO(), y = addDays(t, -1), opt = (v, l, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(l) + '</option>', by = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+    const ids = Object.keys(P.plants).filter(id => P.plants[id].status !== 'micro' && !P.plants[id].mine).sort((a, b) => by(P.plants[a].name, P.plants[b].name));
+    const pods = P.pods.filter(onTowerNow).sort((a, b) => by(a.label, b.label)), free = ['S', 'F'].reduce((l, tw) => l.concat(openSeats(tw)), []), q = (label, body, hint) => '<div class="ln-q"><span>' + label + (hint ? ' <i>' + hint + '</i>' : '') + '</span>' + body + '</div>';
+    if (/^at:/.test(S.to) && !free.includes(S.to.slice(3))) free.push(S.to.slice(3));
+    let h = trHead(S.p, 'Sowing', S.id ? 'Edit the entry' : 'Log something you started', 'Seeds, yCubes, runners and cuttings. Nothing on the map changes.') + '<div class="land tr-form">';
+    h += '<label class="mu-note" for="swWho"><span>Which plant?</span><select id="swWho"><option value="">Choose…</option>' + ids.map(id => opt(id, P.plants[id].name, !S.other && S.p === id)).join('') + opt('+', 'One that isn’t in the book', S.other) + '</select></label>';
+    if (S.other) h += '<label class="mu-note" for="swNm"><span>Its name</span><input id="swNm" type="text" maxlength="40" autocomplete="off" placeholder="Lemon verbena" value="' + esc(S.name) + '"></label>' + swChips('swChip', 'g', S.g, Object.keys(GROUP_SHORT).map(k => [k, GROUP_SHORT[k]]), 'What kind of plant');
+    h += q('What did you start?', swChips('swChip', 'how', S.how, SW_HOW, 'What did you start'));
+    h += q('Which day?', '<div class="tr-day"><input id="swStartDay" type="date" max="' + t + '" value="' + esc(S.d) + '" aria-label="The day"><div class="dchips"><button data-act="swChip" data-k="d" data-v="' + t + '" aria-pressed="' + (S.d === t) + '">Today</button><button data-act="swChip" data-k="d" data-v="' + y + '" aria-pressed="' + (S.d === y) + '">Yesterday</button></div></div>', 'About is fine.');
+    h += '<label class="mu-note" for="swFor"><span>What is it for?</span><select id="swFor">' + opt('', 'Not decided yet', !S.to) + '<optgroup label="To follow a plant">' + pods.map(p => opt('pod:' + p.id, p.label + ' · ' + seatName(cur(p), true), S.to === 'pod:' + p.id)).join('') + '</optgroup><optgroup label="An open seat">' + free.map(s => opt('at:' + s, cap1(seatName(s, true)), S.to === 'at:' + s)).join('') + '</optgroup></select></label>';
+    if (S.how === 'cube' || S.how === 'seed') h += q('Has it sprouted?', '<div class="tr-day"><div class="dchips"><button data-act="swChip" data-k="sp" data-v="" aria-pressed="' + !S.sp + '">Not yet</button><button data-act="swChip" data-k="sp" data-v="' + (S.sp || t) + '" aria-pressed="' + !!S.sp + '">Yes</button></div>' + (S.sp ? '<input id="swSpDay" type="date" min="' + esc(S.d) + '" max="' + t + '" value="' + esc(S.sp) + '" aria-label="The day it sprouted">' : '') + '</div>');
+    h += '<div class="btnrow"><button class="btn primary" data-act="swSave">' + (S.id ? 'Save the changes' : 'Save it') + '</button><button class="btn ghost" data-act="swCancel">Cancel</button></div><p class="small muted mu-foot">It’s kept on this phone and in your backups.</p></div>';
+    swShow(h, S);
+  }
+  function swSave() {
+    const S = SHEET, t = todayISO(); if (!S || S.kind !== 'sow' || S.step !== 'form') return;
+    const typed = String(S.name || '').replace(/\s+/g, ' ').trim().slice(0, 40), hit = S.other && typed ? Object.keys(P.plants).find(id => P.plants[id].status !== 'micro' && !P.plants[id].mine && P.plants[id].name.toLowerCase() === typed.toLowerCase()) : '', p = S.other ? hit || '' : S.p;
+    if (!p && !(S.other && typed)) { toast('Say which plant it is first.'); const w = $(S.other ? 'swNm' : 'swWho'); if (w) w.focus(); return; }
+    if (!swDay(S.d) || S.d > t) { toast('Pick today or an earlier day.'); return; }
+    const x = S.id ? swOf(S.id) : { id: chId(), st: 'dome' }; if (!x) { hideSheet(); return; }
+    ['p', 'name', 'g', 'for', 'at', 'sp'].forEach(k => { delete x[k]; });
+    if (p) x.p = p; else Object.assign(x, { name: typed, g: S.g });
+    x.d = S.d; x.how = S.how;
+    const pod = /^pod:/.test(S.to) ? POD[S.to.slice(4)] : null; if (pod) { x.for = pod.id; x.at = swSeat(pod); } else if (/^at:/.test(S.to)) x.at = S.to.slice(3);
+    if ((S.how === 'cube' || S.how === 'seed') && swDay(S.sp)) x.sp = S.sp < S.d ? S.d : S.sp > t ? t : S.sp;
+    if (!S.id) { if (S.row) x.row = S.row; SOW.log.push(x); }
+    swSaved(S.id ? 'Saved.' : 'Logged.'); swGo({ step: 'case', id: x.id });
+  }
+  /* What could go in a seat next: the book's own suggestions for it, the same ones Change this pod gives. */
+  function swElseSheet(S) {
+    const pod = POD[S.pod], at = pod ? swSeat(pod) : parse(S.at) ? S.at : ''; if (!at) { hideSheet(); return; }
+    const ref = S.row ? { at, row: S.row } : pod ? { pod: pod.id } : { at }, all = suggestFor(at, pod && onTowerNow(pod) ? pod.id : ''), best = all[0], idea = x => P.plants[x.pid].status === 'idea', ids = Object.keys(P.plants).filter(id => P.plants[id].status !== 'micro' && !P.plants[id].mine).sort((a, b) => P.plants[a].name.localeCompare(P.plants[b].name));
+    const block = (title, arr) => arr.length ? '<div class="block"><h3>' + title + '</h3><div class="stack">' + arr.map(x => plantCard(x, Object.assign({ pid: x.pid }, ref), x === best, 'swNx')).join('') + '</div></div>' : '';
+    let h = trHead(pod ? pod.p : '', 'Sowing', 'What goes in next?', seatTitle(at) + '. ' + ZONE[zoneOf(at)] + ', faces ' + facing(at) + '.');
+    h += block('More of what you grow', all.filter(x => !idea(x)).slice(0, 5)) + block('New to your towers', all.filter(idea).slice(0, 3));
+    h += '<label class="mu-note" for="swNxAny"><span>Or choose it yourself</span><select id="swNxAny"><option value="">Any plant in the book…</option>' + ids.map(id => '<option value="' + id + '">' + esc(P.plants[id].name) + '</option>').join('') + '</select></label>';
+    h += '<div class="btnrow">' + (pod ? '<button class="btn small ghost" data-act="swOpen" data-pod="' + pod.id + '">‹ Back</button>' : '') + '</div>';
+    swShow(h, S);
+  }
+  function swChose(pid) {
+    const S = SHEET; if (!S || S.kind !== 'sow' || !P.plants[pid]) return;
+    if (!POD[S.pod]) { swForm({ p: pid, at: S.at, row: S.row }); return; }
+    swSet(S.pod, { nx: pid, skip: '' }); swSaved(P.plants[pid].name + ' is next for this seat. Tap ' + swVerb(pid) + ' the day you do.', 3200); swGo({ step: 'seat', pod: S.pod });
+  }
+  /* Moving it up: the seat it was started for, or another. Change this pod does the planting. */
+  function swUpSheet(S) {
+    const x = swOf(S.id); if (!x || x.st !== 'dome') { hideSheet(); return; }
+    const pid = swPid(x), pl = P.plants[pid] && !P.plants[pid].mine ? P.plants[pid] : null, home = x.g === 'fruit' || (pl && pl.group === 'fruit') ? 'F' : 'S', seen = new Set();
+    const go = (slot, ex) => Object.assign({ step: 'plant', slot, ex: ex || '', at: slot, how: 'picked', sow: x.id, from: 'dome' }, x.p && P.plants[x.p] ? { pid } : { pid: '', name: x.name, g: x.g || 'greens' });
+    const row = (slot, sub, ex, first) => { seen.add(slot); return '<div class="chs-card noimg' + (first ? ' top' : '') + '"><span class="chs-t"><b>' + esc(seatTitle(slot)) + '</b><span class="small">' + esc(sub) + '</span></span><div class="btnrow"><button class="btn small' + (first ? ' primary' : '') + '" data-act="chGo"' + chAttrs(go(slot, ex)) + '>' + (ex ? 'Swap it in' : 'Plant it here') + '</button></div></div>'; };
+    const inn = s => layout(s[0], 'now')[s].pods[0] || null, pod = x.for && POD[x.for], first = pod && onTowerNow(pod) ? cur(pod) : parse(x.at) ? x.at : '';
+    let h = trHead(pid, 'Sowing', 'Move up the ' + swName(x), x.how === 'live' ? 'A live plant can go in any time.' : ['runner', 'cut'].includes(x.how) ? SW.rooted : SW.ready);
+    if (first) { const p = inn(first); h += '<div class="block"><h3>The seat it’s for</h3>' + row(first, p ? p.label + ' is there now, and comes out.' : 'Open.', p ? p.id : '', true) + '</div>'; }
+    if (SW.bed[pid]) h += '<div class="block"><h3>Swap it for the weakest</h3><p class="small">The oldest are first.</p><div class="stack">' + P.pods.filter(p => p.p === pid && onTowerNow(p)).map(swRun).sort((a, b) => (a.aim || 9e9) - (b.aim || 9e9)).map(r => row(cur(r.pod), r.pod.label + (r.end ? ', usually done ' + swDone(r) : '') + '.', r.pod.id)).join('') + '</div></div>';
+    const open = pl ? rankSeats(pid).filter(y => !seen.has(y.slot)).slice(0, 4) : openSeats(home).filter(s => !seen.has(s)).slice(0, 4).map(slot => ({ slot, f: null }));
+    if (open.length) h += '<div class="block"><h3>Open seats' + (pl ? ', best first' : '') + '</h3><div class="stack">' + open.map(y => y.f ? seatOpt(y, go(y.slot), 'Plant it here', false, 'chGo') : row(y.slot, 'Open.', '')).join('') + '</div></div>';
+    else if (!first && !SW.bed[pid]) h += '<div class="card small">No seat is open on the ' + (home === 'F' ? 'fruiting' : 'salad') + ' tower without taking a Cap off or pulling a plant.</div>';
+    h += '<p class="small" style="margin:0">For any other seat, tap it on the tower and choose Change this pod. The book asks whether it’s this one.</p><div class="btnrow"><button class="btn small ghost" data-act="swCase" data-id="' + esc(x.id) + '">‹ Back</button></div>';
+    swShow(h, S);
+  }
+  /* In Change this pod: which sowing a planting is, when one of that plant is in the dome. */
+  function swMatch(S, pid, name) {
+    const c = swDome().filter(x => swPid(x) === (pid || myPid(name))).sort((a, b) => (b.at === S.at ? 1 : 0) - (a.at === S.at ? 1 : 0) || (a.d < b.d ? -1 : 1));
+    if (S.sow == null || (S.sow && !c.some(x => x.id === S.sow))) S.sow = c.length ? c[0].id : '';
+    const from = S.from === 'dome' && swOf(S.sow); if (from) return '<p class="small chs-sub">' + esc('It’s the one you started on ' + fmtDate(from.d) + '.') + '</p>';
+    return !c.length ? '' : '<div class="ln-q"><span>Is it one from the dome?</span>' + swChips('swWhich', 'sow', S.sow, c.map(x => [x.id, 'Started ' + fmtDate(x.d)]).concat([['', 'No, another one']]), 'Is it one from the dome') + '</div>';
+  }
+  function swUpped(id, did) {
+    const x = swOf(id), e = did.map(i => MINE.log.find(y => y.id === i)).find(y => y && y.k === 'plant'); if (!x || !e) return;
+    Object.assign(x, { st: 'up', end: e.d, pod: e.pod, at: e.at }); swSaved();
+  }
+  /* A planting he undid: what he'd moved up is back in the dome. */
+  function swBack(pods) { const xs = SOW.log.filter(x => x.st === 'up' && pods.includes(x.pod)); if (!xs.length) return; xs.forEach(x => { x.st = 'dome'; delete x.end; delete x.pod; }); saveSow(); }
+
+  function swBegin(ref) {
+    const r = ref.row && PL_ROW[ref.row], bed = r ? !!SW.bed[r.p] : !!ref.bed, pod = r ? (bed ? null : (plTurns().find(c => c.row === ref.row) || {}).pod) : ref.pod && POD[ref.pod], pid = r ? r.p : ref.bed || (pod ? swPick(pod) : ''); if (!P.plants[pid]) return null;
+    const x = { id: chId(), p: pid, d: todayISO(), how: swHow(pid), st: 'dome' }, at = r && !bed ? r.at : pod ? swSeat(pod) : ''; if (r) x.row = ref.row; if (pod) x.for = pod.id; if (at) x.at = at;
+    SOW.log.push(x); swSaved('Logged. ' + swState(x).say, 3200); return x;
+  }
+  function sowAct(act, a) {
+    const d = a.dataset, t = todayISO(), x = d.id ? swOf(d.id) : null, S = SHEET && SHEET.kind === 'sow' ? SHEET : null, form = S && S.step === 'form' ? S : null, armed = w => { if (a.dataset.armed) return true; a.dataset.armed = '1'; a.textContent = w; return false; };
+    const again = () => { if (S) refreshSheet(); };
+    if (act === 'swSee') { store.raw('sowseen', t); renderWatch(); if (sheetOpen()) hideSheet(true); showView('care', 'sowSec'); }
+    else if (act === 'swNew') swForm(d.pid ? { p: d.pid } : {});
+    else if (act === 'swStart') { const y = swBegin(d); if (y && S) swGo({ step: 'case', id: y.id }); }
+    else if (act === 'swPlan') swGo({ step: 'plan' });
+    else if (act === 'swPlanOn') { SOW.plan = { id: PL.id, off: [] }; swSaved('The planner goes by ' + PL.name + ' now. Your maps are as they were.', 3400); again(); }
+    else if (act === 'swPlanOff') { SOW.plan = null; swSaved('Back to the estimates.'); again(); }
+    else if (act === 'swRowOff') { if (!SOW.plan) return; const o = SOW.plan.off, on = o.includes(d.row); SOW.plan.off = on ? o.filter(y => y !== d.row) : o.concat([d.row]); swSaved(on ? 'Back in the plan.' : 'Skipped. It’s still listed in the plan, if you change your mind.', 3000); again(); }
+    else if (act === 'swOpen') swGo(d.row ? { step: 'row', row: d.row } : d.bed ? { step: 'seat', bed: d.bed } : { step: 'seat', pod: d.pod });
+    else if (act === 'swCase') swGo({ step: 'case', id: d.id });
+    else if (act === 'swElse') swGo({ step: 'else', pod: d.pod || '', at: d.at || '', row: d.row || '' });
+    else if (act === 'swNx') swChose(d.pid);
+    else if (act === 'swSkip') { swSet(d.pod, { skip: d.v }); swSaved(d.v ? 'This seat is left out of the planner.' : 'Back in the planner.'); again(); }
+    else if (act === 'swSay') {
+      const pod = POD[d.pod], h = SOW.pods[d.pod] || {}; if (!pod) return;
+      if (d.v === 'ok') { const off = !!S && !h.s && h.ok && ago(h.ok) < SW_OK; swSet(d.pod, { ok: off ? '' : t, s: '', sd: '', run: '' }); swSaved(off ? 'Taken off.' : 'Noted. The planner asks again in four weeks.'); }
+      else { const off = h.s === d.v, B = swBorn(pod), r = swRun(pod); swSet(d.pod, off ? { s: '', sd: '', run: '' } : { s: d.v, sd: t, ok: '', run: B && B.x ? Math.max(1, swToday() - r.sp[1]) : '' }); swSaved(off ? 'Taken off.' : 'Noted. Its next plant is on the list to start now.'); }
+      again();
+    }
+    else if (act === 'swDayOpen') { S.day = !S.day; S.as = (SOW.pods[S.pod] || {}).as || 'up'; again(); }
+    else if (act === 'swAs') { S.as = d.v; if ((SOW.pods[S.pod] || {}).up) { swSet(S.pod, { as: d.v }); swSaved(); } again(); }
+    else if (act === 'swDayClear') { swSet(S.pod, { up: '', as: '' }); S.day = false; swSaved('Back to what your maps say.'); again(); }
+    else if (act === 'swSprout' && x) { x.sp = t; swSaved('Sprouted today. ' + swState(x).say, 3200); again(); }
+    else if (act === 'swUp') swGo({ step: 'up', id: d.id });
+    else if (act === 'swGone' && x) { if (!armed('Tap again: it didn’t make it')) return; Object.assign(x, { st: 'gone', end: t }); swSaved('Off the list. The planner says when to start another.', 3000); if (S) { if (x.for && POD[x.for]) swGo({ step: 'seat', pod: x.for }); else hideSheet(); } }
+    else if (act === 'swUndo' && x) { SOW.log = SOW.log.filter(y => y !== x); swSaved('Taken back.'); if (S) { if (x.for && POD[x.for]) swGo({ step: 'seat', pod: x.for }); else hideSheet(); } }
+    else if (act === 'swDel' && x) { if (!armed('Tap again to delete it')) return; SOW.log = SOW.log.filter(y => y !== x); swSaved('Deleted.'); if (S) hideSheet(); }
+    else if (act === 'swEdit' && x) swForm({ id: x.id });
+    else if (act === 'swCube' && x) { const c = cubeOf(swPid(x)); if (c && c.n > 0) { c.n--; saveSeeds(); x.cube = 1; swSaved(plural(c.n, 'yCube', 'yCubes') + ' left in the seed box.'); } again(); }
+    else if (act === 'swChip' && form) { if (d.k === 'how') { form.how = d.v; if (d.v !== 'cube' && d.v !== 'seed') form.sp = ''; } else if (d.k === 'sp') form.sp = d.v && d.v < form.d ? form.d : d.v; else form[d.k] = d.v; again(); }
+    else if (act === 'swSave') swSave();
+    else if (act === 'swCancel') { if (form && form.id) swGo({ step: 'case', id: form.id }); else hideSheet(); }
+    else if (act === 'swPace') { SOW.pace = +d.v; swSaved(plural(SOW.pace, 'start', 'starts') + ' every two weeks.'); }
+    else if (act === 'swWhich') { if (SHEET && SHEET.kind === 'change') { SHEET.sow = d.v; refreshSheet(); } }
+    else if (act === 'swLand') swLand(d);
+  }
+  /* The date boxes and lists in these sheets. */
+  function sowPick(el) {
+    const S = SHEET && SHEET.kind === 'sow' ? SHEET : null, v = el.value, t = todayISO(); if (!S) return false;
+    if (el.id === 'swDay') { if (v && v <= t) { swSet(S.pod, { up: v, as: S.as || 'up' }); S.day = false; swSaved('Set. Its dates count from that day.'); } else if (v) toast('Pick today or an earlier day.'); refreshSheet(); }
+    else if (el.id === 'swWho') { S.other = v === '+'; S.p = S.other ? '' : v; if (S.p) S.how = swHow(S.p); refreshSheet(); if (S.other) { const n = $('swNm'); if (n) n.focus(); } }
+    else if (el.id === 'swStartDay') { if (v && v <= t) { S.d = v; if (S.sp && S.sp < v) S.sp = v; } refreshSheet(); }
+    else if (el.id === 'swSpDay') { if (v && v >= S.d && v <= t) S.sp = v; refreshSheet(); }
+    else if (el.id === 'swFor') S.to = v;
+    else if (el.id === 'swNxAny') { if (v) swChose(v); }
+    else return false;
+    return true;
+  }
+  const swTask = pid => { const n = P.plants[pid].name; return SW.how[pid] ? (/^[aeiou]/i.test(n) ? 'Root an ' : 'Root a ') + n : 'Start the ' + n; };
+  function swLand(d) {
+    if (d.id) { const x = swOf(d.id), s = x && swState(x); if (x) landOpen({ t: 'Look at the ' + swName(x) + ' in the dome', due: s.at ? swISO(s.at) : '', why: 'the day to look', from: 'sow:' + x.id }); return; }
+    const row = d.row && PL_ROW[d.row]; if (row) { landOpen({ t: swTask(row.p) + (SW.bed[row.p] ? '' : ' (for ' + seatName(row.at, true) + ')'), due: row.d > todayISO() ? row.d : '', why: 'the day in the plan', from: 'sow:' + d.row }); return; }
+    const pod = POD[d.pod], pid = d.bed || (pod ? swPick(pod) : ''), c = swTurn(swPlan(), d.bed ? { bed: d.bed } : { pod: d.pod }), n = c ? (c.when != null ? c.when : c.by) : null; if (!P.plants[pid]) return;
+    landOpen({ t: swTask(pid) + (pod && swSeat(pod) ? ' (for ' + seatName(swSeat(pod), true) + ')' : ''), due: n != null && n > swToday() ? swISO(n) : '', why: 'the day to start it', from: 'sow:' + (d.bed ? 'bed:' + d.bed : pod.id) });
+  }
+
+  /* ----- On the seat, the plant's page, the map and the Today strip ----- */
+  function swSeatRow(pod) {
+    const r = swRun(pod), nx = swNext(pod.id), t = swToday(), row = plOn() && !nx ? plTurns().find(c => c.pod === pod) : null, n = SW.bed[pod.p] ? null : row ? row.when : swWhen(pod, r), say = nx ? 'The next one is in the dome: ' + swName(nx) + ', ' + (nx.sp ? 'sprouted ' + fmtDate(nx.sp) : 'started ' + fmtDate(nx.d)) + '.' : r.st === 'ever' ? 'It comes back after a cut.' : swWhy(r) + (n == null ? '' : n <= t ? ' Time to start the next one.' : ' Start the next one ' + (row ? 'on ' : 'about ') + swDate(n) + '.');
+    return '<button class="sw-seat" data-act="swOpen" data-pod="' + pod.id + '"><span><b>' + esc(r.word) + '</b><span class="small">' + esc(say || 'Set the day it went in, and the book works out the rest.') + '</span></span><span class="go" aria-hidden="true">›</span></button>';
+  }
+  function swSeatOpen(slot) { const xs = swDome().filter(x => x.at === slot); return '<div class="block swb"><h3>' + (xs.length ? 'On its way here' : 'Sowing') + '</h3>' + (xs.length ? '<div class="stack">' + xs.map(x => swDomeCard(x, true)).join('') + '</div>' : '<div class="btnrow"><button class="btn small" data-act="swElse" data-at="' + slot + '">Start something for this seat</button></div>') + '</div>'; }
+  function swPlantBlock(pid) {
+    const pl = P.plants[pid]; if (!pl || pl.status === 'micro' || pl.mine) return '';
+    const xs = swDome().filter(x => swPid(x) === pid), a = swAhead(pid), L = swLasts(pid);
+    return '<div class="block swb"><h3>Sowing</h3>' + (xs.length ? '<div class="stack">' + xs.map(x => swDomeCard(x)).join('') + '</div>' : '') + '<div class="card">' + (a ? swRows([a.sp && ['If you start today', 'Sprouts about ' + swSpan(a.sp)], [a.sp ? 'Into the tower' : 'If you root one today', (a.sp ? 'About ' : 'Ready about ') + swDate(a.up)], a.first && ['First full picking', 'About ' + swSpan(a.first)]]) : '') + '<p class="small">' + esc((SW.tip[pid] ? SW.tip[pid] + ' ' : '') + L.t) + '</p>' + swSrcLine(L.src) + '<div class="btnrow" style="margin-top:10px"><button class="btn small" data-act="swNew" data-pid="' + pid + '">' + (SW.how[pid] ? 'I rooted one' : 'I started one') + '</button></div></div></div>';
+  }
+  /* The Age colors: a class and a word for a pod. */
+  function swLens(pod) {
+    const r = swRun(pod), nx = swNext(pod.id);
+    return [SW_ST[r.st][2], nx ? 'next ✓' : r.loud ? r.word.toLowerCase() : r.st === 'past' ? 'past' : r.st === 'ever' ? 'no end' : !r.end ? 'no date' : r.aim <= swToday() ? 'about now' : '~' + fmtDate(swISO(r.aim))];
+  }
+  function swWatch() {
+    const W = swPlan(), seen = store.get('sowseen', ''), out = [], n = swToday();
+    if (W.now.length && !(swDay(seen) && ago(seen) < 7)) out.push('<button data-act="swSee"><b>Sowing:</b> ' + W.now.length + ' to start now, so the next plants are ready in time</button>');
+    swDome().map(x => [x, swState(x)]).filter(([, s]) => ['ready', 'late', 'slow'].includes(s.k) && s.at != null && n >= s.at && n - s.at <= 21).slice(0, 3).forEach(([x, s]) => out.push('<button data-act="swCase" data-id="' + esc(x.id) + '"><b>' + (s.k === 'ready' ? 'Ready to move up?' : 'Sprouted yet?') + '</b> ' + esc(swName(x) + ', ' + (x.sp ? 'sprouted ' + fmtDate(x.sp) : 'started ' + fmtDate(x.d))) + '</button>'));
+    return out;
+  }
+  /* What a note to Claude carries about a pod's dates. */
+  const swFact = pod => { const r = swRun(pod), nx = swNext(pod.id); return 'Sowing planner: ' + (r.B ? 'went in ' + r.B.say.replace(/^(By|Between|About|Sown)/, y => y.toLowerCase()) : 'no day for when it went in') + '; ' + r.word.toLowerCase() + (r.end ? ', usually done ' + swDone(r) : '') + (nx ? '; next one, ' + swName(nx) + ', started ' + fmtDate(nx.d) : '; nothing started to follow it') + '.'; };
+  /* The link #sow, another open copy of the app, and an app left open overnight. */
+  function swListen(start) {
+    let day = todayISO(); const link = h => { if (h !== 'sow') return; if (sheetOpen()) hideSheet(true); showView('care', 'sowSec'); }, again = () => { if (SHEET && SHEET.kind === 'sow' && !midForm(SHEET)) refreshSheet(); };
+    link(start); window.addEventListener('hashchange', () => link(location.hash.slice(1)));
+    window.addEventListener('storage', e => { if (e.key !== 'pb:sow') return; loadSow(); renderToday(); renderTower(); if (!$('view-care').hidden) renderSow(); again(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden || day === todayISO()) return; day = todayISO(); renderDate(); renderAll(); again(); });
+  }
+
   /* ----- The Forbidden Shelf: its own page, a sheet per plant, and a game ----- */
   const FB = P.forbidden;
   const FBI = {}; FB.items.forEach(x => { FBI[x.id] = x; });
@@ -2378,6 +2991,7 @@
     else if (SHEET.kind === 'mailkey') mailKeySheet(SHEET);
     else if (SHEET.kind === 'trouble') troubleSheet(SHEET);
     else if (SHEET.kind === 'gnat') gnatSheet();
+    else if (SHEET.kind === 'sow') sowSheet(SHEET);
     $('sheet').scrollTop = top;
   }
 
@@ -2436,10 +3050,10 @@
 
   /* ----- Updates (installed app only) -----
      Opening the camera or the photo picker hides the page, which is when a waiting update reloads it. So an update
-     waits while a photo is being picked (up to three minutes), while a Plant trouble form or a half-written note to
-     Claude is open, while a note is going out, and while he's on GitHub making the key for notes. */
+     waits while a photo is being picked (up to three minutes), while a Plant trouble or Sowing form or a half-written note
+     to Claude is open, while a note is going out, and while he's on GitHub making the key for notes. */
   let PICKING = 0;
-  const midForm = S => S.kind === 'trouble' ? S.step === 'form' : S.kind === 'mail' ? !S.sent && !!(S.q.trim() || S.pics.length) : S.kind === 'mailkey';
+  const midForm = S => S.kind === 'trouble' || S.kind === 'sow' ? S.step === 'form' : S.kind === 'mail' ? !S.sent && !!(S.q.trim() || S.pics.length) : S.kind === 'mailkey';
   const midway = () => Date.now() - PICKING < 180000 || MB.busy || !!(SHEET && midForm(SHEET));
   function setupWorker() {
     if (!window.__STANDALONE_SITE__ || !('serviceWorker' in navigator)) return;
@@ -2476,7 +3090,7 @@
   const isSite = () => !!window.__STANDALONE_SITE__;
   function snapshot() { const data = {}; KEYS.forEach(k => { data[k] = store.get(k, null); }); return data; }
   function hasData() { for (const k of TRACKED) { let v = store.get(k, null); if (k === 'mail') v = v && v.notes; if (v && (typeof v !== 'object' || Object.keys(v).length)) return true; } return false; }   // half a note to Claude isn't worth a backup
-  function earliestDate() { const t = todayISO(), d = snapshot(); delete d.care; delete d.trouble; const m = JSON.stringify(d).match(/20\d\d-[01]\d-[0-3]\d/g) || []; return m.filter(x => x <= t).sort()[0] || t; }   // care dates and losses can be backdated, so they don't count
+  function earliestDate() { const t = todayISO(), d = snapshot(); delete d.care; delete d.trouble; delete d.sow; const m = JSON.stringify(d).match(/20\d\d-[01]\d-[0-3]\d/g) || []; return m.filter(x => x <= t).sort()[0] || t; }   // care dates, losses and sowings can be backdated, so they don't count
   function bkState() {
     const dirty = store.get('dirty', null), since = LASTBK ? LASTBK.d : dirty ? dirty.since : null;
     return { dirty: !!(dirty && dirty.n), age: since ? dayNum(todayISO()) - dayNum(since) : 0, since, unsaved: dirty ? dirty.since : null };
@@ -2547,7 +3161,7 @@
   function bkSummary(o) {
     const d = o.data, n = x => x ? (Array.isArray(x) ? x.length : Object.keys(x).length) : 0;
     const notes = d.notes ? Object.values(d.notes).reduce((s, l) => s + ((l || []).length || 0), 0) : 0;
-    const parts = [[n(d.care), 'care date', 'care dates'], [n(d.done), 'step done', 'steps done'], [notes, 'journal note', 'journal notes'], [n(d.trouble && d.trouble.log), 'plant trouble entry', 'plant trouble entries'], [n(d.harv) || n(d.pick), 'picking', 'pickings'], [n(d.flow), 'day of flowers', 'days of flowers'], [n(d.ate), 'bowl eaten', 'bowls eaten'], [n(d.prints), 'print', 'prints'], [n(d.seeds), 'seed entry', 'seed entries'], [n(d.mymap && d.mymap.log && d.mymap.log.filter(e => e && e.k !== 'undo')), 'pod change', 'pod changes'], [n(d.landing && d.landing.sent), 'task sent to The Landing', 'tasks sent to The Landing'], [n(d.mail && d.mail.notes), 'note to Claude', 'notes to Claude'], [o.photos.length, 'photo', 'photos']];
+    const parts = [[n(d.care), 'care date', 'care dates'], [n(d.done), 'step done', 'steps done'], [notes, 'journal note', 'journal notes'], [n(d.trouble && d.trouble.log), 'plant trouble entry', 'plant trouble entries'], [n(d.harv) || n(d.pick), 'picking', 'pickings'], [n(d.flow), 'day of flowers', 'days of flowers'], [n(d.ate), 'bowl eaten', 'bowls eaten'], [n(d.prints), 'print', 'prints'], [n(d.seeds), 'seed entry', 'seed entries'], [n(d.sow && d.sow.log), 'sowing', 'sowings'], [n(d.mymap && d.mymap.log && d.mymap.log.filter(e => e && e.k !== 'undo')), 'pod change', 'pod changes'], [n(d.landing && d.landing.sent), 'task sent to The Landing', 'tasks sent to The Landing'], [n(d.mail && d.mail.notes), 'note to Claude', 'notes to Claude'], [o.photos.length, 'photo', 'photos']];
     return parts.filter(p => p[0]).map(p => plural(p[0], p[1], p[2])).join(', ') || 'nothing you’ve logged';
   }
   function offerRestore(txt) {
@@ -2569,7 +3183,7 @@
     Object.assign(UI, store.get('ui', {}));
     if ($('psW')) fillSet(); if ($('fTow')) { $('fTow').value = FOOT.towers; $('fKwh').value = FOOT.kwh; $('fRate').value = FOOT.rate; } fillPrices();
     applyMine();   // after DONE, which the replay reads
-    loadTrouble();
+    loadTrouble(); loadSow();
     loadMail(); mailPaint();
   }
   async function doRestore() {
@@ -3301,12 +3915,13 @@
       const p = POD[A.pod], c = p.id in MINE.seat ? MINE.last[p.id] : null;
       if (A.seat) seat(A.seat); else out.push(p.label + ' is ' + (cur(p) === 'out' ? 'pulled' : 'in ' + seatWords(cur(p))) + '.');
       if (c) out.push('Your own change, ' + fmtDate(c.d) + ': ' + lc(chWords(c)) + '.');
-      if (A.seat) out.push(picked(p));
+      if (A.seat) out.push(picked(p), swFact(p));
     }
     if (A.k === 'plant' && P.plants[A.pid]) {
       const pl = P.plants[A.pid], on = P.pods.filter(p => p.p === A.pid && onTowerNow(p));
       out.push(on.length ? 'On your towers: ' + on.map(p => p.label + ' at ' + seatWords(cur(p), true)).join('; ') + '.' : 'Not on your towers now' + (pl.status !== 'tower' && STATUS_SHORT[pl.status] ? ': ' + STATUS_SHORT[pl.status] + (SCOUT[A.pid] ? ', on your shortlist' : '') : '') + '.');
       (pl.group === 'fruit' ? on.slice(0, 1) : on.slice(0, 12)).forEach(p => out.push(picked(p)));
+      swDome().filter(x => swPid(x) === A.pid).forEach(x => out.push('In the dome or Nursery: started ' + fmtDate(x.d) + (x.sp ? ', sprouted ' + fmtDate(x.sp) : ', not sprouted yet') + '.'));
       ['S', 'F'].forEach(t => { if (on.some(p => cur(p)[0] === t)) tower(t); });
     }
     if (A.k === 'trouble') {
@@ -3792,6 +4407,7 @@
     if (start === 'notes') showView('care', 'mailSec');
     if (start === 'trouble') showView('care', 'troubleSec');
     if (start === 'gnats') { showView('care', 'campSec'); gnatSheet(true); }
+    swListen(start);
     trResume();
     setupWorker(); mailPaint();
     setTimeout(() => { landFlush(); landCheck(true); mailFlush(true); mailCheck(); if (store.get('mail', null)) mailSweep(); }, 1500);
@@ -3821,6 +4437,7 @@
       if (SHEET && SHEET.kind === 'land' && e.target && e.target.id === 'lnT') SHEET.t = e.target.value.slice(0, 150);
       if (SHEET && SHEET.kind === 'mail' && e.target && e.target.id === 'mlQ') { SHEET.q = e.target.value; clearTimeout(MB.dt); MB.dt = setTimeout(mailDraft, 500, true); }
       if (SHEET && SHEET.kind === 'trouble' && e.target && e.target.id === 'trNote') SHEET.note = e.target.value.slice(0, 600);
+      if (SHEET && SHEET.kind === 'sow' && e.target && e.target.id === 'swNm') SHEET.name = e.target.value.slice(0, 40);
     });
     document.addEventListener('click', e => { if (e.target && e.target.type === 'file') PICKING = Date.now(); }, true);
     document.addEventListener('visibilitychange', trKeepDraft);
@@ -3836,6 +4453,7 @@
       if (e.target.id === 'trWho') { trWho(e.target.value); return; }
       if (e.target.id === 'trAt') { if (SHEET && SHEET.kind === 'trouble' && SHEET.step === 'form') { SHEET.at = e.target.value; trReseat(); } return; }
       if (e.target.id === 'trDay') { trDay(e.target.value); return; }
+      if (/^sw[A-Z]/.test(e.target.id) && sowPick(e.target)) return;
       if ('gndate' in e.target.dataset) { gnatDate(+e.target.dataset.gndate, e.target.value); return; }
       if ('trshot' in e.target.dataset) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) trShot(f); return; }
       if ('trphoto' in e.target.dataset) { const f = e.target.files && e.target.files[0], id = e.target.dataset.trphoto; e.target.value = ''; if (f) trAddPhoto(id, f); return; }
@@ -3935,6 +4553,7 @@
       else if (act === 'trLand') trLand(a.dataset.id);
       else if (act === 'gnGuide') gnatSheet(true);
       else if (/^gn[A-Z]/.test(act)) gnatAct(act, a);
+      else if (/^sw[A-Z]/.test(act)) sowAct(act, a);
       else if (act === 'photoOpen') openLight(+a.dataset.id, a.dataset.src, a.dataset.d);
       else if (act === 'lightClose') $('lightbox').hidden = true;
       else if (act === 'photoCredits') creditsSheet();
@@ -3965,7 +4584,7 @@
       else if (act === 'newsOk') { store.set('seenVersion', APP_VERSION); $('newsBox').hidden = true; renderBackupNote(); }
       else if (act === 'chOpen') chGo({ step: 'menu', slot: a.dataset.slot }, true);
       else if (act === 'chAway') chGo({ step: 'away', pod: a.dataset.pod }, true);
-      else if (act === 'chGo') { const o = {}; ['step', 'slot', 'ex', 'pid', 'at', 'how', 'pod'].forEach(k => { if (k in a.dataset) o[k] = a.dataset[k]; }); if (o.step && o.step !== 'plant' && o.step !== 'pick') o.q = ''; chGo(o); }
+      else if (act === 'chGo') { const o = {}; ['step', 'slot', 'ex', 'pid', 'at', 'how', 'pod', 'sow', 'from', 'name', 'g'].forEach(k => { if (k in a.dataset) o[k] = a.dataset[k]; }); if (o.step && o.step !== 'plant' && o.step !== 'pick') o.q = ''; chGo(o); }
       else if (act === 'chGroup') { if (SHEET && SHEET.kind === 'change') SHEET.g = a.dataset.g; a.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === a ? 'true' : 'false')); }
       else if (act === 'chTyped') {
         if (!SHEET || SHEET.kind !== 'change') return;

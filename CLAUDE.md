@@ -147,6 +147,34 @@ fungus gnat guide" in `src/app.js`.
 - An app update waits while the form is open or a photo is being picked (`midway`, which also holds one for a
   half-written note to Claude).
 
+## The sowing planner (`pb:sow`)
+
+Since 2026.12.23c *Sowing* on the Care tab says what to start now, so a young plant is ready when an old
+one is done. The growing times, their sources and when each pod went in are `src/sow.js`; the code is the
+block headed "The sowing planner" in `src/app.js`.
+
+- The record is `{ v: 1, log, pods, pace, plan }`, spelled out at the top of that block. What it holds in
+  `how` (`cube`, `seed`, `runner`, `cut`, `live`), `st` (`dome`, `up`, `gone`), `s` (`slow`, `bolt`) and
+  `as` (`up`, `sow`) is stored: add new words, never rename one. `pb:sowseen` only hides the line under
+  the Today strip for a week and isn't in `KEYS`.
+- It never changes a map. *Move it up* goes through Change this pod, which logs it in `pb:mymap`;
+  `swUpped` and `swBack` only keep the sowing in step with that. Nothing in the planner is his yes to a
+  map change, and neither is using the 2027 plan.
+- Every date starts from something he logged, one of his dated maps, or a figure in `src/sow.js` with a
+  source. A date worked out says "about", and a borrowed figure says whose it is. No figure, no date:
+  never fill one in from memory.
+- When you plant a pod in `pods` from a *Tell Claude* note, add its day to `born` in `src/sow.js`
+  (`'u-…': ['on', '2027-01-09']`), so its dates hold on a new phone. When you take a pod out of `pods`,
+  take it out of `born`, `say`, `check` and `dome` there too.
+- `check` lists plants he said were failing. The planner asks about each once, and his answer, a pull or
+  a Plant trouble entry ends it. Add one only from something he said, with its date.
+- `src/plan-2027.js` is a proposal until he taps *Use this plan*. A row is known on his phone by its day
+  and seat (`2027-01-02-S5L`): once its day has come, don't change its `d` or `at`; take the row out and
+  add another. A new year's plan is a new file with a new `id`.
+- To test: `python3 tools/build.py && node tools/test_sow.js`. It has dates in it worked out by hand for
+  December 23, 2026, so when `pods` or a growing time changes, work the new ones out the same way before
+  changing them there. Run it whenever that block, `src/sow.js`, `pods` or Change this pod changes.
+
 ## Notes to Claude (`pb:mail`, `pb:mailkey`)
 
 Since 2026.12.23a Josh can send a note from any plant, seat, care job, Plant trouble entry, the Plant
@@ -241,7 +269,8 @@ python3 tools/build.py --artifact # also artifact/plant-book.html (claude.ai pre
 
 `src/body.html` is the skeleton; the build pours in `style.css`, the data files (`data.js`,
 `taste.js`, `explore.js`, `forbidden.js`, `printer.js`, `supplies.js`, `harvest.js`, `cut.js`,
-`trouble.js`, `photos.json`) and `app.js`. README.md has the table of what each file holds.
+`trouble.js`, `sow.js`, `plan-2027.js`, `photos.json`) and `app.js`. README.md has the table of what
+each file holds.
 
 ## Check before publishing
 
@@ -254,9 +283,9 @@ python3 tools/build.py --artifact # also artifact/plant-book.html (claude.ai pre
    backup` restores a real one from version 2026.12.07g.
 
 Links into the app: `#seat-S9R` a seat, `#p-borage` a plant page, `#pick` the picking round,
-`#doctor` the Plant Doctor, `#notes` Notes to Claude, `#trouble` Plant trouble, `#gnats` the fungus gnat
-guide, `#forbidden` the Forbidden Shelf, `#supplies` Parts and supplies, and the tab names `#towers`,
-`#plants`, `#salad`, `#care`, `#ideas`, `#diy` (the Greener tab).
+`#doctor` the Plant Doctor, `#notes` Notes to Claude, `#sow` Sowing, `#trouble` Plant trouble,
+`#gnats` the fungus gnat guide, `#forbidden` the Forbidden Shelf, `#supplies` Parts and supplies, and
+the tab names `#towers`, `#plants`, `#salad`, `#care`, `#ideas`, `#diy` (the Greener tab).
 
 ## After publishing
 
@@ -280,7 +309,8 @@ will notice. Set `NEWS` in `src/app.js` to a few plain sentences; the app shows 
 - **A new map version** (with his yes): `pods` (each plant's `now` and `plan` seat), `holds`
   and `moves` in `src/data.js`.
 - **Catching up his changes** (a *Tell Claude* note): the same three, matched to exactly what the
-  note lists, keeping its pod ids (see "His own changes to the towers" above).
+  note lists, keeping its pod ids (see "His own changes to the towers" above), and each new pod's day in
+  `born` (`src/sow.js`).
 - **A new plant page**: its entry in `src/data.js` (and `src/taste.js` or `src/explore.js` as
   needed), a cut-size entry in `src/cut.js`, and a photo:
   `python3 tools/photo.py <plant-id> "File:<Commons file name>"`.

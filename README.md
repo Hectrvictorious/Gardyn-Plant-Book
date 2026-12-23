@@ -9,9 +9,10 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
 - **Towers**: both towers drawn as they stand, every yPod a button. *Now* is the Nov 2 maps
   (salad v5, fruiting v9), in place as of Nov 5, plus any steps ticked off and your own changes
   (**Change this pod**, below, marked with a green dot); *Next* appears while a
-  tower still has steps to come (choosing the bean's seat; the cucumbers stay). Four views: *Light* (Gardyn's zones), *Flavor*
+  tower still has steps to come (choosing the bean's seat; the cucumbers stay). Five views: *Light* (Gardyn's zones), *Flavor*
   (what each plant brings to a salad, one-word heads-ups like bristly or stringy, and your taste-test
-  verdicts), *Picking* (days since each leafy pod was picked) and *Pods* (which seats hold a printed
+  verdicts), *Picking* (days since each leafy pod was picked), *Age* (how far along each plant is, and
+  about when one like it is usually done) and *Pods* (which seats hold a printed
   pod, and how many plantings each has had); on the Picking view, fruit pods show when the flowers
   you've logged should ripen. The Today strip counts care jobs due, steps ready now and pods due a
   picking (plus fruit that should be ripe), with a tip a day underneath, and a backup reminder
@@ -34,7 +35,8 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
 - **Salad**: build tonight's bowl from what's growing (flavor balance, texture, heads-ups, a matched
   dressing, what it's missing), save it, share it as a picture, count it; six house salads, island plates, taste
   tests, Gardyn's microgreens with a finish-together planner, and the cautions.
-- **Care**: a catch-up sheet for jobs with no date yet, the rhythm with due dates, **The Landing**
+- **Care**: a catch-up sheet for jobs with no date yet, the rhythm with due dates, **Sowing** (what to
+  start now so the next plant is ready when an old one is done, below), **The Landing**
   (send a Gardyn job to Josh's daily page, below), **Notes to Claude** (every note and its answer,
   below), **Plant trouble** (log a plant that's struggling or lost, see what repeats, and the fungus
   gnat guide, below), the campaigns, the next steps, a **Plant Doctor** (what you see → what Gardyn says
@@ -70,8 +72,9 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
   pod), seed saving and plants that keep giving.
 
 Everything you log (ticks, dates, picks, the harvest log, flowers, verdicts, stars, bowls, notes,
-seeds, Muse requests, printed-pod seats, the print log, your pod changes, tasks sent to The Landing, plant
-trouble and the gnat rounds, notes to Claude and their answers) is stored on the phone, with photos in its IndexedDB.
+seeds, Muse requests, printed-pod seats, the print log, your pod changes, what you've sown, tasks sent
+to The Landing, plant trouble and the gnat rounds, notes to Claude and their answers) is stored on the
+phone, with photos in its IndexedDB.
 **Care → Your data** backs it all up as one file, photos included, through the phone's share sheet
 (Drive, Gmail, Files), and restores it from a file, with an undo. A reminder appears on the Towers
 tab when there's something new and no backup for a week, and turns firmer after two. The app also
@@ -199,12 +202,39 @@ GitHub turns it down, the same button uses the phone's share sheet instead. Phot
 before they go, which leaves out where they were taken. The notes and their answers are in `pb:mail`
 and go into backups.
 
+**The sowing planner** (Dec 23, 2026): *Sowing*, on the Care tab, says what to start now so a young
+plant is ready about when an old one is done. Every plant on the towers gets its dates from the day it
+went in: when it's grown, when a plant like it is usually done, and when to start the one that follows.
+That day is the one he set, the sowing it came from, his own change to the map, or what his dated maps
+can say, in that order. The growing times come from Gardyn's pages first, then extension services, and
+each is named on the page (`src/sow.js`); a plant with no figure of its own borrows its nearest
+relative's and says so, or gets no date. A date the app worked out says "about"; a day he logged
+doesn't. What he logs wins: *Slowing down* or *Bolting* sends the next one to the top of the list,
+*Still giving* takes it off for four weeks, and once he has marked two of a kind that have a real first
+day, the planner goes by how long his lasted.
+
+Many plants can come due at once, so the starts are spread out: four every two weeks (or two, six or
+eight), the most pressing first and one of a pair at a time. *I started it* puts one in the dome, and
+from then on the list says when to look for a sprout, when it can move up, and when a yCube that never
+sprouted is past Gardyn's 21 days. *Move it up* hands over to Change this pod with the seat filled in,
+so the map changes only there, and undoing that puts the young plant back in the dome. *Something else*
+picks another plant from the suggestions Change this pod gives. The strawberries are renewed as a bed,
+a runner at a time. Plants he said had fallen over get one question, *Are these still growing?*, before
+the planner counts on them.
+
+It's on the plants too: *Age* on the Towers tab, a line with its dates on every pod, *Sowing* on every
+plant page (what starting one today would mean), *Start something for this seat* on an open seat, a line
+under the Today strip when something wants starting or can move up, and *Send to The Landing* on any
+start. **The 2027 plan** (`src/plan-2027.js`) is in there as a proposal: 104 starts worked out ahead for
+both towers. *Look it over* shows the year; only *Use this plan* makes the planner go by its dates, and
+a start that needs a seat change he hasn't said yes to says so. Everything he logs is in `pb:sow` and
+goes into backups.
+
 **Links into the app**: `#seat-S9R` opens that seat (S salad or F fruiting, row, column); `#p-borage`
 opens a plant page; `#pick` the picking round; `#doctor` the Plant Doctor; `#notes` Notes to Claude;
-`#trouble` Plant trouble; `#gnats` the fungus gnat guide; `#forbidden` the Forbidden Shelf; `#supplies`
-Parts and supplies; `#salad`, `#care` and the other tab names open a tab. **`site/tags.html`** is a
-printable sheet of QR tags for all 60 seats;
-regenerate it with `pip install segno && python3 tools/tags.py`.
+`#sow` Sowing; `#trouble` Plant trouble; `#gnats` the fungus gnat guide; `#forbidden` the Forbidden
+Shelf; `#supplies` Parts and supplies; `#salad`, `#care` and the other tab names open a tab.
+**`site/tags.html`** is a printable sheet of QR tags for all 60 seats; regenerate it with `pip install segno && python3 tools/tags.py`.
 
 ## Editing
 
@@ -220,10 +250,13 @@ The page is built from `src/`:
 | `src/supplies.js` | Parts and supplies: every Gardyn part, supply and accessory for a Home 3.0, with its price, Gardyn's directions, what can stand in for it, and sources |
 | `src/harvest.js` | The harvest log's store prices and item weights, flower-to-ripe windows with sources, and how long seed keeps |
 | `src/trouble.js` | Plant trouble: the signs, the checks and their sources, October's bean losses, and the fungus gnat guide |
+| `src/sow.js` | The sowing planner's figures: how long each plant takes and how long it gives, with sources, and when each pod went in |
+| `src/plan-2027.js` | The 2027 growing plan, one start to a row: a proposal the planner follows only after Josh turns it on |
 | `src/app.js` | The app itself |
 | `src/style.css` | The look |
 | `src/body.html` | The page skeleton |
 | `src/sw.js` | The offline/update service worker |
+| `tools/test_sow.js` | Checks the sowing planner in the built app: its dates, the way from the dome to the tower and back, backups, and a year of doing what it says |
 | `tools/notes.py` | Claude's end of Notes to Claude: list the notes that are waiting, read one with its photos, post the answer |
 | `tools/test_notes.js` | Checks Notes to Claude from end to end against a pretend GitHub, with nothing leaving the computer |
 | `tools/test_landing.js` | Checks Send to The Landing the same way, and has The Landing's own tools (from a clone beside this one) open what was sent |
