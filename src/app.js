@@ -977,6 +977,11 @@
     const z = zoneOf(x.slot);
     return '<div class="chs-card noimg' + (top ? ' top' : '') + '"><span class="chs-t"><b>' + esc(seatTitle(x.slot)) + '</b><span class="chips"><span class="chip z-' + z + '">' + ZONE[z] + '</span><span class="chip">Faces ' + facing(x.slot) + '</span></span>' + whyList(x.f, null) + '</span><div class="btnrow"><button class="btn small' + (top ? ' primary' : '') + '" data-act="' + (act || 'chDo') + '"' + chAttrs(patch) + '>' + esc(cta) + '</button></div></div>';
   }
+  /* Who's still in the seat the map has for a plant: that step comes first, or he moves them himself. */
+  function inTheWay(slot, p) {
+    const m = MOVE_BY_POD[p.id], step = m && !isDone(m);
+    return '<div class="chs-card noimg top"><span class="chs-t"><b>' + esc(seatTitle(slot)) + '</b><span class="small">' + esc(p.label + ' is still there. ' + (step ? 'Do that step on your map first.' : 'Move it or pull it first.')) + '</span></span><div class="btnrow">' + (step ? '<button class="btn small" data-go="care" data-anchor="moves">See the steps</button>' : '<button class="btn small" data-act="chSee" data-slot="' + slot + '">See ' + esc(p.label) + '</button>') + '</div></div>';
+  }
   function pickRows(S) {
     const q = String(S.q || '').trim().toLowerCase(), t = (S.slot || 'S')[0];
     const rank = { tower: 0, dome: 1, planned: 1, idea: 2, retired: 3 };
@@ -1049,13 +1054,15 @@
       h += '<div class="card"><ul class="chs-why">' + lines.map(x => '<li class="i">' + esc(x) + '</li>').join('') + '</ul></div>';
       h += '<div class="btnrow"><button class="btn primary" data-act="chDo"' + chAttrs({ what: 'pull', pod: occ.id }) + '>Pull it</button><button class="btn small" data-act="chGo"' + chAttrs({ step: 'suggest', ex: occ.id }) + '>Swap it instead</button>' + back({ step: 'menu' }) + '</div>';
     } else if (S.step === 'away' && S.pod && POD[S.pod]) {
-      const pod = POD[S.pod], from = cur(pod), onT = !!parse(from), pl = P.plants[pod.p];
-      const list = rankSeats(pod.p, pod.id, from, from).slice(0, 6);
+      const pod = POD[S.pod], from = cur(pod), onT = !!parse(from), pl = P.plants[pod.p], set = !onT && from !== 'out' && parse(pod.plan) ? pod.plan : '', at = set || from;   // set: the seat the map has for one still to go in
+      const list = rankSeats(pod.p, pod.id, at, at).slice(0, set ? 4 : 6), there = set ? occupants(set, pod.id)[0] : null;
       S.slot = onT ? from : S.slot;
-      h += head(onT ? seatTitle(from) : pod.label, onT ? 'Move ' + pod.label + ' to…' : from === 'out' ? 'Put ' + pod.label + ' back' : 'Choose a seat for ' + pod.label, 'The open seats that suit ' + pl.name + ' best' + (onT && from[0] !== homeOf(pod.p) ? ', on both towers' : ', on the ' + (homeOf(pod.p) === 'F' ? 'fruiting' : 'salad') + ' tower') + '. Seats with a Cap aren’t listed.');
-      h += list.length ? '<div class="stack">' + list.map((x, i) => seatOpt(x, { what: 'move', pod: pod.id, to: x.slot }, onT ? 'Move it here' : 'Plant it here', i === 0)).join('') + '</div>' : '<div class="card small">No open seat without a Cap. Pull a plant or take a Cap off first.</div>';
+      h += head(onT ? seatTitle(from) : pod.label, onT ? 'Move ' + pod.label + ' to…' : from === 'out' ? 'Put ' + pod.label + ' back' : 'Choose a seat for ' + pod.label, (set ? 'The seat your map has for it comes first, then the other open seats that suit ' : 'The open seats that suit ') + pl.name + ' best' + (parse(at) && at[0] !== homeOf(pod.p) ? ', on both towers' : ', on the ' + (homeOf(pod.p) === 'F' ? 'fruiting' : 'salad') + ' tower') + (set ? '. Other seats' : '. Seats') + ' with a Cap aren’t listed.');
+      if (set) h += '<div class="block"><h3>The seat it’s for</h3>' + (there ? inTheWay(set, there) : seatOpt({ slot: set, f: seatFit(pod.p, set, pod.id) }, { what: 'move', pod: pod.id, to: set }, 'Plant it here', true)) + '</div>';
+      const opts = '<div class="stack">' + list.map((x, i) => seatOpt(x, { what: 'move', pod: pod.id, to: x.slot }, onT ? 'Move it here' : 'Plant it here', !set && i === 0)).join('') + '</div>';
+      h += !list.length ? (set ? '' : '<div class="card small">No open seat without a Cap. Pull a plant or take a Cap off first.</div>') : set ? '<div class="block"><h3>Other open seats</h3>' + opts + '</div>' : opts;
       if (onT) h += '<div class="btnrow">' + back({ step: 'menu', slot: from }) + '</div>';
-      else if (from !== 'out') h += '<div class="btnrow"><button class="btn small ghost" data-act="chDo"' + chAttrs({ what: 'pull', pod: pod.id }) + '>It didn’t make it: take it off the list</button></div>';
+      else if (from !== 'out') h += '<div class="btnrow"><button class="btn small ghost" data-act="chDo"' + chAttrs({ what: 'pull', pod: pod.id }) + '>' + (unsown(pod) ? 'Take it off the list' : 'It didn’t make it: take it off the list') + '</button></div>';
     } else if (S.step === 'here' && slot) {
       if (occ) return changeSheet({ step: 'menu', slot });
       const x = hereList(slot);
@@ -2235,7 +2242,7 @@
     let h = trHead(pid, 'Sowing', 'Move up the ' + swName(x), x.how === 'live' ? 'A live plant can go in any time.' : ['runner', 'cut'].includes(x.how) ? SW.rooted : SW.ready);
     if (own) {   // its step on the map does it, once the seat is free
       const p = inn(own.plan), put = m ? '<button class="btn small primary" data-act="toggleMove" data-pod="' + own.id + '">' : '<button class="btn small primary" data-act="chDo"' + chAttrs({ what: 'move', pod: own.id, to: own.plan }) + '>';
-      h += '<div class="block"><h3>The seat it’s for</h3><div class="chs-card noimg top"><span class="chs-t"><b>' + esc(seatTitle(own.plan)) + '</b><span class="small">' + esc(p ? p.label + ' is still there. Do that step on your map first.' : 'Your map has it down for this one.' + (capped(own.plan) ? ' The Cap comes off.' : '')) + '</span></span><div class="btnrow">' + (p ? '<button class="btn small" data-go="care" data-anchor="moves">See the steps</button>' : put + 'Plant it here</button>') + '</div></div></div>';
+      h += '<div class="block"><h3>The seat it’s for</h3>' + (p ? inTheWay(own.plan, p) : '<div class="chs-card noimg top"><span class="chs-t"><b>' + esc(seatTitle(own.plan)) + '</b><span class="small">' + esc('Your map has it down for this one.' + (capped(own.plan) ? ' The Cap comes off.' : '')) + '</span></span><div class="btnrow">' + put + 'Plant it here</button></div></div>') + '</div>';
     }
     if (first) { const p = inn(first); h += '<div class="block"><h3>The seat it’s for</h3>' + row(first, p ? p.label + ' is there now, and comes out.' : capped(first) ? 'A Cap is on it, and comes off.' : 'Open.', p ? p.id : '', true) + '</div>'; }
     if (SW.bed[pid]) h += '<div class="block"><h3>Swap it for the weakest</h3><p class="small">The oldest are first.</p><div class="stack">' + P.pods.filter(p => p.p === pid && onTowerNow(p)).map(swRun).sort((a, b) => (a.aim || 9e9) - (b.aim || 9e9)).map(r => row(cur(r.pod), r.pod.label + (r.end ? ', usually done ' + swDone(r) : '') + '.', r.pod.id)).join('') + '</div></div>';
