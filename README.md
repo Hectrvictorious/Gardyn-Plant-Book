@@ -134,22 +134,31 @@ that change, and once the maps in `src/data.js` match, the change reads as in th
 goes away. They're kept on
 the phone in `pb:mymap` and go into backups.
 
-**Send to The Landing** (Dec 8, 2026): a Gardyn job can go to The Landing, Josh's daily page
-(https://hectrvictorious.github.io/the-landing/), as a reminder on the day he picks. *Send to The
-Landing* is under each job in the Care rhythm (offering the day it's due), under Harvest on every
-plant on the towers (offering a week after a leafy pod's last picking, or for fruit the day the
-first logged flower should be ripe), at the bottom of the picking round, and as *Write a task* under
-Care → The Landing. The sheet asks the questions The Landing's own reminder form asks: what it
-should say, which day, what part of the day, and whether it repeats. On its day the reminder sits at the top of
-The Landing's Today, it waits in Loops until then, and Claude files it at The Landing's next pass.
-The two apps share one web address, so once The Landing has been opened in the same Chrome, the
-Plant Book reads The Landing's key where The Landing keeps it (`tl.key`), seals the reminder exactly
-as The Landing seals its own taps, and posts it to The Landing's relay. The key is never copied into
-the Plant Book's storage or a backup. With no signal the reminder waits on the phone and goes when
-there's one; if The Landing's site copy still lacks it three hours on, it goes again under the same
-id, so it can't arrive twice. Where The Landing isn't set up, *Copy it* gives the words to paste into
-*Tell The Landing*. *Sent lately* shows the last six with Sent, Waiting or Didn't go; they're kept in
-`pb:landing` and go into backups.
+**Send to The Landing** (Dec 8, 2026; by way of GitHub since 2026.12.23b): a Gardyn job can go to
+The Landing, Josh's daily page (https://hectrvictorious.github.io/the-landing/), as a reminder on a
+chosen day. *Send to The Landing* is under each job in the Care rhythm (offering the day it's due),
+under Harvest on every plant on the towers (offering a week after a leafy pod's last picking, or for
+fruit the day the first logged flower should be ripe), at the bottom of the picking round, and as
+*Write a task* under Care → The Landing. The sheet asks the questions The Landing's own reminder
+form asks: what it should say, which day, what part of the day, and whether it repeats. On its day
+the reminder sits at the top of The Landing's Today, it waits in Loops until then, and Claude files
+it at The Landing's next pass. The two apps share one web address, so once The Landing has been
+opened in the same Chrome, the Plant Book reads The Landing's key where The Landing keeps it
+(`tl.key`), seals the reminder exactly as The Landing seals its own taps, and hands it to GitHub the
+way The Landing does, which starts The Landing's site workflow with it. That takes a GitHub key that
+goes in once, at the top of The Landing's Today (`tl.gh`), and covers both apps. Neither key is ever
+copied into the Plant Book's storage or a backup. (Until December 16, 2026 reminders went through a
+public relay, ntfy.sh, which then stopped taking messages from web pages.)
+
+A reminder that can't go waits on the phone for as long as it takes, and is never dropped. *Waiting
+to go*, under Care → The Landing, lists each one with *Copy it* and *Let it go*, and says what
+they're waiting for; a line on the Towers tab points there when something has to be done, or when
+one has waited more than a day. Once one has gone it reads Sent, and a few minutes later, when The
+Landing's site copy shows it, Arrived. If it doesn't show up it goes again under the same id, so it
+can't arrive twice, and after three more tries it says so. One written more than twenty days ago
+that never went (an old backup can hold one) goes only on *Send it now*. Where The Landing isn't set
+up, *Copy it* gives the words to paste into *Tell The Landing*. The last six that went are under
+*Sent lately*. It's all in `pb:landing`, and goes into backups.
 
 **Plant trouble** (Dec 22, 2026): a log of plants that struggle or die. Every pod has *Struggling or
 lost?* beside *Change this pod*, an open seat has *Log a plant lost here*, and Care has *Log a plant*
@@ -250,6 +259,7 @@ The page is built from `src/`:
 | `tools/test_sow.js` | Checks the sowing planner in the built app: its dates, the way from the dome to the tower and back, backups, and a year of doing what it says |
 | `tools/notes.py` | Claude's end of Notes to Claude: list the notes that are waiting, read one with its photos, post the answer |
 | `tools/test_notes.js` | Checks Notes to Claude from end to end against a pretend GitHub, with nothing leaving the computer |
+| `tools/test_landing.js` | Checks Send to The Landing the same way, and has The Landing's own tools (from a clone beside this one) open what was sent |
 
 `python3 tools/build.py` writes `site/index.html` and `site/sw.js`; add `--artifact` for a claude.ai
 preview copy in `artifact/`. Push to `main` and the workflow builds and publishes; installed phones pick

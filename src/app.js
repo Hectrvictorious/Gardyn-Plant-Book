@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'Sowing: the book now says what to start, and when, so a young plant is ready as an old one finishes. <button class="linkish" data-go="care" data-anchor="sowSec">Sowing, in Care</button>, lists what to start now, what’s in the dome and when it can move up, and what comes next. The dates come from your maps, what you log, and Gardyn’s own growing times, and “about” marks an estimate. If you know the day a plant went in, set it on that plant and its dates get closer. On the towers, Age colors each pod by how far along it is. There’s a plan for all of 2027 to look over too. It’s only a proposal, and nothing on your maps moved.<br><br>Note to Claude: ask about a plant, a seat, a care job or the app itself, or just say what you see, with a photo if it helps. The answer comes back to the same spot by the next day, and to the top of this tab. Look for it on every plant and seat, under each job in Care, in the Plant Doctor and under tonight’s bowl. Tell Claude, under Your changes, and Ask Claude about it, on an entry in Plant trouble, go the same way now. It takes a few minutes to set up, once: <button class="linkish" data-go="care" data-anchor="mailSec">Notes to Claude, in Care</button>.<br><br>Plant trouble: when a plant struggles or dies, tap its pod and choose Struggling or lost? Log what you see, the roots, gnats, the day and a photo. The book says what to look at next, asks again in three days, and counts what repeats. October’s three bean losses are already in, so add the one that’s failing now, and any others you remember, from Plant trouble on the Care tab. It counts and never guesses at a cause, and nothing on your maps moved.<br><br>Care also has a fungus gnat guide, with a date for every round and what to watch for with the cat.<br><br>Still new from the last updates: Send to The Landing, Change this pod, thirteen plants on the Ideas tab, and Parts and supplies under Care. Two things there are worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
+  const NEWS = 'Sowing: the book now says what to start, and when, so a young plant is ready as an old one finishes. <button class="linkish" data-go="care" data-anchor="sowSec">Sowing, in Care</button>, lists what to start now, what’s in the dome and when it can move up, and what comes next. The dates come from your maps, what you log, and Gardyn’s own growing times, and “about” marks an estimate. If you know the day a plant went in, set it on that plant and its dates get closer. On the towers, Age colors each pod by how far along it is. There’s a plan for all of 2027 to look over too. It’s only a proposal, and nothing on your maps moved.<br><br>Send to The Landing goes by way of GitHub now. The service that carried your tasks stopped taking them on December 16, so any you sent since then are still on this phone. They all go once you’ve done one step at the top of Today in The Landing, and after that everything goes by itself. <button class="linkish" data-go="care" data-anchor="landSec">The Landing, in Care</button>, lists what’s waiting and says why.<br><br>Note to Claude: ask about a plant, a seat, a care job or the app itself, or just say what you see, with a photo if it helps. The answer comes back to the same spot by the next day, and to the top of this tab. Look for it on every plant and seat, under each job in Care, in the Plant Doctor and under tonight’s bowl. Tell Claude, under Your changes, and Ask Claude about it, on an entry in Plant trouble, go the same way now. It takes a few minutes to set up, once: <button class="linkish" data-go="care" data-anchor="mailSec">Notes to Claude, in Care</button>.<br><br>Plant trouble: when a plant struggles or dies, tap its pod and choose Struggling or lost? Log what you see, the roots, gnats, the day and a photo. The book says what to look at next, asks again in three days, and counts what repeats. October’s three bean losses are already in, so add the one that’s failing now, and any others you remember, from Plant trouble on the Care tab. It counts and never guesses at a cause, and nothing on your maps moved.<br><br>Care also has a fungus gnat guide, with a date for every round and what to watch for with the cat.<br><br>Still new from the last updates: Send to The Landing, Change this pod, thirteen plants on the Ideas tab, and Parts and supplies under Care. Two things there are worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
@@ -1670,13 +1670,15 @@
   }
   function gnatDate(i, v) { const g = gnatPlan(); if (!v || v > todayISO() || i !== g.r.length - 1 || (i && v < g.r[i - 1])) { refreshSheet(); toast('Pick a day after the round before it.'); return; } gnatDid(() => { const r = g.r.slice(); r[i] = v; CAMP.gnats = r; store.set('camp', CAMP); }); }
 
-  /* A line under the Today strip, only when something is due: a plant to look at again, or a gnat round. */
+  /* A line under the Today strip, only when something is due or stuck: a plant to look at again, a gnat round, or a task
+     that hasn't gone to The Landing. */
   function renderWatch() {
     const el = $('watchDue'); if (!el) return;
     const t = todayISO(), out = trOpenLog().filter(c => trDue(c) && ago(c.look) <= 14).map(c => '<button data-act="trOpen" data-id="' + esc(c.id) + '"><b>Look again:</b> ' + esc(trName(c)) + (parse(c.at) ? ', ' + esc(seatName(c.at, true)) : '') + '</button>');
     const g = gnatPlan();
     if (g.due) out.push('<button data-act="gnGuide"><b>Gnats:</b> round ' + (g.r.length + 1) + (g.next < t ? ' was due ' + fmtDate(g.next) : ' is due today') + '</button>');
     else if (g.checkDue) out.push('<button data-act="gnGuide"><b>Gnats:</b> time to count the card</button>');
+    const ln = landStuck(); if (ln) out.push('<button data-go="care" data-anchor="landSec"><b>The Landing:</b> ' + plural(ln, 'task hasn’t', 'tasks haven’t') + ' gone yet</button>');
     out.push(...swWatch());   // something to sow, or to move up
     el.hidden = !out.length; el.innerHTML = out.join('');
   }
@@ -3573,57 +3575,68 @@
      Add a reminder form leaves a note in its inbox, { kind: 'capture', ref: 'add/reminder', value: {t, due, time,
      repeat} }; The Landing shows the note at once (on its day at the top of Today, and in Loops until then) and
      Claude's next pass files it as a reminder. A task sent from here is that same note, travelling the way The
-     Landing's own taps do: sealed with The Landing's key (AES-GCM, the envelope in its site/app.js) and posted to its
-     relay, whose messages The Landing's site keeps a sealed copy of. The key is read from this phone, where The
-     Landing keeps it (tl.key) once it has been opened in this browser; it is never copied, kept or backed up here.
-     Without it a task can still be copied into Tell The Landing. What was sent, and whether it went, is pb:landing.
-     Keep the envelope, the address and the note in step with The Landing's site/app.js (sealGroup, aadOf, setKey,
-     sendTo), site/page.js (addInbox, remsave) and tools/landing_sync.py (check_op). */
-  const LD = { relay: 'https://ntfy.sh/', copy: '/the-landing/data/sync.json', tz: 'America/New_York', chunk: 2700 };
+     Landing's own taps do: sealed with The Landing's key (AES-GCM, the envelope in its site/app.js) and handed to
+     GitHub, which starts The Landing's site workflow with it. That job keeps the task and puts it in the sealed copy
+     The Landing's site carries. Both apps used a public relay (ntfy.sh) until it stopped taking messages from web pages
+     on December 16, 2026. The Landing moved to GitHub on December 23 (its PR 29), and this followed.
+     Both keys are The Landing's. They're read where it keeps them on this phone and never copied, kept, shown or backed
+     up here: tl.key seals a task, and tl.gh is the GitHub key Josh pastes in at the top of The Landing's Today, which
+     can start that app's own jobs and nothing else. Without tl.key a task can still be copied into Tell The Landing.
+     A task stays in pb:landing until GitHub has it, however long that takes, and Care says what it's waiting for. The
+     app never drops one that hasn't gone. Only Josh can let it go.
+     Keep the envelope, the handover and the note in step with The Landing's site/app.js (sealGroup, aadOf, setKey,
+     handOver), site/page.js (addInbox, remsave), tools/take_taps.py and tools/landing_sync.py (check_op). */
+  const LD = { hand: 'https://api.github.com/repos/Hectrvictorious/the-landing/actions/workflows/site.yml/dispatches', home: '/the-landing/', copy: '/the-landing/data/sync.json', tz: 'America/New_York', chunk: 2700, room: 60000 };   // room: GitHub takes 65,535 characters at once
   const LD_PART = [['', 'Any time'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening']];
   const LD_REP = [['', 'Just once'], ['daily', 'Every day'], ['weekly', 'Every week'], ['monthly', 'Every month']];
-  const LD_WAIT = [20000, 60000, 300000, 600000];   // the relay limits each address; when it says "not now", wait longer each time
-  const LW = { busy: false, refused: 0, until: 0, t: 0, checked: 0 };
+  const LD_WAIT = [60000, 300000, 900000, 3600000];   // when GitHub says "not now", wait longer each time
+  const LD_AGAIN = [20 * 60000, 36e5, 3 * 36e5];      // how long a task GitHub took may be missing from The Landing's copy before it goes again
+  const LW = { busy: false, why: '', no: 0, until: 0, t: 0, checked: 0, gh: '', again: new Set() };
+  /* The Landing remembers for three weeks which tasks it has, so inside that time one can go again, even out of a
+     restored backup, and still arrive once. An older one that never went waits for Josh to say so. */
+  const landOld = x => Date.now() - (Date.parse(x.d.at) || x.ts) > 20 * 864e5;
   let LAND = [];
-  function loadLand() { const o = store.get('landing', null); LAND = o && Array.isArray(o.sent) ? o.sent.filter(x => x && x.id && x.p && x.d && x.t && x.due) : []; }
+  /* Two kinds from before 2026.12.23b wait again. One hadn't gone in a week, was marked 'stale' and was never tried
+     again. The other reads 'sent', but went to an address The Landing had left on December 12, 2026, so it may never
+     have been seen. */
+  function loadLand() {
+    const o = store.get('landing', null); LAND = o && Array.isArray(o.sent) ? o.sent.filter(x => x && x.id && x.p && x.d && x.t && x.due) : [];
+    LAND.forEach(x => { if (!x.n && (x.st === 'stale' || (x.st === 'sent' && x.at > Date.UTC(2026, 11, 12, 15) && !landOld(x)))) x.st = 'wait'; });
+  }
   loadLand();
-  function keepLand(fresh) { LAND = LAND.slice(-40); const v = { v: 1, sent: LAND }; if (fresh) store.set('landing', v); else store.raw('landing', v); }   // only a new task counts as something to back up
+  const landOne = id => LAND.find(x => x.id === id);
+  /* Every change starts from what's stored, so two open copies of the app can't undo each other. Past 40 tasks the
+     oldest that went make way. One that hasn't gone never does. */
+  function keepLand(fn, fresh) {
+    loadLand(); fn();
+    while (LAND.length > 40) { const i = LAND.findIndex(ldGone); if (i < 0) break; LAND.splice(i, 1); }
+    const v = { v: 1, sent: LAND }; if (fresh) store.set('landing', v); else store.raw('landing', v);   // only a new task counts as something to back up
+  }
   const ldB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const ldUn64 = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
   const ldRid = n => ldB64(crypto.getRandomValues(new Uint8Array(n)));
   async function ldHex(bytes) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), x => x.toString(16).padStart(2, '0')).join(''); }
   async function ldFetch(url, opts, ms) { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms || 12000); try { return await fetch(url, Object.assign({ signal: ctl.signal }, opts || {})); } finally { clearTimeout(tm); } }
-  /* The Landing's key, as The Landing keeps it on this phone: 32 random bytes, base64url. */
-  function landRaw() {
-    if (!isSite() || !(window.crypto && crypto.subtle)) return null;
-    let v = null; try { v = JSON.parse(localStorage.getItem('tl.key') || 'null'); } catch (e) { v = null; }
-    return typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v) ? v : null;
-  }
+  /* What The Landing keeps on this phone under its own names. */
+  function landHas(k) { try { return isSite() && window.crypto && crypto.subtle ? JSON.parse(localStorage.getItem('tl.' + k) || 'null') : null; } catch (e) { return null; } }
+  /* Its key: 32 random bytes, base64url. */
+  function landRaw() { const v = landHas('key'); return typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v) ? v : null; }
+  /* Its GitHub key. Only the kind made for one repository, the only kind it takes. */
+  function landGh() { const v = landHas('gh'); return v && typeof v.key === 'string' && /^github_pat_[A-Za-z0-9_]{20,250}$/.test(v.key) ? v.key : null; }
   let LK = null;
   async function landKey() {
     const raw = landRaw(); if (!raw) return null;
     if (LK && LK.raw === raw) return LK;
-    const bytes = ldUn64(raw); if (bytes.length !== 32) return null;
-    const hex = s => ldHex(new TextEncoder().encode(s)), topic2 = 'tl' + (await hex('relay2:' + raw)).slice(0, 30);
-    LK = { raw, key: await crypto.subtle.importKey('raw', bytes, { name: 'AES-GCM' }, false, ['encrypt']), fp: (await ldHex(bytes)).slice(0, 8), topic: 'tl' + (await hex('topic:' + raw)).slice(0, 22), topic2, check: (await hex('relay check:' + topic2)).slice(0, 16), moved: false };
+    const bytes = ldUn64(raw);
+    LK = { raw, key: await crypto.subtle.importKey('raw', bytes, { name: 'AES-GCM' }, false, ['encrypt']), fp: (await ldHex(bytes)).slice(0, 8) };
     return LK;
   }
-  /* The Landing's site keeps a sealed copy of recent taps, and in it a short check of the relay address it reads. */
-  async function ldCopy() { const r = await ldFetch(LD.copy + '?t=' + Date.now(), { cache: 'no-store' }, 15000); if (!r.ok) throw new Error('no copy: ' + r.status); return await r.json() || {}; }
-  /* Where The Landing reads taps. On December 12, 2026 it moved from its first address to a private one. It notes the
-     move on this phone (tl.moved) once its site shows it has that address too; if it hasn't been opened here since, ask
-     its site the same way. Until then taps go to the first address, as The Landing's own do. */
-  async function landTo(K) {
-    let moved = 0; try { moved = JSON.parse(localStorage.getItem('tl.moved') || '0'); } catch (e) { moved = 0; }
-    if (!moved && !K.moved) K.moved = (await ldCopy()).relay === K.check;
-    return moved || K.moved ? K.topic2 : K.topic;
-  }
   /* One tap, sealed as The Landing seals its own: what the envelope says in the clear is bound to its contents. */
-  async function landSeal(K, x) {
-    const te = new TextEncoder(), body = te.encode(JSON.stringify({ id: x.id, ts: x.ts, w: 'set', p: x.p, d: x.d }));
+  async function landSeal(K, x, ts) {
+    const te = new TextEncoder(), body = te.encode(JSON.stringify({ id: x.id, ts, w: 'set', p: x.p, d: x.d }));
     const n = Math.max(1, Math.ceil(body.length / LD.chunk)), out = [];
     for (let i = 0; i < n; i++) {
-      const e = { v: 1, fp: K.fp, id: x.id + '.' + i, k: 'o', ts: x.ts, g: x.id, i, n };
+      const e = { v: 1, fp: K.fp, id: x.id + '.' + i, k: 'o', ts, g: x.id, i, n };
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(['L1', e.fp, e.id, e.k, e.ts, e.g, e.i, e.n].join('|')) }, K.key, body.subarray(i * LD.chunk, (i + 1) * LD.chunk));
       e.iv = ldB64(iv); e.ct = ldB64(new Uint8Array(ct)); out.push(e);
@@ -3638,54 +3651,85 @@
   const landNote = x => ({ at: new Date().toISOString(), day: ldYMD(), handled: false, kind: 'capture', text: 'Reminder: ' + x.t + ' (' + ldWhen(x) + '). From the Plant Book, for the Gardyn towers.', ref: 'add/reminder', value: JSON.stringify({ t: x.t, due: x.due, time: x.time, repeat: x.repeat }) });
   function landAdd(task) {
     const x = { id: ldRid(12), ts: Date.now(), p: 'inbox/' + ldRid(15), t: task.t, due: task.due, time: task.time || '', repeat: task.repeat || '', from: task.from || '', st: 'wait' };
-    x.d = landNote(x); LAND.push(x); keepLand(true);
-    return x;
+    x.d = landNote(x); keepLand(() => { LAND.push(x); }, true); loadLand();
+    return landOne(x.id);   // nothing, when this browser isn't keeping what the app saves
   }
-  /* Send what's waiting. With no signal it stays on this phone and goes on the next try: when the app opens or comes
-     back to the screen, when the phone finds a connection, and once a minute while something waits. */
+  const ldGone = x => x.st === 'sent' || x.st === 'kept';
+  const landAsks = x => x.st === 'stale' || (x.st === 'wait' && landOld(x));
+  const landDue = x => (x.st === 'wait' && !landOld(x)) || (x.st === 'sent' && LW.again.has(x.id));
+  /* Hand GitHub what's waiting, all together. If it can't go it stays on this phone for the next try: when the app opens
+     or comes back to the screen, when the phone finds a connection, and once a minute while something waits. */
   async function landFlush() {
     clearTimeout(LW.t);
-    if (LW.busy || !LAND.some(x => x.st === 'wait')) return;
-    const K = await landKey().catch(() => null); if (!K) return;
+    const gh = landGh(); if (LW.busy || !gh || !landRaw() || !LAND.some(landDue)) return;
+    if (gh !== LW.gh) { LW.gh = gh; LW.why = ''; LW.no = LW.until = 0; }   // a new key gets its try at once
     if (Date.now() < LW.until) { LW.t = setTimeout(landFlush, LW.until - Date.now() + 300); return; }
-    LW.busy = true; let moved = false;
+    LW.busy = true; if (!LW.why) landPaint();
+    const going = new Map(), envs = []; let took = false;
+    const later = (why, ms) => { LW.why = why; LW.until = Date.now() + Math.max(ms || 0, why === 'key' ? 36e5 : LD_WAIT[Math.min(LW.no++, LD_WAIT.length - 1)]); };
     try {
-      const to = await landTo(K);
-      for (const x of LAND.filter(y => y.st === 'wait')) {
-        if (Date.now() - x.ts > 7 * 864e5) { x.st = 'stale'; moved = true; continue; }   // a week late, it would only confuse The Landing
-        let ok = true;
-        for (const e of await landSeal(K, x)) {
-          const r = await ldFetch(LD.relay + to, { method: 'POST', body: JSON.stringify(e) });
-          if (r.status === 429) { const w = LD_WAIT[Math.min(LW.refused++, LD_WAIT.length - 1)]; LW.until = Date.now() + w; LW.t = setTimeout(landFlush, w + 300); ok = false; break; }
-          if (!r.ok) { ok = false; break; }
-        }
-        if (!ok) break;
-        LW.refused = 0; x.st = 'sent'; x.at = Date.now(); moved = true;
+      const K = await landKey(); let room = LD.room;
+      for (const x of LAND.filter(landDue)) {
+        const ts = Date.now() - x.ts > 7 * 864e5 ? Date.now() : x.ts;   // The Landing turns away anything stamped more than 15 days ago
+        const e = await landSeal(K, x, ts), size = JSON.stringify(JSON.stringify(e)).length; if (size > room) continue;
+        room -= size; going.set(x.id, ts); envs.push(...e);
       }
-    } catch (e) { /* no signal: it waits on this phone */ }
+      const r = going.size && await ldFetch(LD.hand, { method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Authorization: 'Bearer ' + gh, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: { taps: JSON.stringify(envs) } }) }, 20000);
+      if (r && r.ok) {
+        took = true; LW.why = ''; LW.no = 0;
+        keepLand(() => LAND.forEach(x => { if (going.has(x.id)) { x.st = 'sent'; x.ts = going.get(x.id); x.at = Date.now(); x.n = (x.n || 0) + 1; LW.again.delete(x.id); } }));
+      } else if (r) {
+        let said = ''; try { said = String((await r.json()).message || ''); } catch (e) { said = ''; }
+        const rest = (+r.headers.get('retry-after') || 0) * 1000, full = r.status === 429 || (r.status === 403 && (rest || r.headers.get('x-ratelimit-remaining') === '0' || /rate limit|abuse|temporar/i.test(said)));
+        later(full ? 'busy' : [401, 403, 404].includes(r.status) ? 'key' : String(r.status), rest);
+      }
+    } catch (e) {   // no signal, unless this site still answers: then it's GitHub that doesn't
+      if (await ldFetch('./?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' }, 8000).then(r => r.ok, () => false)) later('silent'); else LW.why = 'signal';
+    }
     LW.busy = false;
-    if (moved) { keepLand(false); landChanged(); if (LAND.some(x => x.st === 'wait') && Date.now() >= LW.until) LW.t = setTimeout(landFlush, 300); }
+    if (took) { landChanged(); if (LAND.some(landDue)) LW.t = setTimeout(landFlush, 300); } else landPaint();
   }
-  /* The relay forgets a message after about 12 hours, so The Landing's site keeps a sealed copy of recent taps. One
-     that copy still lacks three hours on goes out again, as The Landing does with its own. It's the same note with
-     the same id, so it can't arrive twice. */
+  /* Sent by a tap: whatever stopped the last one is old news, unless GitHub asked to be left alone for a while. */
+  function landTry() { if (Date.now() >= LW.until) LW.why = ''; landChanged(); return landFlush(); }
+  /* GitHub saying yes isn't the end of it: The Landing's site shows what it has in its sealed copy, a few minutes later,
+     and keeps it there six days. One that isn't in it goes again, up to three times. It's the same note with the same
+     id, so it can't arrive twice. */
   async function landCheck(force) {
-    const out = LAND.filter(x => x.st === 'sent'); if (!out.length || !isSite()) return;
-    if (!force && Date.now() - LW.checked < 10 * 60000) return;
-    LW.checked = Date.now();
+    const now = Date.now(), look = x => (x.st === 'sent' || (x.st === 'stale' && x.n)) && now - x.at < 5 * 864e5;
+    if (!isSite() || !LAND.some(look) || (!force && now - LW.checked < 10 * 60000)) return;
+    LW.checked = now;
     let have = null;
-    try { const j = await ldCopy(); have = new Set((Array.isArray(j.events) ? j.events : []).map(e => e && e.g)); } catch (e) { have = null; }
+    try { const r = await ldFetch(LD.copy + '?t=' + now, { cache: 'no-store' }, 15000), j = r.ok ? await r.json() : null; if (j && Array.isArray(j.events)) have = new Set(j.events.map(e => e && e.g)); } catch (e) { have = null; }
     if (!have) return;
-    const now = Date.now(); let again = false;
-    out.forEach(x => { if (have.has(x.id)) x.st = 'kept'; else if (now - x.at > 3 * 36e5 && now - x.ts < 3 * 864e5) { x.st = 'wait'; again = true; } });
-    keepLand(false); landChanged();
-    if (again) landFlush();
+    LW.again.clear();
+    keepLand(() => LAND.filter(look).forEach(x => {
+      const n = x.n || 1;
+      if (have.has(x.id)) x.st = 'kept';
+      else if (now - x.at > LD_AGAIN[Math.min(n, LD_AGAIN.length) - 1]) { if (n > LD_AGAIN.length) x.st = 'stale'; else LW.again.add(x.id); }
+    }));
+    landChanged();
+    if (LW.again.size) landFlush();
   }
-  function landChanged() { if (!$('view-care').hidden) renderCare(); if (SHEET && SHEET.kind === 'land') refreshSheet(); }
-  const ldGone = x => x.st === 'sent' || x.st === 'kept' || (x.st === 'wait' && x.at);   // a resend in progress still counts as sent
-  const ldLive = x => x.st !== 'stale' && (x.repeat || x.due >= todayISO());
+  const landNow = () => LW.busy && !LW.why;   // on its way for the first time; a later try is quiet, and the reason stays up until it goes
+  /* Why a task is still on this phone, and what gets it moving. */
+  const LN_WHY = {
+    link: 'The Landing isn’t set up in this browser yet. Open it here once (on its Horizon page, tap Open in Chrome), and tasks go by themselves.',
+    step: 'Tasks go through GitHub now, and that takes one step, once. It’s at the top of Today in The Landing, and it covers the Plant Book too. If you don’t see it there, check anything off in The Landing and it comes up.',
+    key: 'GitHub turned The Landing’s key away. The step for a new one comes up at the top of Today in The Landing. If you don’t see it there, check anything off in The Landing and look again in an hour.',
+    busy: 'GitHub is busy. It tries again by itself.',
+    silent: 'GitHub isn’t answering. It tries again by itself.',
+    signal: 'There’s no signal. It goes by itself when there is.'
+  };
+  const landWhy = () => !landRaw() ? 'link' : !landGh() ? 'step' : LW.why;
+  const landSays = () => { const w = landWhy(); return LN_WHY[w] || (w ? 'GitHub answered with a ' + w + '. It tries again by itself. If this is still here tomorrow, tell Claude that number.' : 'It goes by itself in a moment.'); };
+  const landFix = cls => ['link', 'step', 'key'].includes(landWhy()) ? '<a class="btn small' + (cls || '') + '" href="' + LD.home + '" target="_blank" rel="noopener">Open The Landing</a>' : '';
+  /* The ones to point out on the Towers tab: stuck until Josh does something, or here for more than a day. */
+  const landStuck = () => !isSite() ? 0 : LAND.filter(x => landAsks(x) || (x.st === 'wait' && (landFix() || Date.now() - x.ts > 864e5))).length;
+  function landPaint() { renderWatch(); if (!$('view-care').hidden) renderLand(); if (SHEET && SHEET.kind === 'land' && SHEET.sent) refreshSheet(); }
+  function landChanged() { if (!$('view-care').hidden) renderCare(); landPaint(); }
+  const ldLive = x => x.repeat || x.due >= todayISO();
   function landFor(from) { for (let i = LAND.length - 1; i >= 0; i--) if (LAND[i].from === from && ldLive(LAND[i])) return LAND[i]; return null; }
-  const ldSaid = x => (ldGone(x) ? 'On The Landing for ' : 'Waiting to go to The Landing, for ') + ldWhen(x) + '.';
+  const ldSaid = x => (x.st === 'kept' ? 'On The Landing for ' : ldGone(x) ? 'Sent to The Landing, for ' : 'Waiting to go to The Landing, for ') + ldWhen(x) + '.';
 
   /* The sheet: the same three questions The Landing's own reminder form asks. */
   function landOpen(pre) {
@@ -3701,15 +3745,15 @@
     if (S.sug !== addDays(t, 7)) days.push([addDays(t, 7), 'In a week']);
     let h = '<div><div class="eyebrow">The Landing</div><h2 id="sheetTitle">Send it to your day</h2><p class="small" style="margin:4px 0 0">A reminder on The Landing, your daily page: on its day it sits at the top of Today, and it waits in Loops until then.' + (S.head ? ' ' + esc(S.head) : '') + '</p></div><div class="land">';
     if (x) {
-      const went = ldGone(x);
-      h += '<p class="mu-st ' + (went ? 'ok' : 'warn') + '" role="status"><b>' + esc(x.t) + '</b><br>' + esc(went ? 'Sent for ' + ldWhen(x) + '. The Landing shows it the next time it opens, and Claude files it at its next pass.' : 'Saved on this phone for ' + ldWhen(x) + '. It goes to The Landing as soon as there’s a signal.') + '</p>';
-      h += '<div class="btnrow"><button class="btn small primary" data-act="lnDone">Done</button><button class="btn small ghost" data-act="lnAgain">Send another</button></div>';
+      const went = ldGone(x), fix = went ? '' : landFix(' primary');
+      h += '<p class="mu-st ' + (went ? 'ok' : landNow() ? '' : 'warn') + '" role="status"><b>' + esc(x.t) + '</b><br>' + esc(x.st === 'kept' ? 'It’s on The Landing for ' + ldWhen(x) + '.' : went ? 'Sent for ' + ldWhen(x) + '. The Landing shows it in a few minutes, and Claude files it at its next pass.' : landNow() ? 'Sending it for ' + ldWhen(x) + '…' : 'Saved on this phone for ' + ldWhen(x) + '. ' + landSays()) + '</p>';
+      h += '<div class="btnrow">' + fix + '<button class="btn small' + (fix ? '' : ' primary') + '" data-act="lnDone">Done</button><button class="btn small ghost" data-act="lnAgain">Send another</button></div>';
     } else {
       h += '<label class="mu-note" for="lnT"><span>What should it say?</span><input id="lnT" type="text" maxlength="150" autocomplete="off" placeholder="Tank Refresh (fruiting tower)" value="' + esc(S.t) + '"></label>';
       h += '<div class="ln-q"><span>Which day?</span><div class="dchips">' + days.map(d => chip('lnDay', d[0], d[1], S.due === d[0], d[2])).join('') + '</div><input id="lnDue" type="date" min="' + t + '" value="' + esc(S.due) + '" aria-label="The day"></div>';
       h += '<div class="ln-q"><span>What part of the day?</span><div class="dchips">' + LD_PART.map(p => chip('lnTime', p[0] || 'any', p[1], S.time === p[0])).join('') + '</div></div>';
       h += '<div class="ln-q"><span>Does it repeat?</span><div class="dchips">' + LD_REP.map(p => chip('lnRep', p[0] || 'once', p[1], S.repeat === p[0])).join('') + '</div></div>';
-      if (key) h += '<div class="btnrow"><button class="btn small primary" data-act="lnSend">Send to The Landing</button><button class="btn small ghost" data-act="lnDone">Cancel</button></div><p class="small muted mu-foot">It goes straight from this phone, sealed with The Landing’s own key, which the Plant Book reads where The Landing keeps it and never stores.</p>';
+      if (key) h += '<div class="btnrow"><button class="btn small primary" data-act="lnSend">Send to The Landing</button><button class="btn small ghost" data-act="lnDone">Cancel</button></div><p class="small muted mu-foot">It goes from this phone by way of GitHub, sealed so only The Landing can read it. The Plant Book uses The Landing’s own keys where The Landing keeps them, and never stores them.</p>';
       else h += '<p class="mu-st warn">' + (site ? 'The Landing isn’t set up in this browser yet, so the Plant Book can’t reach it. Open The Landing here once (on its Horizon page, tap Open in Chrome), and this sends straight to it. Until then, copy it into Tell The Landing.' : 'Sending to The Landing works in the Plant Book on your phone. Here, copy it into Tell The Landing.') + '</p><div class="btnrow"><button class="btn small primary" data-act="lnCopy">Copy it</button><button class="btn small ghost" data-act="lnDone">Cancel</button></div>';
     }
     showSheet(h + '</div>', S);
@@ -3723,16 +3767,19 @@
   async function landSend() {
     const S = SHEET; if (!S || S.kind !== 'land' || S.sent) return;
     const v = landRead(S); if (!v) return;
-    const x = landAdd(v); S.sent = x.id; refreshSheet();
-    await landFlush();
-    if (!(SHEET && SHEET.kind === 'land' && SHEET.sent === x.id)) toast(ldGone(x) ? 'Sent to The Landing.' : 'Saved. It goes to The Landing when there’s a signal.', 3000);   // the sheet says so itself while it's open
+    const x = landAdd(v); if (!x) { toast('This browser isn’t keeping anything for the app, so this can’t wait here. Write it in The Landing instead.', 5000); return; }
+    S.sent = x.id; await landTry();
+    const y = landOne(x.id); if (y && !(SHEET && SHEET.kind === 'land' && SHEET.sent === x.id)) toast(ldGone(y) ? 'Sent to The Landing.' : 'Saved, but it hasn’t gone yet. Care, under The Landing, says why.', 3500);   // the sheet says so itself while it's open
   }
-  function landCopy() {
-    const S = SHEET; if (!S || S.kind !== 'land') return;
-    const v = landRead(S); if (!v) return;
+  /* The words to paste somewhere else: from the sheet, or for one that's waiting. */
+  function landCopy(x) {
+    const S = SHEET, v = x || (S && S.kind === 'land' ? landRead(S) : null); if (!v) return;
     const text = 'Don’t let me forget: ' + v.t + ', ' + ldWhen(v) + '. (From the Plant Book, for the Gardyn towers.)';
-    copyText(text, () => toast('Copied. Paste it into Tell The Landing.', 3000), () => toast(text, 6000));
+    copyText(text, () => toast(x ? 'Copied. Once it’s pasted somewhere else, let it go here so it doesn’t go twice.' : 'Copied. Paste it into Tell The Landing.', x ? 4500 : 3000), () => toast(text, 6000));
   }
+  /* Josh's word on one that's waiting: send it after all, or let it go. */
+  function landGo(id) { keepLand(() => { const x = landOne(id); if (x) { x.st = 'wait'; x.ts = Date.now(); x.d.at = new Date().toISOString(); x.d.day = ldYMD(); delete x.at; delete x.n; } }); landTry(); }
+  function landLet(id) { if (LW.busy) { toast('It’s on its way right now. Look again in a moment.', 3000); return; } keepLand(() => { LAND = LAND.filter(x => x.id !== id || ldGone(x)); }, true); landChanged(); toast('Let go.'); }
   function landBack() {
     const S = SHEET; if (!S || S.kind !== 'land' || !S.back) { hideSheet(); return; }
     const top = S.backTop; SHEET = S.back; refreshSheet(); $('sheet').scrollTop = top;
@@ -3760,14 +3807,23 @@
     const x = landFor(from);
     return '<div class="ln-row' + (quiet ? ' quiet' : '') + '"><button class="' + (quiet ? 'linkish' : 'btn small ghost') + '" data-act="' + act + '"' + attrs + '>Send to The Landing</button>' + (x ? '<span class="small muted">' + esc(ldSaid(x)) + '</span>' : '') + '</div>';
   }
+  function landItem(x) {
+    const id = ' data-id="' + esc(x.id) + '"', asks = landAsks(x), went = ldGone(x), off = landNow() && !asks && !went;
+    return '<div class="ln-it"><span><b>' + esc(x.t) + '</b><span class="small">' + esc(ldWhen(x)) + '</span>' + (asks ? '<span class="small">' + (x.st === 'stale' ? 'GitHub took it four times, and it never showed up on The Landing. Tell Claude.' : 'It’s from ' + fmtDate(x.d.day) + ', so it goes only if you say so.') + '</span>' : '') + '</span>' +
+      '<span class="chip ' + (went ? 'ok' : off ? '' : 'wait') + '">' + (x.st === 'kept' ? 'Arrived' : went ? 'Sent' : off ? 'Sending' : 'Waiting') + '</span>' +
+      (went || off ? '' : '<span class="ln-do">' + (asks ? '<button class="linkish" data-act="lnGo"' + id + '>Send it now</button>' : '') + '<button class="linkish" data-act="lnWords"' + id + '>Copy it</button><button class="linkish" data-act="lnLet"' + id + '>Let it go</button></span>') + '</div>';
+  }
   function renderLand() {
     const el = $('landCard'); if (!el) return;
-    const key = landRaw(), wait = LAND.filter(x => x.st === 'wait' && !x.at).length, recent = LAND.slice(-6).reverse();
-    $('landCount').textContent = wait ? wait + ' waiting' : '';
-    let h = '<p class="small" style="margin:0">Send a Gardyn job to The Landing, your daily page, and it sits at the top of Today on its day. Send to The Landing is on each job above, under Harvest on every plant on the towers, and on the picking round.' + (key || !isSite() ? '' : ' The Landing isn’t set up in this browser yet: open it here once, and the Plant Book can send to it.') + '</p>';
-    h += '<div class="btnrow"><button class="btn small primary" data-act="lnNew">Write a task</button></div>';
-    if (recent.length) h += '<div class="ln-sent"><div class="eyebrow">Sent lately</div>' + recent.map(x => { const st = x.st === 'stale' ? ['', 'Didn’t go'] : ldGone(x) ? ['ok', 'Sent'] : ['wait', 'Waiting']; return '<div class="ln-it"><span><b>' + esc(x.t) + '</b><span class="small">' + esc(ldWhen(x)) + '</span></span><span class="chip ' + st[0] + '">' + st[1] + '</span></div>'; }).join('') + '</div>';
-    el.innerHTML = h;
+    const here = LAND.filter(x => !ldGone(x)), went = LAND.filter(ldGone).slice(-6).reverse(), fix = isSite() ? landFix(' primary') : '';
+    $('landCount').textContent = here.length ? here.length + ' waiting' : '';
+    let h = '<p class="small" style="margin:0">Send a Gardyn job to The Landing, your daily page, and it sits at the top of Today on its day. Send to The Landing is on each job above, under Harvest on every plant on the towers, and on the picking round.</p>';
+    const n = (fix ? here : here.filter(landDue)).length;   // the ones the reason is about
+    if (fix || (isSite() && LW.why && n)) h += '<p class="mu-st warn">' + (n ? '<b>' + plural(n, 'task hasn’t', 'tasks haven’t') + ' gone yet.</b> ' : '') + esc(landSays()) + '</p>';
+    h += '<div class="btnrow">' + fix + '<button class="btn small' + (fix ? '' : ' primary') + '" data-act="lnNew">Write a task</button></div>';
+    if (here.length) h += '<div class="ln-sent"><div class="eyebrow">Waiting to go</div>' + here.map(landItem).join('') + '</div>';
+    if (went.length) h += '<div class="ln-sent"><div class="eyebrow">Sent lately</div>' + went.map(landItem).join('') + '</div>';
+    mailFill(el, h);
   }
 
   /* ----- Notes to Claude (Dec 23, 2026) -----
@@ -4360,9 +4416,9 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) mailDraft(); else { mailFlush(true); mailCheck(); } });
     window.addEventListener('storage', e => { if (e.key !== 'pb:mail' && e.key !== 'pb:mailkey') return; loadMail(); mailPaint(); if (e.key === 'pb:mailkey') { MB.why = ''; if (SHEET && SHEET.kind === 'mail') refreshSheet(); mailFlush(true); } });
     setInterval(() => { if (document.hidden) return; mailFlush(true); mailCheck(); }, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { landFlush(); landCheck(); if (!$('view-care').hidden) renderLand(); } });
-    window.addEventListener('storage', e => { if (e.key !== 'tl.key') return; if (!$('view-care').hidden) renderLand(); if (SHEET && SHEET.kind === 'land' && !SHEET.sent) refreshSheet(); landFlush(); });
-    setInterval(() => { if (!document.hidden && LAND.some(x => x.st === 'wait')) landFlush(); }, 60000);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (LW.why === 'key') LW.until = 0; landPaint(); landFlush(); landCheck(); });   // back from fixing the key, maybe
+    window.addEventListener('storage', e => { if (!['tl.key', 'tl.gh', 'pb:landing'].includes(e.key)) return; if (e.key === 'pb:landing') loadLand(); landPaint(); if (e.key === 'tl.key' && SHEET && SHEET.kind === 'land' && !SHEET.sent) refreshSheet(); landFlush(); });
+    setInterval(() => { if (document.hidden) return; landFlush(); landCheck(); }, 60000);
     window.addEventListener('hashchange', () => { if (/(?:^#|&)nexus=/.test(location.hash)) { nexusFromHash(); return; } const h = location.hash.slice(1); if (VIEWS.includes(h)) { if (sheetOpen()) hideSheet(true); showView(h); } else if (h === 'pick') { if (sheetOpen()) hideSheet(true); showView('towers'); pickSheet(); } else if (h === 'doctor') { if (sheetOpen()) hideSheet(true); showView('care', 'doctorSec'); } else if (h === 'notes') { if (sheetOpen()) hideSheet(true); showView('care', 'mailSec'); } else if (h === 'trouble') { if (sheetOpen()) hideSheet(true); showView('care', 'troubleSec'); } else if (h === 'gnats') { if (sheetOpen()) hideSheet(true); showView('care', 'campSec'); gnatSheet(true); } else if (/^p-/.test(h) && P.plants[h.slice(2)]) { if (sheetOpen()) hideSheet(true); showView('plants'); plantSheet(h.slice(2)); } else { const sm2 = /^seat-([SF](?:10|[1-9])[LCR])$/.exec(h); if (sm2) { if (sheetOpen()) hideSheet(true); openSeat(sm2[1]); } } });
     window.addEventListener('popstate', () => { if (sheetOpen()) hideSheet(true); });
     document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { if (sheetOpen()) hideSheet(); showView(t.dataset.view); }));
@@ -4550,6 +4606,9 @@
       else if (act === 'lnDay' || act === 'lnTime' || act === 'lnRep') { if (!SHEET || SHEET.kind !== 'land') return; const v = a.dataset.v; if (act === 'lnDay') SHEET.due = v; else if (act === 'lnTime') SHEET.time = v === 'any' ? '' : v; else SHEET.repeat = v === 'once' ? '' : v; refreshSheet(); }
       else if (act === 'lnSend') landSend();
       else if (act === 'lnCopy') landCopy();
+      else if (act === 'lnWords') { const x = landOne(a.dataset.id); if (x) landCopy(x); }
+      else if (act === 'lnGo') landGo(a.dataset.id);
+      else if (act === 'lnLet') { if (!a.dataset.armed) { a.dataset.armed = '1'; a.textContent = 'Tap again to let it go'; return; } landLet(a.dataset.id); }
       else if (act === 'lnAgain') { if (SHEET && SHEET.kind === 'land') { SHEET.sent = ''; refreshSheet(); } }
       else if (act === 'lnDone') landBack();
       else if (act === 'chSee') seeSeat(a.dataset.slot);

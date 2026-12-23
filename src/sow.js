@@ -126,7 +126,7 @@ P.sow = {
   /* Something Josh said, or the book's own note, that bears on what goes in next. */
   say: {
     borage: { p: 'catnip', t: 'On November 23 you were thinking of catnip for this seat, once the borage has flowered.' },
-    'cuke-1': { t: 'On December 22 you asked about growing the next one on the salad tower. That can wait: the seat only matters when it moves up.' },
+    'cuke-1': { t: 'On December 23 you chose the salad tower for the next one: row 10 center, on January 23.' },
     'tom-1': { t: 'Before you start two: the book’s note is that one tomato instead of two would free four outer pods.' },
     'tom-2': { t: 'Before you start two: the book’s note is that one tomato instead of two would free four outer pods.' }
   },
