@@ -43,10 +43,10 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
   it usually is and what to do),
   your fixes, and the door to **Parts and supplies**.
 - **Ideas**: the house rule at the top (grow what keeps giving; one-harvest crops are better bought
-  unless they earn a seat another way, and which plants on the towers are the exceptions); 43 plants
-  to try: Gardyn's catalog, plus 14 from outside it (ice plant, oyster leaf and miner's lettuce, then
+  unless they earn a seat another way, and which plants on the towers are the exceptions); 56 plants
+  to try: Gardyn's catalog, plus 24 from outside it (ice plant, oyster leaf and miner's lettuce, then
   on Nov 7 minutina, Vietnamese coriander, Catalogna chicory, spigarello, Magenta and Rex lettuce, Lemon
-  Gem marigold, African blue basil, spilanthes, land cress and the Mascotte bean, each checked against
+  Gem marigold, African blue basil, spilanthes, land cress and the Mascotte bean, then ten more on Dec 7, each checked against
   Gardyn's help-center plant list, Maine's Do Not Sell list and the ASPCA), with filters (including *Keeps giving*) and a starred shortlist; gear, open
   questions, the watch list; **the seed box** (what's on hand, and a to-buy list from low packets
   and the shortlist, ready to share or to hand to Muse in one request); and the door to the Forbidden Shelf.
@@ -80,7 +80,7 @@ phone, with photos in its IndexedDB.
 tab when there's something new and no backup for a week, and turns firmer after two. The app also
 asks Chrome to mark its storage as persistent. Copy-as-text and paste remain under *Other ways*.
 
-**Photos and the cut-size guide** (Nov 12, 2026): every plant has a freely licensed photo from
+**Photos and the cut-size guide** (Nov 12, 2026): every plant but the 13 ideas added on Dec 7 (they show their drawn icon) has a freely licensed photo from
 Wikimedia Commons or Flickr, chosen to show it at the stage you'd cut or pick it, cropped to 4:3
 (`site/img/<id>.webp`, 1024 wide) with a square thumbnail for the lists (`site/img/t/`). Each photo
 is credited under it (photographer, source, license, "cropped"); where the exact variety had no free

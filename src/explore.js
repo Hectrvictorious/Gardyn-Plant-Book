@@ -183,7 +183,7 @@ S('lemon-pepper', { name: 'Lemon Hot Pepper', latin: 'Capsicum annuum', group: '
   about: 'Teardrop peppers that ripen lemon-yellow, about 40,000 Scoville: cayenne heat.',
   harvest: ['Pick at about an inch long and half an inch wide, once yellow, for peak heat.'],
   care: ['Keep it warm, 70–85°F.', 'Pinch the first flower buds; hand-pollinate later ones.', 'A Plant Belt for the heavy fruit.'],
-  why: 'Golden fruit to match the yellow tomatoes and ground cherries, with real heat for salsa and hot sauce.',
+  why: 'Golden fruit to match the yellow tomatoes and ground cherries, with real heat for salsa and hot sauce. You ordered it once and the yCubes grew sweet banana peppers instead, so the real one is still untried.',
   src: [['Gardyn Help: Lemon Hot Pepper', GH(1786049)]],
   flav: { flavor: ['hot'], w: { pepper: 3 }, texture: ['crisp'], roles: ['pepper', 'color'], eat: 'Raw or cooked, finely chopped.', pairs: ['yellow-cherry-tomato', 'ground-cherry', 'cucumber'], kitchen: 'Fresh salsa, hot sauce.', warn: ['Cayenne-hot. Wear gloves to chop it, and keep your hands away from your eyes.'], flag: 'hot' } });
 
@@ -542,7 +542,7 @@ P.islandSources = [['Wikipedia: Green sauce', 'https://en.wikipedia.org/wiki/Gre
 /* ---------- Plant Doctor: what you see → what Gardyn says to do ---------- */
 P.doctor = [
   { id: 'tips', label: 'Dry, brown, crispy edges', title: 'Dry or brown leaf tips and edges',
-    likely: ['Tank Top-offs or Tank Refreshes running late: the plants keep recycling the same water and the nutrients drift out of balance.', 'Plant Food that isn’t Gardyn’s, or isn’t measured and dissolved first.', 'Dry room air.', 'If it’s whole outer or lowest leaves fading, that’s just age; on peppers and tomatoes the lowest leaves shrivel as a matter of course.'],
+    likely: ['Tank Top-offs or Tank Refreshes running late: the plants keep recycling the same water and the Plant Food in it drifts out of balance.', 'Plant Food that isn’t Gardyn’s, or isn’t measured and dissolved first.', 'Dry room air.', 'If it’s whole outer or lowest leaves fading, that’s just age; on peppers and tomatoes the lowest leaves shrivel as a matter of course.'],
     todo: ['Top off and Refresh on schedule instead of waiting (see Care).', 'Dissolve Gardyn Plant Food in water before it goes in, at the amount Kelby gives.', 'Aim for 65–82°F and 50–75% humidity; a small humidifier helps if the air stays dry.', 'Harvest regularly, leaving a third of the plant, and trim faded leaves.'],
     note: 'Gardyn says the lights being too bright is rarely the cause.',
     src: [['Gardyn Help: dried, burnt or crispy leaves', GH(4414465)]], fix: 'air' },
@@ -560,8 +560,8 @@ P.doctor = [
     src: [['Gardyn Help: sprouts turning yellow or dying', GH(4329473)], ['Gardyn Help: reviving yCubes from early Plant Food', GH(1778561)]] },
   { id: 'nosprout', label: 'It never sprouted', title: 'A yCube that never sprouted',
     likely: ['Plant Food stops seeds from sprouting.', 'Some seeds are just late: up to about six weeks.'],
-    todo: ['Move it to the Nursery, away from Plant Food, and give it time.', 'Gardyn’s sprout guarantee: yCubes that haven’t grown after 21 days earn replacement credits. Email support@mygardyn.com or use the site chat.', 'Retired rockwool can go into houseplant pots, but never back into the Gardyn once it has touched soil.'],
-    src: [['Gardyn Help: my yCube didn’t sprout', GH(1777921)]] },
+    todo: ['Move it to the Nursery, away from Plant Food, and give it time.', 'Gardyn’s Germination Guarantee: a yCube with no growth 21 days after its first watering is replaced, never refunded. In Kelby: your profile, Order History, the order, then Replace unsprouted yCubes under Need Help? Or email support@mygardyn.com.', 'Retired rockwool can go into houseplant pots, but never back into the Gardyn once it has touched soil.'],
+    src: [['Gardyn Help: my yCube didn’t sprout', GH(1777921)], ['Gardyn Help: yCubes that don’t grow are replaced, not refunded', GH(1799425)]] },
   { id: 'bolt', label: 'Tall, bitter, flowering', title: 'Bolting',
     likely: ['Heat, age or the light schedule. The stem stretches, the leaves dull and space out, and they turn tougher and more bitter.'],
     todo: ['Cut flower stems the moment they appear to slow it down; on herbs, pinch buds as they form.', 'Once it’s truly bolting it can’t be reversed: start a replacement yCube and enjoy the last of it.', 'Keep established plants at 68–82°F.'],
@@ -584,7 +584,7 @@ P.doctor = [
     src: [['Gardyn Help: Green algae', GH(1777217)]], fix: 'algae' },
   { id: 'stemroots', label: 'Roots on the stems', title: 'Bumps or roots growing from stems',
     likely: ['Adventitious roots: natural on peppers, eggplants, tomatoes, cucumbers, strawberries and basil.'],
-    todo: ['Leave them. Gardyn says they help the plant take up water and nutrients.'],
+    todo: ['Leave them. Gardyn says they help the plant take up water and Plant Food.'],
     src: [['Gardyn Help: Adventitious roots', GH(1785729)]] },
   { id: 'gnats', label: 'Small dark flies', title: 'Small dark flies on the wool', guide: 'gnats',
     likely: ['Fungus gnats: dark, delicate flies like tiny mosquitoes, about 1/16 to 1/8 inch long. They run over the wet rockwool and gather near the light.', 'The adults don’t hurt a plant. Their larvae, clear to white with a shiny black head, feed on roots.'],
@@ -658,7 +658,7 @@ P.tips = [
   { t: 'A plant struggling? Tap its pod, then Struggling or lost? The book asks again in three days and counts what repeats.', go: { view: 'care', anchor: 'troubleSec' } },
   { t: 'After a soap dunk, lights off for 4 hours, and wait 24 hours before you harvest.', go: { doctor: 'bugs' } },
   { t: 'Refresh a Tank early if you see yellowing between the veins or leaf-edge burn.', go: { doctor: 'yellow' } },
-  { t: 'Gardyn’s sprout guarantee: a yCube that hasn’t grown in 21 days earns replacement credits.', go: { doctor: 'nosprout' } },
+  { t: 'Gardyn’s Germination Guarantee: a yCube with no growth 21 days after its first watering is replaced, not refunded.', go: { doctor: 'nosprout' } },
   { t: 'Spent rockwool can go straight into garden soil, where it helps hold water.', go: { view: 'diy' } },
   { t: 'Green nasturtium seed pods steeped in seasoned vinegar make a peppery stand-in for capers.', go: { plant: 'nasturtium' } },
   { t: 'Borage: eat the flowers, pulled from their hairy green cups, and go easy on the leaves.', go: { plant: 'borage' } },
@@ -674,7 +674,7 @@ P.tips = [
   { t: 'All of Hancock County is inside Maine’s blister rust quarantine: no currants or gooseberries on Swan’s Island.', go: { forb: 'currants' } },
   { t: 'Lilies and daylilies can kill a cat, even the pollen or the water in the vase.', go: { forb: 'lilies' } },
   { t: 'Your purslane carries more oxalic acid, by weight, than rhubarb leaves. The dose makes the poison.', go: { forb: 'oxalic' } },
-  { t: 'An A1 mini left on for a month uses about as much power as printing all 70 pods. Switch it off between runs.', go: { view: 'diy', anchor: 'printSec' } },
+  { t: 'A printer left on for a month uses about as much power as printing all 70 pods. Switch it off between runs.', go: { view: 'diy', anchor: 'printSec' } },
   { t: 'A printed pod pays back its price at the first planting, its trash by the second, its carbon after about eleven.', go: { view: 'diy', anchor: 'printSec' } }
 ];
 P.tipSources = [['Gardyn Help: Soak Method', GH(1778497)]];
