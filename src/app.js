@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'Plant trouble: when a plant struggles or dies, tap its pod and choose Struggling or lost? Log what you see, the roots, gnats, the day and a photo. The book says what to look at next, asks again in three days, and counts what repeats. October’s three bean losses are already in, so add the one that’s failing now, and any others you remember, from Plant trouble on the Care tab. It counts and never guesses at a cause, and nothing on your maps moved.<br><br>Care also has a fungus gnat guide, with a date for every round and what to watch for with the cat.<br><br>Still new from the last updates: Send to The Landing, Change this pod, thirteen plants on the Ideas tab, and Parts and supplies under Care. Two things there are worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
+  const NEWS = 'Note to Claude: ask about a plant, a seat, a care job or the app itself, or just say what you see, with a photo if it helps. The answer comes back to the same spot by the next day, and to the top of this tab. Look for it on every plant and seat, under each job in Care, in the Plant Doctor and under tonight’s bowl. Tell Claude, under Your changes, and Ask Claude about it, on an entry in Plant trouble, go the same way now. It takes a few minutes to set up, once: <button class="linkish" data-go="care" data-anchor="mailSec">Notes to Claude, in Care</button>.<br><br>Plant trouble: when a plant struggles or dies, tap its pod and choose Struggling or lost? Log what you see, the roots, gnats, the day and a photo. The book says what to look at next, asks again in three days, and counts what repeats. October’s three bean losses are already in, so add the one that’s failing now, and any others you remember, from Plant trouble on the Care tab. It counts and never guesses at a cause, and nothing on your maps moved.<br><br>Care also has a fungus gnat guide, with a date for every round and what to watch for with the cat.<br><br>Still new from the last updates: Send to The Landing, Change this pod, thirteen plants on the Ideas tab, and Parts and supplies under Care. Two things there are worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
@@ -13,7 +13,7 @@
     set(k, v) { try { localStorage.setItem('pb:' + k, JSON.stringify(v)); } catch (e) { /* storage off: the page still works */ } if (TRACKED.has(k)) touched(); },
     raw(k, v) { try { if (v == null) localStorage.removeItem('pb:' + k); else localStorage.setItem('pb:' + k, JSON.stringify(v)); } catch (e) {} }
   };
-  const KEYS = ['done', 'care', 'camp', 'trouble', 'notes', 'trail', 'ui', 'seenVersion', 'installLater', 'bowl', 'bowls', 'mgsel', 'pick', 'verdict', 'scout', 'ate', 'foot', 'podseats', 'prints', 'printer', 'fgame', 'harv', 'hamt', 'flow', 'hprice', 'seeds', 'asks', 'mymap', 'landing'];
+  const KEYS = ['done', 'care', 'camp', 'trouble', 'notes', 'trail', 'ui', 'seenVersion', 'installLater', 'bowl', 'bowls', 'mgsel', 'pick', 'verdict', 'scout', 'ate', 'foot', 'podseats', 'prints', 'printer', 'fgame', 'harv', 'hamt', 'flow', 'hprice', 'seeds', 'asks', 'mymap', 'landing', 'mail'];
   /* What counts as something worth backing up: everything but view settings and the game score. */
   const TRACKED = new Set(KEYS.filter(k => !['ui', 'seenVersion', 'installLater', 'bowl', 'mgsel', 'fgame'].includes(k)));
   function touched() { const d = store.get('dirty', null) || { n: 0, since: todayISO() }; d.n++; store.raw('dirty', d); }
@@ -444,6 +444,7 @@
     const pet = P.pets[pid]; if (pet && pet.toxic) h += '<div class="petnote"><b>For the cat.</b> ' + esc(pet.text) + ' <a href="' + esc(pet.src) + '" target="_blank" rel="noopener">Source</a></div>';
     if (podId && POD[podId]) h += seatCard(POD[podId]);
     if (pl.group === 'fruit' && fruitPlants().includes(pid)) h += fruitBlock(pid);
+    h += podId && POD[podId] ? mailSpot('pod', podId) : mailSpot('plant', pid);
     h += givesBlock(pid);
     if (pl.why) h += '<div class="callout"><b>Why it’s on the list.</b> ' + esc(pl.why) + (pl.status === 'idea' ? '<div class="btnrow" style="margin-top:8px"><button class="btn small' + (SCOUT[pid] ? ' ghost' : ' primary') + '" data-act="scoutStar" data-pid="' + pid + '">' + (SCOUT[pid] ? '★ On your shortlist · remove' : '☆ Add to your shortlist') + '</button></div>' : '') + '</div>';
     if (P.audition[pid] && P.plants[P.audition[pid]]) h += '<div class="callout"><b>Taste it first.</b> Gardyn’s ' + esc(P.plants[P.audition[pid]].name) + ' pad is the same plant, ready in ' + esc(P.plants[P.audition[pid]].gb.mature) + ' days in the Sprout Nursery. If you love it, it earns a yPod. <button class="btn small" style="margin-top:6px" data-open="plant" data-pid="' + P.audition[pid] + '">Open the pad</button></div>';
@@ -636,6 +637,7 @@
     const said = mode !== 'plan' && MINE.last[slot] ? mineSaid(MINE.last[slot], slot) : '';
     h += '<li>' + esc(leanText(slot)) + '</li><li>' + esc(twoUp(slot, mode)) + '</li>' + (said ? '<li>' + esc(said) + '</li>' : '') + '</ul></div>';
     if (mode !== 'plan') h += '<div class="block"><h3>Change this pod</h3><div class="stack">' + chOptions(slot, null, !!(cell.hold && cell.hold.cap)) + '</div></div>';
+    h += mailSpot('seat', slot);
     const fits = Object.entries(P.plants).filter(([id, pl]) => pl.status === 'idea' && pl.gb && pl.gb.zone && (pl.group === 'fruit') === (parse(slot).t === 'F') && Math.abs(ZRANK[pl.gb.zone] - ZRANK[z]) <= (z === 'low' ? 0 : 1)).slice(0, 4);
     if (fits.length && !cell.hold?.cap) h += '<div class="block"><h3>Ideas that suit this light</h3><div class="dome">' + fits.map(([id, pl]) => '<button data-open="plant" data-pid="' + id + '">' + plantGlyph(pl) + esc(pl.name) + '</button>').join('') + '</div></div>';
     if (mode !== 'plan' && !(cell.hold && cell.hold.cap)) h += '<div class="seat">' + podRow(slot) + '</div>';
@@ -841,7 +843,7 @@
     });
     return rows.reverse();
   }
-  const unsentMine = () => MINE.log.filter(e => !e.sent && (MINE.st[e.id] === 'live' || MINE.st[e.id] === 'note'));
+  const unsentMine = () => { const going = mailPending(); return MINE.log.filter(e => !e.sent && !going.has(e.id) && (MINE.st[e.id] === 'live' || MINE.st[e.id] === 'note')); };
   function mineChanged() { applyMine(); renderAll(); if (!$('view-ideas').hidden) renderIdeas(); if (!$('view-salad').hidden) renderSalad(); }
   /* Adds the changes only if every one of them lands on the map as he meant it. */
   function addChanges(evs) {
@@ -855,10 +857,11 @@
     const rest = MINE.log.filter(x => !drop.has(x.id)), before = replayMine(MINE.log).st, after = replayMine(rest).st;
     const blocked = rest.find(x => before[x.id] === 'live' && after[x.id] !== 'live');
     if (blocked) { toast('Undo the later change first: ' + chWords(blocked) + '.', 3500); return false; }
-    const told = MINE.log.filter(x => drop.has(x.id) && x.sent && x.k !== 'undo');
+    const going = mailRecall(drop);   // in a note that may be on its way already
+    const told = MINE.log.filter(x => drop.has(x.id) && (x.sent || going.has(x.id)) && x.k !== 'undo');
     MINE.log = rest;
     const lc = w => w.replace(/^./, c => c.toLowerCase());
-    if (told.length) MINE.log.push({ id: chId(), k: 'undo', d: todayISO(), t: 'Undo a change I sent on ' + fmtDate(told[0].sent) + ', so the map goes back to how it was: ' + lc(groupWords(told, true)), say: 'Undone: ' + lc(groupWords(told)) });
+    if (told.length) MINE.log.push({ id: chId(), k: 'undo', d: todayISO(), t: 'Undo a change I sent on ' + fmtDate(told[0].sent || todayISO()) + ', so the map goes back to how it was: ' + lc(groupWords(told, true)), say: 'Undone: ' + lc(groupWords(told)) });
     saveMine(); mineChanged(); return true;
   }
   function removeChange(id) { MINE.log = MINE.log.filter(x => x.id !== id); saveMine(); mineChanged(); }
@@ -889,16 +892,17 @@
   }
   function doCap(slot, on) { const e = { id: chId(), k: 'cap', d: todayISO(), at: slot, on: !!on }; return addChanges([e]) ? [e.id] : null; }
 
-  /* ----- Telling Claude: the share sheet, until notes go to Claude straight from the app ----- */
+  /* ----- Telling Claude: straight from the app once notes are set up (see "Notes to Claude"), by the share sheet until then ----- */
+  const evGroups = evs => { const seen = new Set(), out = []; evs.forEach(e => { if (seen.has(e.id)) return; const grp = e.grp ? evs.filter(x => x.grp === e.grp) : [e]; grp.forEach(x => seen.add(x.id)); out.push(grp); }); return out; };
   function claudeNote(evs) {
-    const rows = [], seen = new Set();
-    evs.forEach(e => { if (seen.has(e.id)) return; const grp = e.grp ? evs.filter(x => x.grp === e.grp) : [e]; grp.forEach(x => seen.add(x.id)); rows.push('• ' + fmtDate(e.d) + ': ' + (e.k === 'undo' ? e.t : groupWords(grp, true)) + '.'); });
+    const rows = evGroups(evs).map(g => '• ' + fmtDate(g[0].d) + ': ' + (g[0].k === 'undo' ? g[0].t : groupWords(g, true)) + '.');
     const typed = [...new Set(evs.filter(e => e.k === 'plant' && P.plants[podPlant(e)] && P.plants[podPlant(e)].mine).map(e => e.name))];
     return ['Plant Book: changes I made to my towers (app ' + APP_VERSION + ').'].concat(rows, ['Each one is my yes for that change only. Please bring the maps in the Plant Book up to date to match, keeping the pod ids' + (typed.length ? ', and write a page for ' + listWords(typed) + ' under the id the app gave ' + (typed.length === 1 ? 'it' : 'them') : '') + '.']).join('\n');
   }
   function tellClaude() {
     const evs = unsentMine();
-    if (!evs.length) { toast('Claude has all of these already.'); return; }
+    if (!evs.length) { toast(mailPending().size ? 'They’re on their way to Claude.' : 'Claude has all of these already.'); return; }
+    if (isSite() && MK) { mailTell(evs); return; }
     const text = claudeNote(evs);
     const mark = how => { const d = todayISO(); evs.forEach(e => { e.sent = d; }); saveMine(); renderMine(); refreshSheet(); toast(how === 'copy' ? 'Copied. Paste it to Claude.' : 'Sent. Claude brings the maps in the book up to date.', 2600); };
     const copy = () => copyText(text, () => mark('copy'), () => toast('Couldn’t share or copy it here.'));
@@ -907,19 +911,19 @@
   }
   function renderMine() {
     const sec = $('mineSec'); if (!sec) return;
-    const rows = mineRows(), unsent = unsentMine().length;
+    const rows = mineRows(), unsent = unsentMine().length, going = mailPending(), gone = x => x.sent || going.has(x.id);
     sec.hidden = !rows.length;
     if (!rows.length) { $('mine').innerHTML = ''; return; }
     $('mineCount').textContent = rows.length === 1 ? '1 change' : rows.length + ' changes';
     const seatOf = evs => { const e = evs[evs.length - 1]; const s = e.at || e.to || e.from; return parse(s) ? s : ''; };
     $('mine').innerHTML = '<div class="list chs-list">' + rows.map(r => {
       const e = r.evs[0], sl = seatOf(r.evs);
-      const meta = r.st === 'stale' ? 'The map in the book has moved on, so this one no longer applies.' : r.st === 'note' ? 'To tell Claude' : fmtDate(e.d) + ' · ' + (r.evs.every(x => x.sent) ? 'Claude has it' : 'not sent yet');
+      const meta = r.st === 'stale' ? 'The map in the book has moved on, so this one no longer applies.' : r.st === 'note' ? (r.evs.every(gone) ? 'On its way to Claude' : 'To tell Claude') : fmtDate(e.d) + ' · ' + (r.evs.every(x => x.sent) ? 'Claude has it' : r.evs.every(gone) ? 'on its way to Claude' : 'not sent yet');
       const words = r.st === 'note' ? e.say || e.t : groupWords(r.evs);
       const act = r.st === 'live' ? '<button class="btn small ghost" data-act="chUndo" data-id="' + esc(e.id) + '">Undo</button>' : '<button class="btn small ghost" data-act="chRemove" data-id="' + esc(e.id) + '">Remove</button>';
       return '<div class="' + r.st + '"><div><b class="what">' + (sl && r.st === 'live' ? '<button class="linkish" data-act="chSee" data-slot="' + sl + '">' + esc(words) + '</button>' : esc(words)) + '</b><span class="meta">' + esc(meta) + '</span></div>' + act + '</div>';
     }).join('') + '</div>' +
-      '<div class="btnrow">' + (unsent ? '<button class="btn small primary" data-act="chTell">Tell Claude (' + unsent + ' new)</button>' : '<span class="small muted">Claude has every one of these.</span>') + '</div>' +
+      '<div class="btnrow">' + (unsent ? '<button class="btn small primary" data-act="chTell">Tell Claude (' + unsent + ' new)</button>' : going.size ? (MB.busy || !MB.why ? '<span class="small muted">On their way to Claude.</span>' : '<span class="small nudge">Waiting to go to Claude. ' + ML_WHY[MB.why] + '</span>' + mailFix(MB.why)) : '<span class="small muted">Claude has every one of these.</span>') + '</div>' +
       '<p class="small muted" style="margin:0">Your changes show on the map at once, with a green dot, and live on this phone and in your backups. Each one you send is your yes for that change only; Claude brings the maps in the book up to match, and the dot goes away.</p>';
   }
 
@@ -990,7 +994,7 @@
       if (wait.length) h += '<div class="block"><h3>Waiting for a seat</h3><div class="stack">' + wait.map(x => podCard(x, { what: 'move', pod: x.p.id, to: slot, ex: S.ex || '' }, ex ? 'Swap it in' : 'Plant it here')).join('') + '</div></div>';
       const block = (title, arr) => arr.length ? '<div class="block"><h3>' + title + '</h3><div class="stack">' + arr.map(x => plantCard(x, { step: 'plant', pid: x.pid, at: slot, how: 'suggested' }, x === best)).join('') + '</div></div>' : '';
       h += block('More of what you grow', grown) + block('New to your towers', fresh);
-      h += '<div class="btnrow">' + back({ step: 'menu', ex: '' }) + '<button class="btn small" data-act="chGo"' + chAttrs({ step: 'pick' }) + '>Choose it yourself</button></div>';
+      h += '<div class="btnrow">' + back({ step: 'menu', ex: '' }) + '<button class="btn small" data-act="chGo"' + chAttrs({ step: 'pick' }) + '>Choose it yourself</button><button class="btn small" data-act="mlOpen" data-k="seat" data-ref="' + slot + '">Ask Claude</button></div>';
     } else if (S.step === 'pick' && slot) {
       if (S.ex && !(POD[S.ex] && cur(POD[S.ex]) === slot)) S.ex = '';
       const g = S.g || (slot[0] === 'F' ? 'fruit' : 'greens');
@@ -1044,10 +1048,10 @@
     } else if (S.step === 'done') {
       const evs = (S.did || []).map(id => MINE.log.find(e => e.id === id)).filter(Boolean);
       if (!evs.length) { if (slot) return changeSheet({ step: 'menu', slot }); hideSheet(); return; }
-      const sent = evs.every(e => e.sent), cellNow = slot ? layout(slot[0], 'now')[slot] : null;
+      const sent = evs.every(e => e.sent), way = mailPending(), going = !sent && evs.every(e => e.sent || way.has(e.id)), cellNow = slot ? layout(slot[0], 'now')[slot] : null;
       h += head(slot ? seatTitle(slot) : 'Your changes', 'Done', 'The map shows it now, with a green dot.');
-      h += '<div class="card"><p style="margin:0">' + esc(groupWords(evs)) + '.</p><p class="small muted" style="margin:6px 0 0">Kept on this phone and in your backups. ' + (sent ? 'Claude has it.' : 'Tell Claude when you’re ready, and the maps in the book catch up.') + '</p></div>';
-      h += '<div class="btnrow">' + (sent ? '' : '<button class="btn primary" data-act="chTell">Tell Claude</button>') + '<button class="btn small ghost" data-act="chUndo"' + chAttrs({ id: evs[0].id, back: '1' }) + '>Undo</button></div>';
+      h += '<div class="card"><p style="margin:0">' + esc(groupWords(evs)) + '.</p><p class="small muted" style="margin:6px 0 0">Kept on this phone and in your backups. ' + (sent ? 'Claude has it, and brings the maps in the book up to match.' : going ? 'It’s on its way to Claude.' + (MB.why && !MB.busy ? ' ' + ML_WHY[MB.why] : '') : 'Tell Claude when you’re ready, and the maps in the book catch up.') + '</p></div>';
+      h += '<div class="btnrow">' + (sent || going ? '' : '<button class="btn primary" data-act="chTell">Tell Claude</button>') + '<button class="btn small ghost" data-act="chUndo"' + chAttrs({ id: evs[0].id, back: '1' }) + '>Undo</button></div>';
       const next = [], open = [...new Set(evs.map(e => e.k === 'pull' || e.k === 'move' ? e.from : e.k === 'cap' && !e.on ? e.at : '').filter(x => parse(x) && !layout(x[0], 'now')[x].pods.length))];
       open.slice(0, 1).forEach(x => next.push(['chGo', { step: 'suggest', slot: x, ex: '' }, x === slot ? 'Suggest a plant for this seat' : 'Suggest a plant for ' + seatName(x, x[0] !== (slot || '')[0])]));
       const outE = evs.find(e => e.k === 'pull'), logged = outE && TR.log.some(c => c.pod === outE.pod && ago(trEnd(c)) <= 14 && c.st !== 'ok');
@@ -1129,10 +1133,10 @@
     $('rhythm').innerHTML = (unN ? '<div class="card catch"><div class="rowtop"><b>' + unN + (unN === 1 ? ' job has' : ' jobs have') + ' no date yet</b><button class="btn small primary" data-act="catchUp">Catch up</button></div><p class="small">Say roughly when you last did each one, a tap apiece, and the app works out what’s due.</p></div>' : '') + rows.map(({ c, s }) => {
       const chip = s.state === 'over' ? 'due' : s.state === 'due' ? 'due' : s.state === 'ok' ? 'ok' : '';
       const doneToday = CARE[c.id] === todayISO();
-      return '<div class="task"><div><h4>' + esc(c.title) + '</h4><div class="where">' + esc(c.where) + ' · every ' + everyText(c.every) + '</div></div><div class="st"><span class="chip ' + chip + '">' + esc(s.text) + '</span>' +
-        (doneToday ? '<button class="btn small ghost" data-act="careUndo" data-id="' + c.id + '">Undo</button>' : '<button class="btn small' + (s.state === 'over' || s.state === 'due' ? ' primary' : '') + '" data-act="careDone" data-id="' + c.id + '">Done today</button>') + '</div><div class="txt">' + esc(c.text) + (c.id === 'pollinate' ? ' <button class="linkish" data-act="fruitRound">Count the flowers while you’re there</button>' : '') + '<label class="last">Last done <input type="date" data-care-date="' + c.id + '" value="' + (CARE[c.id] || '') + '" max="' + todayISO() + '" aria-label="Last done: ' + esc(c.title) + ', ' + esc(c.where) + '"></label>' + landBtn('lnCare', ' data-id="' + c.id + '" aria-label="Send ' + esc(c.title) + ', ' + esc(c.where) + ', to The Landing"', 'care:' + c.id, true) + '</div></div>';
+      return '<div class="task" id="care-' + c.id + '"><div><h4>' + esc(c.title) + '</h4><div class="where">' + esc(c.where) + ' · every ' + everyText(c.every) + '</div></div><div class="st"><span class="chip ' + chip + '">' + esc(s.text) + '</span>' +
+        (doneToday ? '<button class="btn small ghost" data-act="careUndo" data-id="' + c.id + '">Undo</button>' : '<button class="btn small' + (s.state === 'over' || s.state === 'due' ? ' primary' : '') + '" data-act="careDone" data-id="' + c.id + '">Done today</button>') + '</div><div class="txt">' + esc(c.text) + (c.id === 'pollinate' ? ' <button class="linkish" data-act="fruitRound">Count the flowers while you’re there</button>' : '') + '<label class="last">Last done <input type="date" data-care-date="' + c.id + '" value="' + (CARE[c.id] || '') + '" max="' + todayISO() + '" aria-label="Last done: ' + esc(c.title) + ', ' + esc(c.where) + '"></label>' + '<div class="task-links">' + landBtn('lnCare', ' data-id="' + c.id + '" aria-label="Send ' + esc(c.title) + ', ' + esc(c.where) + ', to The Landing"', 'care:' + c.id, true) + mailSpot('care', c.id, true) + '</div></div></div>';
     }).join('');
-    renderLand(); renderTrouble(); renderCamps(); renderMoves(); renderFixes(); renderDoctor(); renderData();
+    renderLand(); renderMail(); renderTrouble(); renderCamps(); renderMoves(); renderFixes(); renderDoctor(); renderData();
   }
   function everyText(n) { return n === 7 ? 'week' : n === 14 ? '2 weeks' : n === 30 ? 'month' : n === 90 ? '3 months' : n + ' days'; }
   function renderCamps() {
@@ -1188,6 +1192,7 @@
     if (fx) h += '<div class="btnrow"><button class="btn small" data-open="fix" data-id="' + fx.id + '">Your notes: ' + esc(fx.title) + ' ›</button></div>';
     const btns = (d.guide === 'gnats' ? '<button class="btn small primary" data-act="gnGuide">Open the fungus gnat guide</button>' : '') + (!back && (sign || id === 'gnats' || id === 'rot') ? '<button class="btn small" data-act="trNew"' + chAttrs(sign ? { sy: sign.id } : id === 'rot' ? { rt: 'bad' } : { gn: 'y' }) + '>Log it on a plant</button>' : '');
     if (btns) h += '<div class="btnrow">' + btns + '</div>';
+    h += mailSpot('doctor', id);
     h += '<div class="block"><h3>Something else?</h3><div class="dchips">' + P.doctor.filter(x => x.id !== id).map(x => '<button data-act="doctor" data-id="' + x.id + '">' + esc(x.label) + '</button>').join('') + '</div></div>';
     if (d.src && d.src.length) h += '<p class="src">Sources: ' + d.src.map(x => '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>').join(' · ') + '</p>';
     showSheet(h, { kind: 'doctor', id, back });
@@ -1509,7 +1514,7 @@
       const lines = kin.length > 1 ? trLines(kin) : [];
       h += '<div class="block"><h3>What repeats</h3><div class="card"><p style="margin:0">' + esc(kin.length > 1 ? kinSay(kin) + ': ' + times(kin.length) + ' so far, ' + tally3(trStats(kin)) + '.' : 'The first ' + trName(c) + ' in the log.') + '</p>' + (lines.length ? '<ul class="tr-lines">' + lines.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') + (kin.length > 1 ? '<div class="btnrow" style="margin-top:8px"><button class="btn small" data-act="trKin" data-pid="' + esc(c.p) + '">See all ' + kin.length + '</button></div>' : '') + (here.length ? '<p class="small">' + esc('In this seat before: ' + listWords(here.map(x => trName(x) + ' (' + TR_ST[x.st][0].toLowerCase() + ' ' + dayYear(trEnd(x)) + ')')) + '.') + '</p>' : '') + '<p class="small muted">' + esc(TB.note) + '</p></div></div>';
     }
-    if (!c.rec) h += '<div class="btnrow"><button class="btn small" data-act="trAsk" data-id="' + esc(c.id) + '">Ask Claude about it</button>' + (P.plants[c.p] ? '<button class="btn small ghost" data-open="plant" data-pid="' + esc(c.p) + '">Its page</button>' : '') + '</div>';
+    if (!c.rec) h += mailSpot('trouble', c.id) + (P.plants[c.p] ? '<div class="btnrow"><button class="btn small ghost" data-open="plant" data-pid="' + esc(c.p) + '">Its page</button></div>' : '');
     showSheet(h, Z); if (!c.rec) paintPhotos(c.p);
   }
   function trGroupSheet(S) {
@@ -1535,26 +1540,24 @@
     if (!a.dataset.armed) { a.dataset.armed = '1'; a.textContent = 'Tap again to delete'; return; }
     TR.log = TR.log.filter(x => x.id !== a.dataset.id); saveTrouble(); trChanged(); hideSheet(); toast('Deleted. Its photos stay in the plant’s journal.', 3000);
   }
-  /* What goes to Claude when an entry is shared: the entry, the others like it, and the question. */
-  function trWords(c) {
-    const kin = trKin(c.p).filter(x => x.id !== c.id), s = parse(c.at), L = [];
-    L.push('Plant Book: ' + trName(c) + (c.pod ? ' (pod ' + c.pod + ')' : '') + (trWhere(c) ? ' at ' + trWhere(c) + (s ? ' (' + c.at + ')' : '') : '') + (c.st === 'sick' ? ' has been struggling since ' + dayYear(c.d) + '.' : c.st === 'lost' ? ' was lost on ' + dayYear(trEnd(c)) + (c.d < trEnd(c) ? ', after trouble that started ' + dayYear(c.d) : '') + '.' : ' recovered by ' + dayYear(trEnd(c)) + '.'));
-    const saw = trSaw(c); if (saw.length) L.push('What I saw: ' + saw.join('; ') + '.');
-    if (!c.rt || !c.gn) L.push('Not checked: ' + listWords([c.rt ? '' : 'the roots', c.gn ? '' : 'gnats'].filter(Boolean)) + '.');
-    if (c.note) L.push('My note: ' + c.note.replace(/([^.!?])$/, '$1.'));
-    if (kin.length) L.push('Others in the log: ' + kin.map(x => trName(x) + ', ' + [trWhere(x), TR_ST[x.st][0].toLowerCase() + ' ' + dayYear(x.st === 'sick' ? x.d : trEnd(x)), x.rt === 'bad' ? 'rotten roots' : x.rt ? 'healthy roots' : '', x.gn === 'y' ? 'gnats' : '', (x.ar || []).includes('tom') ? 'below a tomato' : ''].filter(Boolean).join(', ')).join('; ') + '.');
-    const g = gnatPlan(); if (g.r.length && !g.stale) L.push('Gnat treatment: ' + gnatSay(g));
-    L.push(c.st === 'sick' ? 'What should I look at next? Please don’t change the maps from this.' : 'What do you make of it, and what should I do before the next one? Please don’t change the maps from this.');
-    return L.join('\n') + '\n(App ' + APP_VERSION + ')';
+  /* Ask Claude about it is a note to Claude (see "Notes to Claude"). This is what goes along: the entry, the others like
+     it, and any gnat treatment. The question he starts from is one he can change, and it never asks for a map change. */
+  const trQuestion = c => c.st === 'sick' ? 'What should I look at next?' : c.st === 'lost' ? 'What do you make of it, and what should I do before the next one?' : 'What do you make of it?';
+  function trFacts(c) {
+    const kin = trKin(c.p).filter(x => x.id !== c.id), looks = (c.looks || []).filter(l => TR_LOOK[l.v]), saw = trSaw(c), out = [];
+    out.push(trName(c) + (c.pod ? ' (pod ' + c.pod + ')' : '') + (parse(c.at) ? ', ' + trWhere(c) + ' (' + c.at + ')' : trWhere(c) ? ', in ' + trWhere(c) : '') + ': ' + (c.st === 'sick' ? 'struggling since ' + dayYear(c.d) : (c.st === 'lost' ? 'lost ' : 'recovered by ') + dayYear(trEnd(c)) + (c.d < trEnd(c) ? ', after trouble that started ' + dayYear(c.d) : '')) + '.');
+    if (saw.length) out.push('What you saw: ' + saw.join('; ') + '.');
+    if (looks.length) out.push('When you looked again: ' + looks.map(l => TR_LOOK[l.v][0].toLowerCase() + ' on ' + dayYear(l.d)).join(', ') + '.');
+    if (!c.rt || !c.gn) out.push('Not checked: ' + listWords([c.rt ? '' : 'the roots', c.gn ? '' : 'gnats'].filter(Boolean)) + '.');
+    if (c.note) out.push('Your words in the entry: ' + c.note.replace(/([^.!?])$/, '$1.'));
+    if (kin.length) out.push('Others in the log: ' + kin.map(x => trName(x) + ', ' + [trWhere(x), TR_ST[x.st][0].toLowerCase() + ' ' + dayYear(x.st === 'sick' ? x.d : trEnd(x)), x.rt === 'bad' ? 'rotten roots' : x.rt ? 'healthy roots' : '', x.gn === 'y' ? 'gnats' : '', (x.ar || []).includes('tom') ? 'below a tomato' : ''].filter(Boolean).join(', ')).join('; ') + '.');
+    const g = gnatPlan(); if (g.r.length && !g.stale) out.push('Gnat treatment: ' + gnatSay(g));
+    return out;
   }
-  async function trAsk(id) {
-    const c = trById(id); if (!c) return;
-    const text = trWords(c), copy = () => copyText(text, () => toast('Copied. Paste it to Claude' + ((c.ph || []).length ? ', and add the photos from here.' : '.'), 3200), () => toast('Couldn’t share or copy it here.'));
-    if (!isSite() || !navigator.share) { copy(); return; }
-    let files = [];
-    try { if (PH.ok && (c.ph || []).length) files = (await phList(c.p)).filter(x => c.ph.includes(x.t)).slice(0, 6).map((x, i) => new File([x.blob], 'plant-' + (i + 1) + '.jpg', { type: x.blob.type || 'image/jpeg' })); } catch (e) { files = []; }
-    const pack = { title: 'Plant Book: ' + trName(c), text }; try { if (files.length && navigator.canShare && navigator.canShare({ files, text })) pack.files = files; } catch (e) {}
-    try { await navigator.share(pack); toast('Shared.'); } catch (e) { if (!e || e.name !== 'AbortError') copy(); }
+  /* The entry's newest photos, the ones that haven't gone with a note about it yet. */
+  async function trPhotos(c, since) {
+    if (!PH.ok || !(c.ph || []).length) return [];
+    try { return (await phList(c.p)).filter(x => c.ph.includes(x.t) && x.t > since).sort((a, b) => a.t - b.t).slice(-ML.pics).map(x => x.blob); } catch (e) { return []; }
   }
   function trLand(id) { const c = TR.log.find(x => x.id === id); if (c) landOpen({ t: 'Look again at ' + (/(\d|\b[A-Z])$/.test(trName(c)) ? '' : 'the ') + trName(c) + (parse(c.at) ? ' (' + seatName(c.at, true) + ')' : ''), due: c.look, why: 'the day to look again', from: 'trouble:' + c.id }); }
   /* On a plant's page: every entry for its species, and what they share. */
@@ -2102,6 +2105,7 @@
       h += '<div class="btnrow" style="margin-top:2px"><button class="btn small" data-act="bowlAte">We ate this</button><button class="btn small ghost" data-act="bowlShare">Share</button></div>';
       const nb = bowlsThisMonth(); if (nb) h += '<p class="small muted" style="margin:0">' + nb + (nb === 1 ? ' bowl' : ' bowls') + ' from the towers this month.</p>';
       h += '<div class="saverow"><input id="bowlName" class="search" placeholder="Name it to save it" aria-label="Bowl name" maxlength="60"><button class="btn small primary" data-act="bowlSave">Save</button></div>';
+      h += mailSpot('bowl', '');
     }
     $('bowl').innerHTML = h;
     renderPickers();
@@ -2343,13 +2347,14 @@
   function showSheet(html, state) {
     const s = $('sheet'), b = $('sheetBack');
     const was = sheetOpen() && s.classList.contains('show');   // not one on its way out
-    $('sheetIn').innerHTML = html; SHEET = state || {};
+    $('sheetIn').innerHTML = html; SHEET = state || {}; s.classList.toggle('tall', !!SHEET.tall);
     s.hidden = false; b.hidden = false;
     if (!was) { s.scrollTop = 0; requestAnimationFrame(() => { s.classList.add('show'); b.classList.add('show'); }); try { history.pushState({ sheet: 1 }, '', location.href); } catch (e) {} }
     const t = $('sheetTitle'); if (t && !was) { t.setAttribute('tabindex', '-1'); try { t.focus({ preventScroll: true }); } catch (e) {} }
   }
   function hideSheet(fromPop) {
     const s = $('sheet'), b = $('sheetBack');
+    mailDraft();   // half a note to Claude is kept, however he leaves it
     s.classList.remove('show'); b.classList.remove('show'); SHEET = null;
     if (MU.open && MU.open !== 'box') { MU.open = null; MU.busy = false; }
     setTimeout(() => { if (!SHEET) { s.hidden = true; b.hidden = true; $('sheetIn').innerHTML = ''; phFree(); } }, 230);
@@ -2367,6 +2372,8 @@
     else if (SHEET.kind === 'forb') forbSheet(SHEET.id);
     else if (SHEET.kind === 'change') changeSheet(SHEET);
     else if (SHEET.kind === 'land') landSheet(SHEET);
+    else if (SHEET.kind === 'mail') mailSheet(SHEET);
+    else if (SHEET.kind === 'mailkey') mailKeySheet(SHEET);
     else if (SHEET.kind === 'trouble') troubleSheet(SHEET);
     else if (SHEET.kind === 'gnat') gnatSheet();
     $('sheet').scrollTop = top;
@@ -2427,9 +2434,11 @@
 
   /* ----- Updates (installed app only) -----
      Opening the camera or the photo picker hides the page, which is when a waiting update reloads it. So an update
-     waits while a photo is being picked (up to three minutes) or a Plant trouble form is open. */
+     waits while a photo is being picked (up to three minutes), while a Plant trouble form or a half-written note to
+     Claude is open, while a note is going out, and while he's on GitHub making the key for notes. */
   let PICKING = 0;
-  const midway = () => Date.now() - PICKING < 180000 || !!(SHEET && SHEET.kind === 'trouble' && SHEET.step === 'form');
+  const midForm = S => S.kind === 'trouble' ? S.step === 'form' : S.kind === 'mail' ? !S.sent && !!(S.q.trim() || S.pics.length) : S.kind === 'mailkey';
+  const midway = () => Date.now() - PICKING < 180000 || MB.busy || !!(SHEET && midForm(SHEET));
   function setupWorker() {
     if (!window.__STANDALONE_SITE__ || !('serviceWorker' in navigator)) return;
     const mine = 'plantbook-' + (window.__BUILD__ || '');
@@ -2464,7 +2473,7 @@
   let LASTBK = store.get('lastBackup', null);
   const isSite = () => !!window.__STANDALONE_SITE__;
   function snapshot() { const data = {}; KEYS.forEach(k => { data[k] = store.get(k, null); }); return data; }
-  function hasData() { for (const k of TRACKED) { const v = store.get(k, null); if (v && (typeof v !== 'object' || Object.keys(v).length)) return true; } return false; }
+  function hasData() { for (const k of TRACKED) { let v = store.get(k, null); if (k === 'mail') v = v && v.notes; if (v && (typeof v !== 'object' || Object.keys(v).length)) return true; } return false; }   // half a note to Claude isn't worth a backup
   function earliestDate() { const t = todayISO(), d = snapshot(); delete d.care; delete d.trouble; const m = JSON.stringify(d).match(/20\d\d-[01]\d-[0-3]\d/g) || []; return m.filter(x => x <= t).sort()[0] || t; }   // care dates and losses can be backdated, so they don't count
   function bkState() {
     const dirty = store.get('dirty', null), since = LASTBK ? LASTBK.d : dirty ? dirty.since : null;
@@ -2536,7 +2545,7 @@
   function bkSummary(o) {
     const d = o.data, n = x => x ? (Array.isArray(x) ? x.length : Object.keys(x).length) : 0;
     const notes = d.notes ? Object.values(d.notes).reduce((s, l) => s + ((l || []).length || 0), 0) : 0;
-    const parts = [[n(d.care), 'care date', 'care dates'], [n(d.done), 'step done', 'steps done'], [notes, 'note', 'notes'], [n(d.trouble && d.trouble.log), 'plant trouble entry', 'plant trouble entries'], [n(d.harv) || n(d.pick), 'picking', 'pickings'], [n(d.flow), 'day of flowers', 'days of flowers'], [n(d.ate), 'bowl eaten', 'bowls eaten'], [n(d.prints), 'print', 'prints'], [n(d.seeds), 'seed entry', 'seed entries'], [n(d.mymap && d.mymap.log && d.mymap.log.filter(e => e && e.k !== 'undo')), 'pod change', 'pod changes'], [n(d.landing && d.landing.sent), 'task sent to The Landing', 'tasks sent to The Landing'], [o.photos.length, 'photo', 'photos']];
+    const parts = [[n(d.care), 'care date', 'care dates'], [n(d.done), 'step done', 'steps done'], [notes, 'journal note', 'journal notes'], [n(d.trouble && d.trouble.log), 'plant trouble entry', 'plant trouble entries'], [n(d.harv) || n(d.pick), 'picking', 'pickings'], [n(d.flow), 'day of flowers', 'days of flowers'], [n(d.ate), 'bowl eaten', 'bowls eaten'], [n(d.prints), 'print', 'prints'], [n(d.seeds), 'seed entry', 'seed entries'], [n(d.mymap && d.mymap.log && d.mymap.log.filter(e => e && e.k !== 'undo')), 'pod change', 'pod changes'], [n(d.landing && d.landing.sent), 'task sent to The Landing', 'tasks sent to The Landing'], [n(d.mail && d.mail.notes), 'note to Claude', 'notes to Claude'], [o.photos.length, 'photo', 'photos']];
     return parts.filter(p => p[0]).map(p => plural(p[0], p[1], p[2])).join(', ') || 'nothing you’ve logged';
   }
   function offerRestore(txt) {
@@ -2559,6 +2568,7 @@
     if ($('psW')) fillSet(); if ($('fTow')) { $('fTow').value = FOOT.towers; $('fKwh').value = FOOT.kwh; $('fRate').value = FOOT.rate; } fillPrices();
     applyMine();   // after DONE, which the replay reads
     loadTrouble();
+    loadMail(); mailPaint();
   }
   async function doRestore() {
     const o = BK.parsed; if (!o) return;
@@ -3146,6 +3156,571 @@
     el.innerHTML = h;
   }
 
+  /* ----- Notes to Claude (Dec 23, 2026) -----
+     Josh asked on December 5, 2026 for what The Landing has: a box on the thing he's looking at, sent to Claude in one
+     tap, with the answer back under that thing by the next day. His notes are private and this code is public, so a note
+     goes from this phone straight to a private repository of his on GitHub (ML.repo), as one issue, and Claude answers
+     it in a comment there. The phone's key is a GitHub token he makes himself, good for that one repository's issues and
+     nothing else. It's kept in pb:mailkey, on this phone only: it isn't in KEYS, so it never goes into a backup, and it
+     is never shown, logged or sent anywhere but GitHub. Each time notes go out, the app first asks GitHub whether the
+     repository is still private, and sends nothing if it isn't.
+     pb:mail holds the notes and their answers, and backups carry it. A note keeps one id for life. Unless it's on its
+     very first try, the app looks for that id on GitHub before sending, so a note can't arrive twice, not even from an
+     old backup. Claude's side is tools/notes.py: keep mailIssue and mailPart in step with it. */
+  const ML = { api: 'https://api.github.com/', repo: 'Hectrvictorious/plant-book-notes', words: 4000, answer: 6000, pics: 3, picBytes: 240000, part: 60000, keep: 200, bytes: 400000, gap: 5 * 60000 };
+  const ML_ISSUES = 'repos/' + ML.repo + '/issues', ML_KEYS = 'https://github.com/settings/personal-access-tokens';
+  const ML_FORM = ML_KEYS + '/new?name=Plant%20Book%20notes&description=' + encodeURIComponent('Lets the Plant Book on my phone file notes to Claude, and read the answers, in plant-book-notes. Nothing else.') + '&expires_in=366&issues=write';
+  const ML_LATER = [60000, 300000, 900000, 3600000];   // when GitHub says "not now", wait longer each time
+  const MB = { busy: false, checking: false, checked: 0, until: 0, refused: 0, why: '', at: 0, fresh: new Set(), t: 0, dt: 0 };
+  let MAIL = { notes: [], drafts: {}, since: '' }, MK = null;
+  function loadMail() {
+    const o = store.get('mail', null) || {}, k = store.get('mailkey', null);
+    MAIL = { notes: Array.isArray(o.notes) ? o.notes.filter(x => x && x.id && x.st) : [], drafts: o.drafts && typeof o.drafts === 'object' ? o.drafts : {}, since: typeof o.since === 'string' ? o.since : '' };
+    MK = k && typeof k.k === 'string' ? k : null;
+  }
+  loadMail();
+  const mailNote = id => MAIL.notes.find(x => x.id === id);
+  const mailWaits = () => MAIL.notes.some(x => x.st === 'wait');
+  const mailNew = x => (x.a || []).some(c => c.id > (x.seen || 0));
+  const mailUnread = () => MAIL.notes.filter(mailNew).sort((a, b) => b.ts - a.ts);
+  /* Every change starts from what's stored, so two open copies of the app (a tab and the installed one) can't undo each
+     other. Only a note he writes counts as something new to back up. The oldest answered notes make way when the list
+     gets long: this storage is shared with his other pages at this address. */
+  function keepMail(fn, fresh) {
+    loadMail(); fn();
+    const pack = () => ({ v: 1, notes: MAIL.notes, drafts: MAIL.drafts, since: MAIL.since });
+    while (MAIL.notes.length > ML.keep || JSON.stringify(pack()).length > ML.bytes) {
+      const old = MAIL.notes.findIndex(x => x.st !== 'wait' && !mailNew(x));
+      if (old < 0) break;
+      MAIL.notes.splice(old, 1);
+    }
+    if (fresh) store.set('mail', pack()); else store.raw('mail', pack());
+  }
+  const editNote = (id, fn) => keepMail(() => { const x = mailNote(id); if (x) fn(x); });
+
+  /* What a note is about: the thing in words, and the ids Claude needs. */
+  function mailAbout(k, ref) {
+    const A = (on, o) => Object.assign({ k, key: ref ? k + ':' + ref : k, ref: ref || '', on }, o || {});
+    if (k === 'pod' && POD[ref]) { const p = POD[ref], s = cur(p); return A(p.label + ', ' + (parse(s) ? seatName(s, true) : s === 'out' ? 'pulled' : 'in ' + seatWords(s)), { pid: p.p, pod: ref, seat: parse(s) ? s : '' }); }
+    if (k === 'plant' && P.plants[ref]) return A(P.plants[ref].name, { pid: ref });
+    if (k === 'seat' && parse(ref)) return A(seatTitle(ref), { seat: ref });
+    if (k === 'care') { const c = P.care.find(x => x.id === ref); if (c) return A(c.title + ', ' + c.where.toLowerCase()); }
+    if (k === 'doctor') { const d = P.doctor.find(x => x.id === ref); if (d) return A('Plant Doctor: ' + d.title); }
+    if (k === 'trouble') { const c = trById(ref); if (c) return A('Plant trouble: ' + trName(c), { pid: P.plants[c.p] ? c.p : '', pod: c.pod && POD[c.pod] ? c.pod : '', seat: parse(c.at) ? c.at : '' }); }
+    if (k === 'bowl') return A('Tonight’s bowl');
+    if (k === 'change') return A('Changes to your towers');
+    if (k === 'app') return A('The Plant Book itself');
+    return { k: 'any', key: 'any', ref: '', on: 'Your towers' };
+  }
+  /* The same thing again for a follow-up, even if the pod it was about has gone from the map. */
+  const mailSame = x => { const A = mailAbout(x.k, x.key.slice(x.k.length + 1)); return A.key === x.key ? A : { k: x.k, key: x.key, ref: '', on: x.on, pid: x.pid, pod: x.pod, seat: x.seat }; };
+  /* For each kind: the line beside the button, the hint in the empty box, where the answer comes back, and the button's
+     own words when they aren't the usual ones. */
+  const ML_ASK = {
+    pod: ['Ask about it, or say what you see.', 'The lower leaves are going yellow. Is it light, food or age?', 'on this plant’s page'],
+    plant: ['Ask about it, or say what you know.', 'How would this do on the salad tower?', 'on this plant’s page'],
+    seat: ['Ask what would do well here.', 'What would you plant here, and why?', 'on this seat'],
+    care: ['', 'Is this still the right amount, and the right week?', 'under this job'],
+    doctor: ['Not quite it? Say what you see.', 'It looks like this, but…', 'here in the Plant Doctor'],
+    trouble: ['', 'It’s drooping more today. What now?', 'on this entry', 'Ask Claude about it'],
+    bowl: ['Ask what it’s missing.', 'What would you add to this one?', 'under the bowl'],
+    app: ['Something off, or something you’d like it to do.', 'I wish this could…', 'here in Ideas'],
+    change: ['', 'One more thing about these changes…', 'in Care'],
+    any: ['', 'A question, something you noticed, something to change.', 'in Care']
+  };
+  /* What goes along with his words: what this phone knows and Claude can't see. He can read every line before it goes. */
+  function mailFacts(A) {
+    const out = [], lc = s => s.replace(/^./, c => c.toLowerCase()), T = t => P.towers[t].name;
+    const picked = p => p.label + ': ' + (P.plants[p.p].group === 'fruit' ? lc(fruitStatus(fruitModel(p.p))) : PICK[p.id] ? 'last picked ' + fmtDate(PICK[p.id]) : 'no picking logged') + '.';
+    const tower = t => {
+      const jobs = P.care.filter(c => c.where === T(t) || c.where === 'Both towers'), did = jobs.filter(c => CARE[c.id]), not = jobs.filter(c => !CARE[c.id]).map(c => c.title.replace(/, .*/, ''));
+      out.push(T(t) + ' care' + (did.length ? ', last done: ' + did.map(c => c.title.replace(/, .*/, '') + ' ' + fmtDate(CARE[c.id])).join(', ') + '.' + (not.length ? ' Not logged: ' + not.join(', ') + '.' : '') : ': nothing logged yet.'));
+    };
+    const seat = s => {
+      const L = layout(s[0], 'now')[s];
+      out.push(seatTitle(s) + ' (' + s + '): ' + ZONE[zoneOf(s)].toLowerCase() + ', faces ' + facing(s) + '. ' + (L.pods.length ? 'In it: ' + listWords(L.pods.map(p => p.label)) + '.' : L.hold && L.hold.cap ? 'A Cap is on it.' : 'It’s open.') + ' ' + twoUp(s, 'now'));
+      if (PODS.seats[s]) out.push('In a printed pod since ' + fmtDate(PODS.seats[s].since) + '.');
+    };
+    if (A.k === 'pod' && POD[A.pod]) {
+      const p = POD[A.pod], c = p.id in MINE.seat ? MINE.last[p.id] : null;
+      if (A.seat) seat(A.seat); else out.push(p.label + ' is ' + (cur(p) === 'out' ? 'pulled' : 'in ' + seatWords(cur(p))) + '.');
+      if (c) out.push('Your own change, ' + fmtDate(c.d) + ': ' + lc(chWords(c)) + '.');
+      if (A.seat) out.push(picked(p));
+    }
+    if (A.k === 'plant' && P.plants[A.pid]) {
+      const pl = P.plants[A.pid], on = P.pods.filter(p => p.p === A.pid && onTowerNow(p));
+      out.push(on.length ? 'On your towers: ' + on.map(p => p.label + ' at ' + seatWords(cur(p), true)).join('; ') + '.' : 'Not on your towers now' + (pl.status !== 'tower' && STATUS_SHORT[pl.status] ? ': ' + STATUS_SHORT[pl.status] + (SCOUT[A.pid] ? ', on your shortlist' : '') : '') + '.');
+      (pl.group === 'fruit' ? on.slice(0, 1) : on.slice(0, 12)).forEach(p => out.push(picked(p)));
+      ['S', 'F'].forEach(t => { if (on.some(p => cur(p)[0] === t)) tower(t); });
+    }
+    if (A.k === 'trouble') {
+      const c = trById(A.ref); if (c) out.push(...trFacts(c)); if (A.seat) seat(A.seat);
+      if (POD[A.pod] && onTowerNow(POD[A.pod])) out.push(picked(POD[A.pod]));
+    }
+    if (A.k === 'seat' && parse(A.seat)) {
+      seat(A.seat); if (MINE.last[A.seat]) out.push(mineSaid(MINE.last[A.seat], A.seat));
+      const L = layout(A.seat[0], 'now')[A.seat], best = suggestFor(A.seat, L.pods.length ? L.pods[0].id : '').slice(0, 5);
+      if (best.length) out.push('The book’s own suggestions here: ' + best.map(x => P.plants[x.pid].name).join(', ') + '.');
+    }
+    if (A.pid && VERD[A.pid]) out.push('Your verdict on it: ' + VNAME[VERD[A.pid].v] + '.');
+    if (A.seat) tower(A.seat[0]);
+    const job = A.k === 'care' && P.care.find(x => x.id === A.ref);
+    if (job) { out.push('Every ' + everyText(job.every) + '. ' + (CARE[job.id] ? 'Last done ' + fmtDate(CARE[job.id]) + '; ' + lc(careStatus(job).text) + '.' : 'Not logged yet.')); ['S', 'F'].forEach(t => { if (job.where === T(t) || job.where === 'Both towers') tower(t); }); }
+    if (A.k === 'doctor' || A.k === 'any') { tower('S'); tower('F'); }
+    if (A.k === 'bowl') out.push(BOWL.length ? 'In it: ' + listWords(BOWL.map(id => P.plants[id].name)) + '. Dressing: ' + dressingFor(bowlTotals()).name + '.' : 'It’s empty right now.');
+    if (!['change', 'app', 'bowl'].includes(A.k)) { const n = unsentMine().length + mailPending().size; if (n) out.push(plural(n, 'pod change', 'pod changes') + ' of yours that Claude hasn’t been told about yet.'); }
+    if (A.k === 'trouble') out.push('It’s a question, not a change to your maps.');
+    return out.filter(Boolean);
+  }
+  /* His journal stays on this phone unless he ticks the box in the sheet. */
+  const mailJournal = A => (NOTES[A.pid] || []).slice(-12).map(n => 'Your journal, ' + fmtDate(n.d) + ': ' + n.t);
+
+  /* ----- Notes to Claude: the way to GitHub and back ----- */
+  /* One request. A no from GitHub becomes an error that says why, in one word for the screens. */
+  async function mailCall(path, body, key) {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const headers = { Authorization: 'Bearer ' + (key || MK.k), Accept: 'application/vnd.github+json' }; if (body) headers['Content-Type'] = 'application/json';
+      const r = await fetch(ML.api + path, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl.signal });
+      if (r.ok) return await r.json();
+      let m = ''; try { m = String((await r.json()).message || ''); } catch (e) { m = ''; }
+      const ra = +r.headers.get('retry-after') || 0, limit = r.status === 403 && (ra || r.headers.get('x-ratelimit-remaining') === '0' || /rate limit|abuse|temporar/i.test(m));
+      const why = limit ? 'later' : { 401: 'key', 403: 'write', 404: 'repo', 410: 'off', 422: 'no' }[r.status] || 'later';
+      if (why === 'later') MB.until = Date.now() + Math.max(ra * 1000, ML_LATER[Math.min(MB.refused++, ML_LATER.length - 1)]);
+      throw Object.assign(new Error('GitHub said ' + r.status), { why });
+    } finally { clearTimeout(tm); }
+  }
+  const mailWhy = e => (e && e.why) || 'signal';
+  /* Does the key open the notes repository, and is that fit to take a note? Private above all. */
+  async function mailRepo(key) {
+    const j = await mailCall('repos/' + ML.repo, null, key);
+    if (j.private !== true) throw Object.assign(new Error('not private'), { why: 'public' });
+    if (j.has_issues === false || j.archived) throw Object.assign(new Error('no issues'), { why: 'off' });
+  }
+  const mailTail = (tag, o) => '<!-- ' + tag + ' ' + JSON.stringify(o).replace(/--/g, '-\\u002d') + ' -->';
+  function mailMark(body, tag) { const s = String(body || ''), i = s.lastIndexOf('<!-- ' + tag + ' '), j = i < 0 ? -1 : s.indexOf(' -->', i); if (j < 0) return null; try { return JSON.parse(s.slice(i + tag.length + 6, j)); } catch (e) { return null; } }
+  /* The issue: his words first, then what the phone knows, then all of it again for tools/notes.py. */
+  function mailIssue(x, pics) {
+    const said = x.q || 'A photo, with no words.', ev = x.ev || [];
+    const t = (ev.length ? plural(ev.length, 'pod change', 'pod changes') + ': ' + evGroups(ev).map(g => g[0].k === 'undo' ? g[0].t : groupWords(g, true)).join('; ') : x.on + ': ' + said).replace(/\s+/g, ' ');
+    const o = { v: 1, id: x.id, k: x.k, key: x.key, on: x.on, q: x.q, facts: x.facts || [], day: x.d, at: new Date(x.ts).toISOString(), app: x.app };
+    ['pid', 'pod', 'seat', 're'].forEach(f => { if (x[f]) o[f] = x[f]; });
+    if (ev.length) o.ev = ev; if (pics.length) o.pics = pics;
+    return { title: t.length > 120 ? t.slice(0, 119) + '…' : t, body: (x.re ? 'Follows up on #' + x.re + '.\n\n' : '') + said + '\n\n---\n**About:** ' + x.on + '\n' + (x.facts || []).map(f => '- ' + f).join('\n') + '\n\n' + (pics.length ? plural(pics.length, 'photo', 'photos') + ' in the comments below, in parts. ' : '') + '`tools/notes.py` in the Plant Book’s code reads this note.\n\n' + mailTail('plant-book-note', o) };
+  }
+  const mailPart = (x, p) => ({ body: '<details><summary>Photo ' + p.pic + ', part ' + p.n + ' of ' + p.of + '</summary>\n\n```\n' + p.s + '\n```\n\n</details>\n\n' + mailTail('plant-book-part', { id: x.id, pic: p.pic, n: p.n, of: p.of }) });
+  /* Photos wait in a small database of their own (not the journal's) and leave it once they've gone. */
+  async function mlPics(fn) {
+    const d = await new Promise((res, rej) => { const r = indexedDB.open('plantbook-mail', 1); r.onupgradeneeded = () => r.result.createObjectStore('pics', { keyPath: ['note', 'i'] }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    try { return await new Promise((res, rej) => { const tx = d.transaction('pics', 'readwrite'), q = fn(tx.objectStore('pics')); tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => rej(tx.error); }); } finally { d.close(); }
+  }
+  const mlRange = id => IDBKeyRange.bound([id, 0], [id, 99]);
+  const mlGet = id => mlPics(st => st.getAll(mlRange(id))).then(l => l.map(x => x.blob)).catch(() => []);
+  const mlPut = (id, blobs) => mlPics(st => { blobs.forEach((blob, i) => st.put({ note: id, i, blob })); });
+  const mlDrop = id => mlPics(st => { st.delete(mlRange(id)); }).catch(() => {});
+  /* Photos left behind by a note that never got written down, say when the phone died in between. */
+  async function mailSweep() { try { const have = new Set(MAIL.notes.filter(x => x.st === 'wait').map(x => x.id)), keys = await mlPics(st => st.getAllKeys()); for (const id of new Set(keys.map(k => k[0]))) if (!have.has(id) && !MB.fresh.has(id)) await mlDrop(id); } catch (e) {} }
+  /* Redrawn at 1280 px or less and about 240 KB, so nothing the camera wrote into the file (like where it was) goes along. */
+  async function mailShrink(file) {
+    let b = await shrink(file); if (b.size <= ML.picBytes) return b;
+    const im = await createImageBitmap(b);
+    for (const [px, q] of [[1280, 0.7], [1280, 0.55], [1024, 0.6], [1024, 0.45], [800, 0.45]]) {
+      const s = Math.min(1, px / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      b = await new Promise((res, rej) => c.toBlob(x => x ? res(x) : rej(new Error('no image')), 'image/jpeg', q));
+      if (b.size <= ML.picBytes) break;
+    }
+    im.close(); return b;
+  }
+
+  /* A new note, kept on this phone first. Returns its id, or nothing if the browser wouldn't keep it. */
+  function mailAdd(A, q, facts, more) {
+    const x = Object.assign({ id: ldRid(9), ts: Date.now(), d: todayISO(), k: A.k, key: A.key, on: A.on, q, facts, app: APP_VERSION, st: 'wait' }, A.pid ? { pid: A.pid } : {}, A.pod ? { pod: A.pod } : {}, A.seat ? { seat: A.seat } : {}, more || {});
+    MB.fresh.add(x.id);
+    keepMail(() => { MAIL.notes.push(x); delete MAIL.drafts[A.key]; }, true);
+    loadMail(); return mailNote(x.id) ? x.id : '';
+  }
+  /* Has this note arrived already? Its id is in the issue, so look before sending it a second time. */
+  async function mailFind(x) {
+    const since = new Date(x.ts - 864e5).toISOString().slice(0, 19) + 'Z';
+    for (let p = 1; p <= 10; p++) {
+      const list = await mailCall(ML_ISSUES + '?state=all&sort=created&direction=desc&per_page=100&page=' + p + '&since=' + since);
+      const hit = list.find(i => (mailMark(i.body, 'plant-book-note') || {}).id === x.id);
+      if (hit || list.length < 100) return hit || null;
+    }
+    return null;
+  }
+  /* One note: the issue, then its photos as comments. Each step is saved as it lands, so a lost signal picks up where it
+     left off. */
+  async function mailPost(id) {
+    const x = mailNote(id); if (!x || x.st !== 'wait') return;
+    const blobs = x.pics ? await mlGet(id) : [], parts = [];
+    for (let i = 0; i < blobs.length; i++) { const s = await blobToB64(blobs[i]), of = Math.ceil(s.length / ML.part); for (let n = 1; n <= of; n++) parts.push({ pic: i + 1, n, of, s: s.slice((n - 1) * ML.part, n * ML.part) }); }
+    let num = x.n, up = x.up || 0;
+    if (!num) {
+      if (x.tried && Date.now() - x.tried < 15000) { MB.until = x.tried + 15000; throw new Error('too soon'); }   // give the first try time to show up in GitHub's list
+      let hit = x.tried || !MB.fresh.has(id) ? await mailFind(x) : null; const old = !!hit;
+      if (!hit) {
+        editNote(id, y => { y.tried = Date.now(); });
+        try { hit = await mailCall(ML_ISSUES, mailIssue(x, blobs.map((_, i) => parts.filter(p => p.pic === i + 1).length))); }
+        catch (e) { if (['key', 'write', 'repo', 'off', 'no'].includes(e.why)) editNote(id, y => { delete y.tried; if (e.why === 'no') y.st = 'no'; }); if (e.why === 'no') return; throw e; }   // a plain no: it didn't arrive
+      }
+      num = hit.number;
+      // One that was there already may have its answer, so look again from the day it arrived.
+      editNote(id, y => { y.n = num; y.c = hit.created_at; y.u = old ? '' : hit.updated_at; if (old && MAIL.since > hit.created_at) MAIL.since = hit.created_at; });
+    }
+    for (; up < parts.length; up++) {
+      let c; try { c = await mailCall(ML_ISSUES + '/' + num + '/comments', mailPart(x, parts[up])); } catch (e) { if (e.why === 'no') break; throw e; }   // it won't take the photo, but his words are there
+      editNote(id, y => { y.up = up + 1; y.c = c.created_at; });
+    }
+    editNote(id, y => { y.st = 'sent'; y.at = Date.now(); delete y.tried; delete y.facts; });
+    if (x.pics) mlDrop(id);
+    if (x.ev) mailTold(x.ev);
+  }
+  /* Send what's waiting: when he taps Send, when the app opens or comes back to the screen, when the phone finds a
+     signal, and once a minute while something waits. One sender at a time, across every open copy of the app. When
+     GitHub turns the key down, only a tap or ten minutes brings another try: hammering on it gets a phone blocked. */
+  async function mailFlush(auto) {
+    clearTimeout(MB.t);
+    if (MB.busy || !MK || !isSite() || !mailWaits()) return;
+    if (auto === true && MB.why && !['signal', 'later'].includes(MB.why) && Date.now() - MB.at < 600000) return;
+    if (Date.now() < MB.until) { MB.t = setTimeout(mailFlush, MB.until - Date.now() + 300, true); return; }
+    MB.busy = true; mailPaint();
+    const all = async lock => {
+      if (lock === null) return;
+      await mailRepo(); loadMail();
+      for (const x of MAIL.notes.filter(y => y.st === 'wait')) await mailPost(x.id);
+      MB.why = ''; MB.refused = 0;
+    };
+    try { await (navigator.locks ? navigator.locks.request('plantbook-mail', { ifAvailable: true }, all) : all()); } catch (e) { MB.why = mailWhy(e); MB.at = Date.now(); }
+    MB.busy = false; mailPaint();
+    if (mailWaits() && (!MB.why || MB.until > Date.now())) MB.t = setTimeout(mailFlush, Math.max(MB.until - Date.now(), 3000) + 300, true);
+  }
+
+  /* Answers: every comment on a note that this phone didn't write. GitHub's list of changed issues says which to open. */
+  const mailClean = s => String(s || '').replace(/<!--[\s\S]*?-->/g, '').replace(/\r/g, '').replace(/\s*\n-{3,}\s*\n+_?Generated by \[Claude Code\][^\n]*\s*$/i, '').trim().slice(0, ML.answer);
+  async function mailAnswers(x, i) {
+    const got = [];
+    for (let p = 1; p <= 5; p++) {
+      const cs = await mailCall(ML_ISSUES + '/' + i.number + '/comments?per_page=100&page=' + p + '&since=' + (x.c || i.created_at));
+      cs.forEach(c => { const t = mailMark(c.body, 'plant-book-part') ? '' : mailClean(c.body); if (t) got.push({ id: c.id, t, at: c.created_at }); });
+      if (cs.length < 100) break;
+    }
+    return got.slice(-10);
+  }
+  async function mailCheck(force) {
+    const mine = MAIL.notes.filter(x => x.n);
+    if (!MK || !isSite() || MB.checking || !mine.length || Date.now() < MB.until || (force !== true && Date.now() - MB.checked < ML.gap)) return false;
+    MB.checking = true; MB.checked = Date.now(); if (force === true) mailPaint();
+    const had = new Set(mailUnread().map(x => x.id)); let ok = true;
+    try {
+      const from = MAIL.since || mine.map(x => x.c || '').filter(Boolean).sort()[0] || ''; let top = '';
+      for (let p = 1; p <= 10; p++) {
+        const list = await mailCall(ML_ISSUES + '?state=all&sort=updated&direction=asc&per_page=100&page=' + p + (from ? '&since=' + from : ''));
+        for (const i of list) {
+          const x = MAIL.notes.find(y => y.n === i.number);
+          if (x && x.u !== i.updated_at) { const a = await mailAnswers(x, i); editNote(x.id, y => { y.a = a; y.shut = i.state === 'closed'; y.u = i.updated_at; }); }
+          if (i.updated_at > top) top = i.updated_at;
+        }
+        if (list.length < 100) break;
+      }
+      if (top) keepMail(() => { if (top > MAIL.since) MAIL.since = top; });
+      if (['signal', 'later', 'key', 'repo'].includes(MB.why)) MB.why = '';
+    } catch (e) { MB.why = mailWhy(e); MB.at = Date.now(); ok = false; }
+    MB.checking = false; mailPaint();
+    if (mailUnread().some(x => !had.has(x.id)) && force !== true && $('view-towers').hidden) toast('Claude answered. It’s at the top of the Towers tab.', 3200);
+    return ok;
+  }
+
+  /* ----- Notes to Claude: what he sees ----- */
+  /* Claude's answer as plain words with a little shape: paragraphs, lists, bold, and links, to the web or into this app
+     (#p-borage, #seat-S9R). Everything else in it is shown as the characters it is. */
+  function mailHTML(s) {
+    const inline = t => {
+      const held = [];
+      const hold = (u, l) => { if (u.startsWith(SITE + '#')) u = u.slice(SITE.length); return '\u0001' + (held.push('<a href="' + esc(u) + '"' + (u[0] === '#' ? '' : ' target="_blank" rel="noopener"') + '>' + esc(l.replace(/\*\*/g, '')) + '</a>') - 1) + '\u0002'; };
+      t = t.replace(/[\u0001\u0002]/g, '')
+        .replace(/\[([^\]\n]+)\]\((https:\/\/[^\s()<>"]+(?:\([^\s()<>"]*\)[^\s()<>"]*)*|#[\w-]+)\)/g, (m, l, u) => hold(u, l))
+        .replace(/https:\/\/[^\s()<>"“”\u0001\u0002]+/g, u => { const end = (/[.,;:!?'’*_]+$/.exec(u) || [''])[0], v = end ? u.slice(0, -end.length) : u; return hold(v, v.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')) + end; });
+      return esc(t).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '$1').replace(/(^|[\s(“])[*_]([^*_\n]+)[*_](?=$|[\s).,;:!?”])/g, '$1<i>$2</i>').replace(/\u0001(\d+)\u0002/g, (m, i) => held[+i]);
+    };
+    const out = []; let para = [], list = null;
+    const endP = () => { if (para.length) out.push('<p>' + para.join('<br>') + '</p>'); para = []; };
+    const endL = () => { if (list) out.push('<' + list.t + '>' + list.i.map(x => '<li>' + x + '</li>').join('') + '</' + list.t + '>'); list = null; };
+    String(s || '').split('\n').forEach(line => {
+      const b = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(line), h = /^#{1,6}\s+(.*)$/.exec(line);
+      if (b) { endP(); const t = b[1] ? 'ol' : 'ul'; if (!list || list.t !== t) { endL(); list = { t, i: [] }; } list.i.push(inline(b[2])); }
+      else if (!line.trim()) { endP(); endL(); }
+      else if (h) { endP(); endL(); out.push('<p><b>' + inline(h[1]) + '</b></p>'); }
+      else if (list && /^\s{2,}/.test(line)) list.i[list.i.length - 1] += ' ' + inline(line.trim());
+      else { endL(); para.push(inline(line.replace(/^>\s?/, ''))); }
+    });
+    endP(); endL();
+    return out.join('');
+  }
+  /* A long answer opens with its first paragraphs; the rest is a tap away. */
+  function mailAnswer(c) {
+    const at = c.t.length > 1100 ? c.t.lastIndexOf('\n\n', 800) : -1, d = new Date(c.at);
+    return '<div class="ml-a"><p class="ml-by">Claude' + (isNaN(d) ? '' : ' <span>' + MONTHS[d.getMonth()] + ' ' + d.getDate() + '</span>') + '</p>' + (at > 200 ? mailHTML(c.t.slice(0, at)) + '<details data-k="a' + c.id + '"><summary>The rest of it</summary>' + mailHTML(c.t.slice(at)) + '</details>' : mailHTML(c.t)) + '</div>';
+  }
+  const ML_WHY = {
+    signal: 'There’s no signal just now. It goes as soon as there is.',
+    later: 'GitHub asked the app to wait, so it tries again in a few minutes.',
+    key: 'GitHub didn’t take this phone’s key: it has run out, or been deleted. Make a new one and this goes.',
+    repo: 'This phone’s key can’t see your notes on GitHub. Make a new one, and pick plant-book-notes under Repository access.',
+    write: 'This phone’s key isn’t allowed to write notes. Make a new one here: the form asks for the right permission.',
+    public: 'Your notes on GitHub aren’t private any more, so nothing goes there. Make plant-book-notes private again.',
+    off: 'Issues are switched off for plant-book-notes on GitHub, so it can’t take a note. Switch them on in its settings.'
+  };
+  const mailFix = why => ['key', 'repo', 'write'].includes(why) ? '<button class="btn small primary" data-act="mlKey">Make a new key</button>' : ['public', 'off'].includes(why) ? '<a class="btn small primary" href="https://github.com/' + ML.repo + '/settings" target="_blank" rel="noopener">Open its settings</a>' : '';
+  function mailWord(x) {
+    if (x.st === 'wait') return MB.busy ? 'sending…' : 'waiting to go';
+    if (x.st === 'no') return 'GitHub wouldn’t take it';
+    if (x.st === 'shared') return 'shared ' + fmtDate(x.d);
+    return (x.a || []).length ? 'you asked ' + fmtDate(x.d) : 'sent ' + fmtDate(x.d) + (x.shut ? ', closed without an answer' : ', no answer yet');
+  }
+  const mailSaid = x => (x.ev || []).length ? esc(evGroups(x.ev).map(g => g[0].k === 'undo' ? g[0].say || g[0].t : groupWords(g)).join('. ')) + '.' : x.q ? '“' + esc(x.q) + '”' + (x.pics ? ' <span class="muted">With ' + plural(x.pics, 'photo', 'photos') + '.</span>' : '') : plural(x.pics || 1, 'photo', 'photos') + ', no words.';
+  function mailItem(x, named) {
+    const fresh = mailNew(x), why = x.st === 'wait' && !MB.busy ? MB.why : '', fix = mailFix(why), b = [];
+    let h = '<div class="ml-n' + (fresh ? ' new' : '') + '"><p class="ml-m">' + (named ? '<button class="linkish" data-act="mlGo" data-id="' + esc(x.id) + '">' + esc(x.on) + '</button> · ' + esc(mailWord(x)) : esc(mailWord(x).replace(/^./, c => c.toUpperCase()))) + '</p><p class="ml-q">' + mailSaid(x) + '</p>' + (x.a || []).map(mailAnswer).join('');
+    if (why) h += '<p class="small nudge ml-why">' + ML_WHY[why] + '</p>';
+    if (fresh) b.push('<button class="btn small primary" data-act="mlGot" data-id="' + esc(x.id) + '">Got it</button>');
+    if ((x.a || []).length) b.push('<button class="btn small ghost" data-act="mlOpen" data-re="' + esc(x.id) + '">Ask more</button>');
+    if (fix) b.push(fix);
+    if (fix || x.st === 'no') b.push('<button class="btn small ghost" data-act="mlHand" data-id="' + esc(x.id) + '">Share it instead</button>');
+    if ((x.st === 'wait' && !MB.busy && !x.tried && !x.n) || x.st === 'no') b.push('<button class="btn small ghost" data-act="mlTake" data-id="' + esc(x.id) + '">Take it back</button>');
+    return h + (b.length ? '<div class="btnrow">' + b.join('') + '</div>' : '') + '</div>';
+  }
+  /* What still needs him, or Claude, stays open, unread answers first. The rest fold away, newest first. */
+  function mailItems(list, named) {
+    const rank = x => mailNew(x) ? 3 : x.st === 'wait' || x.st === 'no' ? 2 : x.st === 'sent' && !(x.a || []).length && !x.shut ? 1 : 0;
+    const L = list.slice().sort((a, b) => rank(b) - rank(a) || b.ts - a.ts), rest = L.filter(x => !rank(x)), row = x => mailItem(x, named(x));
+    return L.filter(rank).map(row).join('') + (rest.length ? '<details class="ml-old" data-k="old"><summary>' + plural(rest.length, 'earlier note', 'earlier notes') + '</summary>' + rest.map(row).join('') + '</details>' : '');
+  }
+  /* The box on a thing: the button, and what's been said about it. A plant's page has the notes on every pod of it, and
+     on the seat it's in. An entry in Plant trouble has only its own. */
+  function mailSpotIn(k, ref, quiet) {
+    const A = mailAbout(k, ref), say = MAIL.drafts[A.key] ? 'Finish your note' : ML_ASK[k][3] || 'Note to Claude';
+    const list = MAIL.notes.filter(x => x.key === A.key || (k !== 'trouble' && ((A.pid && x.pid === A.pid) || (A.seat && x.k === 'seat' && x.seat === A.seat))));
+    return '<div class="ml-row"><button class="' + (quiet ? 'linkish' : 'btn small') + '" data-act="mlOpen" data-k="' + k + '" data-ref="' + esc(ref) + '" aria-label="' + say + ': ' + esc(A.on) + '">' + say + '</button>' + (ML_ASK[k][0] ? '<span class="small muted">' + ML_ASK[k][0] + '</span>' : '') + '</div>' + mailItems(list, x => x.key !== A.key);
+  }
+  const mailSpot = (k, ref, quiet) => '<div class="ml' + (quiet ? ' quiet' : '') + '" data-ml="' + k + '" data-ref="' + esc(ref || '') + '">' + mailSpotIn(k, ref || '', quiet) + '</div>';
+  function mailFill(el, html) {
+    if (!el || el.mlWas === html) return;
+    const open = [...el.querySelectorAll('details[open]')].map(d => d.dataset.k);
+    el.mlWas = html; el.innerHTML = html;
+    el.querySelectorAll('details').forEach(d => { if (open.includes(d.dataset.k)) d.open = true; });
+  }
+  /* Repaint the notes wherever they show, and nothing else, so what he's half typed elsewhere on the page stays. */
+  function mailPaint() {
+    document.querySelectorAll('[data-ml]').forEach(el => mailFill(el, mailSpotIn(el.dataset.ml, el.dataset.ref || '', el.classList.contains('quiet'))));
+    const un = mailUnread(), box = $('mailBox');
+    box.hidden = !un.length;
+    mailFill(box, un.length ? '<b>' + (un.length === 1 ? 'Claude answered your note' : 'Claude answered ' + un.length + ' of your notes') + '</b>' + un.slice(0, 3).map(x => mailItem(x, true)).join('') + (un.length > 3 ? '<p class="small" style="margin:0"><button class="linkish" data-go="care" data-anchor="mailSec">' + (un.length - 3) + ' more under Care</button></p>' : '') : '');
+    renderMail();
+    if (!$('view-towers').hidden) renderMine();
+    if (SHEET && ((SHEET.kind === 'mail' && SHEET.sent) || (SHEET.kind === 'change' && SHEET.step === 'done'))) refreshSheet();
+  }
+  function renderMail() {
+    const site = isSite(), wait = MAIL.notes.filter(x => x.st === 'wait').length, un = mailUnread().length;
+    $('mailCount').textContent = [un ? un + ' answered' : '', wait ? wait + ' waiting' : ''].filter(Boolean).join(' · ');
+    let h = '<p class="small" style="margin:0">Ask Claude about anything on the towers, or say what you see. <b>Note to Claude</b> is on every plant, seat and care job, in the Plant Doctor and under tonight’s bowl, and in Ideas for the app itself; an entry in Plant trouble has <b>Ask Claude about it</b>. The answer comes back to the same spot by the next day.</p>';
+    if (site && !MK) h += '<div class="callout">Sending in one tap takes a few minutes to set up, once. Until then a note goes by the share sheet, and the answer stays wherever you sent it.<div class="btnrow" style="margin-top:8px"><button class="btn small primary" data-act="mlKey">Set it up</button></div></div>';
+    h += '<div class="btnrow"><button class="btn small' + (site && !MK ? '' : ' primary') + '" data-act="mlOpen" data-k="any" data-ref="">' + (MAIL.drafts.any ? 'Finish your note' : 'Write a note') + '</button>' + (MK && MAIL.notes.some(x => x.n) ? '<button class="btn small ghost" data-act="mlCheck"' + (MB.checking ? ' disabled' : '') + '>' + (MB.checking ? 'Checking…' : 'Check for answers') + '</button>' : '') + '</div>';
+    if (MK && MB.why && !wait) h += '<p class="mu-st warn">' + (MB.why === 'signal' ? 'Couldn’t reach GitHub just now. It looks for answers again by itself.' : ML_WHY[MB.why]) + '</p>' + (mailFix(MB.why) ? '<div class="btnrow">' + mailFix(MB.why) + '</div>' : '');
+    if (MAIL.notes.length) h += '<div class="ml">' + mailItems(MAIL.notes, () => true) + '</div>';
+    if (site && MK) h += '<p class="small muted mu-foot">Connected to your private notes on GitHub since ' + esc(fmtDate(MK.at)) + ' · <button class="linkish" data-act="mlForget">Disconnect</button></p>';
+    mailFill($('mailCard'), h);
+  }
+  /* From a note to the thing it's about. */
+  function mailGo(x) {
+    const ref = x.key.slice(x.k.length + 1);
+    if (x.k === 'trouble' && trById(ref)) trGo({ step: 'case', id: ref });
+    else if (x.pod && POD[x.pod]) openPod(x.pod);
+    else if (x.pid && P.plants[x.pid]) plantSheet(x.pid);
+    else if (x.k === 'seat') openSeat(x.seat);
+    else if (x.k === 'doctor') doctorSheet(ref);
+    else { if (sheetOpen()) hideSheet(true); if (x.k === 'bowl') showView('salad', 'bowlSec'); else if (x.k === 'change') showView('towers', 'mineSec'); else if (x.k === 'app') showView('ideas', 'aboutSec'); else showView('care', x.k === 'care' ? 'care-' + ref : 'mailSec'); return; }
+    const el = $('sheetIn').querySelector('[data-ml]'); if (el) $('sheet').scrollTop = Math.max(0, el.offsetTop - 60);
+  }
+
+  /* The sheet he writes in. Half a note is kept as he types, so a slip of the thumb loses nothing. An entry in Plant
+     trouble brings its question the first time, and whichever of its photos haven't gone yet; he can change both. */
+  function mailOpen(A, re, from) {
+    const S = from || SHEET, back = !S ? null : S.kind === 'mail' || S.kind === 'mailkey' ? S.back : S, top = !S ? 0 : S === back ? $('sheet').scrollTop : S.backTop;
+    const c = A.k === 'trouble' ? trById(A.ref) : null, last = MAIL.notes.reduce((t, x) => x.key === A.key ? Math.max(t, x.ts) : t, 0), half = MAIL.drafts[A.key] || '', ask = c && !last ? trQuestion(c) : '';
+    const N = { kind: 'mail', tall: true, A, re: re || null, q: half || ask, ask, facts: mailFacts(A), journal: false, pics: [], sent: '', back, backTop: top };
+    mailSheet(N); $('sheet').scrollTop = 0;
+    const q = $('mlQ'), t = $('sheetTitle');
+    if (ask && !half) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }   // it's ready to go as it is, so no keyboard over the Send button
+    else { q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); }   // half a note goes on from its end
+    if (c && isSite()) N.wait = trPhotos(c, last).then(blobs => mailBring(N, blobs));
+  }
+  async function mailBring(S, blobs) {
+    for (const blob of blobs) { try { const b = await mailShrink(blob), u = URL.createObjectURL(b); PH.urls.push(u); S.pics.push({ b, u, own: true }); } catch (e) {} }
+    if (!blobs.length || SHEET !== S || S.sent) return;
+    const was = $('mlQ'), at = was && document.activeElement === was ? was.selectionStart : -1; refreshSheet();
+    if (at >= 0) { const q = $('mlQ'); q.focus({ preventScroll: true }); q.setSelectionRange(at, at); }
+  }
+  function mailSheet(S) {
+    const A = S.A, x = S.sent ? mailNote(S.sent) : null, site = isSite(), one = site && !!MK;
+    let h = '<div class="ml-head"><div class="eyebrow">Note to Claude</div><h2 id="sheetTitle">' + esc(A.on) + '</h2>' + (S.re && !S.sent ? '<p class="small">More on what you asked ' + esc(fmtDate(S.re.d)) + '.</p>' : '') + '</div><div class="land">';
+    if (S.sent) {
+      const st = x ? x.st : '', why = st === 'wait' && !MB.busy ? MB.why : '', fix = mailFix(why);
+      const say = st === 'sent' ? ['ok', 'Sent. The answer comes back by tomorrow: at the top of the Towers tab, and ' + ML_ASK[A.k][2] + '.'] : st === 'shared' ? ['ok', S.copied ? 'Copied. Paste it to Claude, and the answer comes back there.' : 'Shared. The answer stays wherever you sent it.'] : st === 'no' ? ['err', 'GitHub wouldn’t take this one. It’s still on this phone, so you can share it instead.'] : st === 'wait' ? (why ? ['warn', 'Saved on this phone. ' + ML_WHY[why]] : ['', 'Sending…']) : ['', 'Taken back.'];
+      h += '<p class="mu-st ' + say[0] + '" role="status">' + say[1] + '</p>' + (x ? '<p class="ml-q">' + mailSaid(x) + '</p>' : '');
+      h += '<div class="btnrow">' + fix + '<button class="btn small' + (fix ? ' ghost' : ' primary') + '" data-act="mlDone">Done</button><button class="btn small ghost" data-act="mlAgain">Write another</button></div>';
+    } else {
+      const jn = mailJournal(A), facts = S.facts.concat(S.journal ? jn : []);
+      h += '<label class="mu-note" for="mlQ"><span>What’s on your mind?</span><textarea id="mlQ" rows="4" maxlength="' + ML.words + '" placeholder="' + esc(A.k === 'plant' && P.pods.some(p => p.p === A.pid && onTowerNow(p)) ? 'How much longer will it keep giving?' : ML_ASK[A.k][1]) + '">' + esc(S.q) + '</textarea></label>';
+      if (S.pics.length) h += '<div class="photos">' + S.pics.map((p, i) => '<div class="ph-t"><img src="' + p.u + '" alt="Photo ' + (i + 1) + '"><button class="linkish" data-act="mlPicDel" data-i="' + i + '" aria-label="Take photo ' + (i + 1) + ' off">Take it off</button></div>').join('') + '</div>';
+      h += '<div class="btnrow">' + (one ? '<button class="btn primary" data-act="mlSend">Send to Claude</button>' : '<button class="btn primary" data-act="mlShare">' + (site ? 'Share it with Claude' : 'Copy it') + '</button>') + (site && PH.ok && S.pics.length < ML.pics ? '<label class="btn">Add a photo<input type="file" accept="image/*" data-mlpic hidden></label>' : '') + '<button class="btn ghost" data-act="mlDone">Not now</button></div>';
+      if (site && !MK) h += '<div class="callout">Want it to go in one tap, with the answer back here? <button class="linkish" data-act="mlKey">Set it up</button>. It takes a few minutes, once.</div>';
+      h += '<details class="mu-msg" data-k="facts"' + (S.show ? ' open' : '') + '><summary>What goes with it</summary><ul class="ml-facts">' + facts.map(f => '<li>' + esc(f) + '</li>').join('') + '<li>Plant Book ' + esc(APP_VERSION) + '.</li></ul>' + (jn.length ? '<label class="ml-j"><input type="checkbox" data-mljournal' + (S.journal ? ' checked' : '') + '> Your journal on it too (' + plural(jn.length, 'entry', 'entries') + ')</label>' : '') + '</details>';
+      h += '<p class="small muted mu-foot">' + (one ? 'It goes straight from this phone to your own private notes on GitHub, where Claude reads it.' : site ? 'Pick Claude in the share sheet.' : 'Sending works in the Plant Book on your phone. Here, copy it and paste it to Claude.') + (A.pid && !S.journal ? (S.pics.some(p => p.own) ? ' The photos are the entry’s; the rest of your journal stays on this phone.' : ' Your journal stays on this phone.') : '') + '</p>';
+    }
+    S.tall = !S.sent; showSheet(h + '</div>', S);
+  }
+  function mailDraft(typing) {
+    clearTimeout(MB.dt); const S = SHEET; if (!S || S.kind !== 'mail' || S.sent || S.going) return;
+    const w = S.q.trim(), q = w === S.ask ? '' : w, k = S.A.key; if ((MAIL.drafts[k] || '') === q) return;   // the question it came with isn't his yet
+    keepMail(() => { delete MAIL.drafts[k]; if (q) MAIL.drafts[k] = q; const ks = Object.keys(MAIL.drafts); if (ks.length > 12) delete MAIL.drafts[ks[0]]; });
+    if (typing !== true) mailPaint();
+  }
+  async function mailPic(file) {
+    const S = SHEET; if (!S || S.kind !== 'mail' || S.sent) return;
+    toast('Getting the photo ready…');
+    try { const b = await mailShrink(file), u = URL.createObjectURL(b); PH.urls.push(u); S.pics.push({ b, u }); if (SHEET === S) refreshSheet(); toast('Photo added. It goes with the note.'); }
+    catch (e) { toast('That photo couldn’t be added.'); }
+  }
+  function mailRead() {
+    const S = SHEET; if (!S || S.kind !== 'mail' || S.sent || S.going) return null;
+    const el = $('mlQ'); if (el) S.q = el.value;
+    if (!S.q.trim() && !S.pics.length) { toast('Say what’s on your mind first.'); if (el) el.focus(); return null; }
+    return S;
+  }
+  const mailAll = S => S.facts.concat(S.journal ? mailJournal(S.A) : []);
+  /* The one tap. */
+  async function mailSend() {
+    const S = mailRead(); if (!S || !MK) return;
+    S.going = true; clearTimeout(MB.dt); if (S.wait) await S.wait;
+    const more = { id: ldRid(9) }; MB.fresh.add(more.id); if (S.re && S.re.n) more.re = S.re.n;
+    if (S.pics.length) { try { await mlPut(more.id, S.pics.map(p => p.b)); more.pics = S.pics.length; } catch (e) { S.going = false; toast('The photo couldn’t be kept on this phone. Take it off, and your words can go.', 4000); return; } }
+    const id = mailAdd(S.A, S.q.trim().slice(0, ML.words), mailAll(S), more); S.going = false;
+    if (!id) { mlDrop(more.id); toast('This browser isn’t keeping anything for the app, so copy your words before you close this.', 5000); return; }
+    S.sent = id; if (SHEET === S) { refreshSheet(); $('sheet').scrollTop = 0; }
+    await mailFlush();
+    const x = mailNote(id);
+    if (x && !(SHEET && SHEET.kind === 'mail' && SHEET.sent === id)) toast(x.st === 'sent' ? 'Sent to Claude.' : 'Saved. It goes to Claude when it can.', 3000);   // the sheet says so itself while it's open
+  }
+  /* By hand, through the share sheet or the clipboard: until there's a key, or when GitHub won't take it. */
+  function mailHand(x, blobs, done) {
+    const text = (x.ev || []).length ? x.q : 'A note from my Plant Book, about ' + x.on + ':\n' + (x.q || 'See the photo.') + '\n\nWhat the app knows:\n' + (x.facts || []).map(f => '• ' + f + '\n').join('') + '• Plant Book ' + APP_VERSION + ', ' + fmtDate(x.d) + '.';
+    const copy = () => copyText(text, () => { toast('Copied. Paste it to Claude.', 2600); done(true); }, () => toast('Couldn’t share or copy it here.'));
+    if (!isSite() || !navigator.share) { copy(); return; }
+    const files = blobs.map((b, i) => new File([b], 'photo-' + (i + 1) + '.jpg', { type: 'image/jpeg' })), o = { title: 'Plant Book note', text }, withPics = Object.assign({ files }, o);
+    let can = false; try { can = !!(files.length && navigator.canShare && navigator.canShare(withPics)); } catch (e) { can = false; }
+    navigator.share(can ? withPics : o).then(() => done()).catch(e => { if (!e || e.name !== 'AbortError') copy(); });
+  }
+  async function mailShare() {
+    const S = mailRead(); if (!S) return; if (S.wait) await S.wait;
+    const q = S.q.trim().slice(0, ML.words), facts = mailAll(S), n = S.pics.length;
+    mailHand({ on: S.A.on, q, facts, d: todayISO() }, S.pics.map(p => p.b), copied => {
+      S.copied = !!copied; S.sent = mailAdd(S.A, q, [], Object.assign({ st: 'shared' }, n ? { pics: n } : {})); mailPaint();
+      if (SHEET === S) { if (S.sent) { refreshSheet(); $('sheet').scrollTop = 0; } else hideSheet(); }
+    });
+  }
+  /* A note GitHub won't take, by hand instead. */
+  async function mailHandOver(x) {
+    const blobs = x.pics ? await mlGet(x.id) : [];
+    mailHand(x, blobs, () => {
+      editNote(x.id, y => { y.st = 'shared'; delete y.tried; delete y.facts; }); mlDrop(x.id);
+      if (x.ev) mailTold(x.ev);
+      mailPaint();
+    });
+  }
+  function mailTake(x) {
+    keepMail(() => { MAIL.notes = MAIL.notes.filter(y => y.id !== x.id); if (!(x.ev || []).length && x.q && !MAIL.drafts[x.key]) MAIL.drafts[x.key] = x.q; });
+    mlDrop(x.id); mailPaint(); toast((x.ev || []).length ? 'Taken back. Tell Claude when you’re ready.' : 'Taken back. Your words are in the box if you want them.', 3000);
+  }
+  function mailClose() {
+    mailDraft(); const S = SHEET; if (!S || !S.back) { hideSheet(); return; }
+    SHEET = S.back; refreshSheet(); $('sheet').scrollTop = S.backTop;
+  }
+
+  /* ----- Notes to Claude: his pod changes ----- */
+  /* Changes in a note that hasn't gone yet: Claude doesn't have them, and they needn't be sent again. */
+  function mailPending() { const s = new Set(); MAIL.notes.forEach(x => { if (x.st === 'wait') (x.ev || []).forEach(e => s.add(e.id)); }); return s; }
+  /* Claude has these now. The change log is read again first, in case another open copy of the app has added to it. */
+  function mailTold(evs) {
+    const ids = new Set(evs.map(e => e.id)), was = JSON.stringify(MINE.log); loadMine();
+    const moved = JSON.stringify(MINE.log) !== was; MINE.log.forEach(e => { if (ids.has(e.id)) e.sent = todayISO(); });
+    saveMine(); if (moved) mineChanged();
+  }
+  async function mailTell(evs) {
+    const id = mailAdd(mailAbout('change'), claudeNote(evs), [], { ev: evs.map(e => Object.assign({}, e)) });
+    if (!id) { toast('This browser isn’t keeping anything for the app, so it can’t send them.', 4000); return; }
+    mailPaint(); await mailFlush();
+    const x = mailNote(id); toast(x && x.st === 'sent' ? 'Sent. Claude brings the maps in the book up to date.' : 'Saved. They go to Claude when they can.', 2800);
+  }
+  /* He undid a change: if its note is still here, take it out. Returns the ones whose note may be on its way already. */
+  function mailRecall(drop) {
+    const gone = new Set();
+    MAIL.notes.filter(x => x.st === 'wait' && (x.ev || []).some(e => drop.has(e.id))).forEach(x => {
+      if (MB.busy || x.tried || x.n) { x.ev.forEach(e => { if (drop.has(e.id)) gone.add(e.id); }); return; }
+      keepMail(() => { const y = mailNote(x.id); y.ev = y.ev.filter(e => !drop.has(e.id)); y.q = claudeNote(y.ev); if (!y.ev.length) MAIL.notes = MAIL.notes.filter(z => z !== y); });
+    });
+    return gone;
+  }
+
+  /* ----- Notes to Claude: the key, set up once ----- */
+  function mailKeyOpen() {
+    mailDraft(); const S = SHEET;
+    mailKeySheet({ kind: 'mailkey', back: S, backTop: S ? $('sheet').scrollTop : 0 }); $('sheet').scrollTop = 0;
+  }
+  function mailKeySheet(S) {
+    showSheet('<div class="ml-head"><div class="eyebrow">Note to Claude</div><h2 id="sheetTitle">Send in one tap</h2><p class="small">Your notes go from this phone to plant-book-notes, a private spot of yours on GitHub, and Claude reads and answers them there. For that the phone needs a key of its own. You make it once, in about three minutes, and it lasts a year.</p></div>' +
+      '<ol class="ml-steps"><li><b>Open GitHub’s form.</b> It opens mostly filled in. Sign in if it asks.<div class="btnrow"><a class="btn small primary" href="' + esc(ML_FORM) + '" target="_blank" rel="noopener">Open the form</a></div></li>' +
+      '<li><b>Under Repository access,</b> choose <b>Only select repositories</b>, then pick <b>plant-book-notes</b>. Leave the rest as it is.</li>' +
+      '<li><b>Tap Generate token,</b> at the bottom, and copy what it gives you. It starts with github_pat_, and GitHub shows it only once.</li>' +
+      '<li><b>Come back here and paste it.</b><input id="mlK" class="ml-key" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="300" placeholder="github_pat_…" aria-label="The key from GitHub"><p class="mu-st" id="mlKsay" role="status" hidden></p><div class="btnrow"><button class="btn primary" data-act="mlKeySave">Connect</button><button class="btn ghost" data-act="mlDone">Not now</button></div></li></ol>' +
+      '<p class="small muted mu-foot">This key does one thing: it writes and reads notes in plant-book-notes. It stays on this phone, goes nowhere but GitHub, and isn’t in your backups. If you ever lose the phone, delete it from <a href="' + ML_KEYS + '" target="_blank" rel="noopener">your keys on GitHub</a> and it stops working.</p>', S);
+  }
+  async function mailKeySave() {
+    const S = SHEET, el = $('mlK'), out = $('mlKsay'); if (!S || S.kind !== 'mailkey' || S.busy || !el) return;
+    const say = (t, kind) => { out.hidden = false; out.className = 'mu-st ' + (kind || 'err'); out.textContent = t; };
+    const k = el.value.replace(/\s+/g, '');
+    if (/^gh[a-z]_/.test(k)) { say('That’s an older kind of key, and it opens everything you have on GitHub. Use the form above: it makes one for plant-book-notes alone.'); return; }
+    if (!/^github_pat_[A-Za-z0-9_]{20,255}$/.test(k)) { say(k ? 'That doesn’t look like the whole key. Copy it again: it’s long, and starts with github_pat_.' : 'Paste the key first.'); return; }
+    S.busy = true; say('Checking it with GitHub…', 'wait');
+    let why = ''; try { await mailRepo(k); } catch (e) { why = mailWhy(e); }
+    S.busy = false;
+    if (why) { if (SHEET === S) say({ signal: 'Couldn’t reach GitHub. Check the signal, then tap Connect again.', later: 'GitHub asked the app to wait. Try again in a few minutes.', key: 'GitHub doesn’t know that key. Copy it again, all of it.', repo: 'GitHub knows that key, but it can’t open plant-book-notes. Make it again, and pick plant-book-notes in step 2.' }[why] || ML_WHY[why] || 'That didn’t work. Try once more.'); return; }
+    store.raw('mailkey', { k, at: todayISO() }); loadMail(); MB.why = ''; MB.until = 0; MB.refused = 0; el.value = '';
+    toast(MK ? 'Connected. Notes to Claude go in one tap now.' : 'It works, but this browser won’t keep it.', 3500);
+    if (SHEET === S) mailClose();
+    mailPaint(); mailFlush(); mailCheck(true);
+  }
+
+  /* Taps on anything above: data-act starts with ml. */
+  function mailAct(act, a) {
+    const S = SHEET, x = a.dataset.id ? mailNote(a.dataset.id) : null;
+    if (act === 'mlOpen') { const re = a.dataset.re ? mailNote(a.dataset.re) : null; mailOpen(re ? mailSame(re) : mailAbout(a.dataset.k, a.dataset.ref || ''), re); }
+    else if (act === 'mlSend') mailSend();
+    else if (act === 'mlShare') mailShare();
+    else if (act === 'mlPicDel') { if (S && S.kind === 'mail') { S.pics.splice(+a.dataset.i, 1); refreshSheet(); } }
+    else if (act === 'mlAgain') { if (S && S.kind === 'mail') mailOpen(S.A, null, S); }
+    else if (act === 'mlDone') mailClose();
+    else if (act === 'mlGot') { if (x) { editNote(x.id, y => { y.seen = Math.max(0, ...(y.a || []).map(c => c.id)); }); mailPaint(); } }
+    else if (act === 'mlGo') { if (x) mailGo(x); }
+    else if (act === 'mlHand') { if (x) mailHandOver(x); }
+    else if (act === 'mlTake') { if (x) mailTake(x); }
+    else if (act === 'mlCheck') mailCheck(true).then(ok => toast(!ok ? 'Couldn’t check just now. It looks again by itself.' : mailUnread().length ? 'Claude answered. It’s at the top of the list.' : 'Nothing new yet.', 2600));
+    else if (act === 'mlKey') mailKeyOpen();
+    else if (act === 'mlKeySave') mailKeySave();
+    else if (act === 'mlForget') { if (!a.dataset.armed) { a.dataset.armed = '1'; a.textContent = 'Tap again to disconnect'; return; } store.raw('mailkey', null); loadMail(); MB.why = ''; mailPaint(); toast('Disconnected. Your notes and answers stay here. To end the key for good, delete it on GitHub.', 4500); }
+  }
+
   /* ----- Wire up ----- */
   function openPod(podId) { const pod = POD[podId]; plantSheet(pod.p, podId); }
   function init() {
@@ -3158,22 +3733,28 @@
     const sm = /^seat-([SF](?:10|[1-9])[LCR])$/.exec(start); if (sm) openSeat(sm[1]);
     if (start === 'pick') { showView('towers'); pickSheet(); }
     if (start === 'doctor') showView('care', 'doctorSec');
+    if (start === 'notes') showView('care', 'mailSec');
     if (start === 'trouble') showView('care', 'troubleSec');
     if (start === 'gnats') { showView('care', 'campSec'); gnatSheet(true); }
     trResume();
-    setupWorker();
-    setTimeout(() => { landFlush(); landCheck(true); }, 1500);
+    setupWorker(); mailPaint();
+    setTimeout(() => { landFlush(); landCheck(true); mailFlush(true); mailCheck(); if (store.get('mail', null)) mailSweep(); }, 1500);
     window.addEventListener('online', landFlush);
+    window.addEventListener('online', () => mailFlush(true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) mailDraft(); else { mailFlush(true); mailCheck(); } });
+    window.addEventListener('storage', e => { if (e.key !== 'pb:mail' && e.key !== 'pb:mailkey') return; loadMail(); mailPaint(); if (e.key === 'pb:mailkey') { MB.why = ''; if (SHEET && SHEET.kind === 'mail') refreshSheet(); mailFlush(true); } });
+    setInterval(() => { if (document.hidden) return; mailFlush(true); mailCheck(); }, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { landFlush(); landCheck(); if (!$('view-care').hidden) renderLand(); } });
     window.addEventListener('storage', e => { if (e.key !== 'tl.key') return; if (!$('view-care').hidden) renderLand(); if (SHEET && SHEET.kind === 'land' && !SHEET.sent) refreshSheet(); landFlush(); });
     setInterval(() => { if (!document.hidden && LAND.some(x => x.st === 'wait')) landFlush(); }, 60000);
-    window.addEventListener('hashchange', () => { if (/(?:^#|&)nexus=/.test(location.hash)) { nexusFromHash(); return; } const h = location.hash.slice(1); if (VIEWS.includes(h)) { if (sheetOpen()) hideSheet(true); showView(h); } else if (h === 'pick') { if (sheetOpen()) hideSheet(true); showView('towers'); pickSheet(); } else if (h === 'doctor') { if (sheetOpen()) hideSheet(true); showView('care', 'doctorSec'); } else if (h === 'trouble') { if (sheetOpen()) hideSheet(true); showView('care', 'troubleSec'); } else if (h === 'gnats') { if (sheetOpen()) hideSheet(true); showView('care', 'campSec'); gnatSheet(true); } else if (/^p-/.test(h) && P.plants[h.slice(2)]) { if (sheetOpen()) hideSheet(true); showView('plants'); plantSheet(h.slice(2)); } else { const sm2 = /^seat-([SF](?:10|[1-9])[LCR])$/.exec(h); if (sm2) { if (sheetOpen()) hideSheet(true); openSeat(sm2[1]); } } });
+    window.addEventListener('hashchange', () => { if (/(?:^#|&)nexus=/.test(location.hash)) { nexusFromHash(); return; } const h = location.hash.slice(1); if (VIEWS.includes(h)) { if (sheetOpen()) hideSheet(true); showView(h); } else if (h === 'pick') { if (sheetOpen()) hideSheet(true); showView('towers'); pickSheet(); } else if (h === 'doctor') { if (sheetOpen()) hideSheet(true); showView('care', 'doctorSec'); } else if (h === 'notes') { if (sheetOpen()) hideSheet(true); showView('care', 'mailSec'); } else if (h === 'trouble') { if (sheetOpen()) hideSheet(true); showView('care', 'troubleSec'); } else if (h === 'gnats') { if (sheetOpen()) hideSheet(true); showView('care', 'campSec'); gnatSheet(true); } else if (/^p-/.test(h) && P.plants[h.slice(2)]) { if (sheetOpen()) hideSheet(true); showView('plants'); plantSheet(h.slice(2)); } else { const sm2 = /^seat-([SF](?:10|[1-9])[LCR])$/.exec(h); if (sm2) { if (sheetOpen()) hideSheet(true); openSeat(sm2[1]); } } });
     window.addEventListener('popstate', () => { if (sheetOpen()) hideSheet(true); });
     document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { if (sheetOpen()) hideSheet(); showView(t.dataset.view); }));
     $('sheetBack').addEventListener('click', () => hideSheet());
     $('sheetX').addEventListener('click', () => hideSheet());
     document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'chName') { e.preventDefault(); const b = $('sheetIn').querySelector('[data-act="chTyped"]'); if (b) b.click(); } });
     document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'lnT') { e.preventDefault(); const b = $('sheetIn').querySelector('[data-act="lnSend"]'); if (b) b.click(); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'mlK') { e.preventDefault(); mailKeySave(); } });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('lightbox').hidden) { $('lightbox').hidden = true; return; } if (sheetOpen()) hideSheet(); } });
     $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox')) $('lightbox').hidden = true; });
     $('q').addEventListener('input', renderPlants);
@@ -3182,6 +3763,7 @@
       if (ch && e.target && e.target.id === 'chQ') { ch.q = e.target.value.slice(0, 40); const l = $('chList'); if (l) l.innerHTML = pickRows(ch); return; }
       if (ch && e.target && e.target.id === 'chName') { ch.name = e.target.value.slice(0, 40); return; }
       if (SHEET && SHEET.kind === 'land' && e.target && e.target.id === 'lnT') SHEET.t = e.target.value.slice(0, 150);
+      if (SHEET && SHEET.kind === 'mail' && e.target && e.target.id === 'mlQ') { SHEET.q = e.target.value; clearTimeout(MB.dt); MB.dt = setTimeout(mailDraft, 500, true); }
       if (SHEET && SHEET.kind === 'trouble' && e.target && e.target.id === 'trNote') SHEET.note = e.target.value.slice(0, 600);
     });
     document.addEventListener('click', e => { if (e.target && e.target.type === 'file') PICKING = Date.now(); }, true);
@@ -3192,6 +3774,8 @@
       if (e.target.type === 'file') PICKING = 0;
       const rs = e.target.closest && e.target.closest('input[data-restore]');
       if (rs) { const f = rs.files && rs.files[0]; rs.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => offerRestore(r.result); r.onerror = () => toast('That file couldn’t be read.'); r.readAsText(f); return; }
+      const mp = e.target.closest && e.target.closest('input[data-mlpic]'); if (mp) { const f = mp.files && mp.files[0]; mp.value = ''; if (f) mailPic(f); return; }
+      if (e.target.closest && e.target.closest('input[data-mljournal]')) { if (SHEET && SHEET.kind === 'mail') { SHEET.journal = e.target.checked; SHEET.show = true; refreshSheet(); } return; }
       if (e.target.id === 'lnDue') { if (SHEET && SHEET.kind === 'land') { const v = e.target.value; if (v && v >= todayISO()) SHEET.due = v; refreshSheet(); } return; }
       if (e.target.id === 'trWho') { trWho(e.target.value); return; }
       if (e.target.id === 'trAt') { if (SHEET && SHEET.kind === 'trouble' && SHEET.step === 'form') { SHEET.at = e.target.value; trReseat(); } return; }
@@ -3292,7 +3876,6 @@
       else if (act === 'trSet') trSet(a.dataset.id, a.dataset.k, a.dataset.v);
       else if (act === 'trMore') { if (SHEET) SHEET.more = !a.parentElement.open; }
       else if (act === 'trBack') trBack();
-      else if (act === 'trAsk') trAsk(a.dataset.id);
       else if (act === 'trLand') trLand(a.dataset.id);
       else if (act === 'gnGuide') gnatSheet(true);
       else if (/^gn[A-Z]/.test(act)) gnatAct(act, a);
@@ -3351,6 +3934,7 @@
       else if (act === 'lnAgain') { if (SHEET && SHEET.kind === 'land') { SHEET.sent = ''; refreshSheet(); } }
       else if (act === 'lnDone') landBack();
       else if (act === 'chSee') seeSeat(a.dataset.slot);
+      else if (/^ml/.test(act)) mailAct(act, a);
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
