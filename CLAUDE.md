@@ -179,16 +179,20 @@ block headed "The sowing planner" in `src/app.js`.
   is started for those while it stands, so leave it there when its step comes out of `moves`.
 - What he starts for a pod that's to sow is logged with `is`, that pod's id, and no `for`. `swSync` moves it
   up when the step is ticked, or when he plants the pod anywhere by Change this pod, marks it gone when he
-  takes the pod off the list, and puts it back in the dome when he undoes that. A young plant he'd already started for one of the `after` pods, or for that
-  seat, becomes it too, unless he says in its form that it's for something else (`is: ''`).
+  takes the pod off the list, and puts it back in the dome when he undoes that. A young plant he'd already
+  started for one of the `after` pods, or for that seat, becomes it too, unless he says in its form that
+  it's for something else (`is: ''`).
+- When that seedling dies, only its sowing is gone: the pod stays to sow, and the planner asks for another. So
+  one pod can have had several. An entry in Plant trouble is about the one he had on its day (`swWas`), and
+  one he has given up since (`trOld`) says nothing about the next.
 - Planting that kind of plant in that seat by Change this pod moves the map's own pod in (`swMine`), so there's
   never a second pod beside a step that still waits.
 - When a step for a pod that was to sow comes out of `moves`, add the day it went in to `born`. Until then the
   day he ticked it stands in.
 - To test: `python3 tools/build.py && node tools/test_sow.js`. It has dates in it worked out by hand for
   December 23, 2026, so when `pods` or a growing time changes, work the new ones out the same way before
-  changing them there. The cases `steps`, `stepup` and `before` bring their own map (`JAN23`), so they keep
-  working once those steps are done. Run it whenever that block, `src/sow.js`, `pods`, `moves` or Change this
+  changing them there. The cases `steps`, `stepup`, `seedling` and `before` bring their own map (`JAN23`), so
+  they keep working once those steps are done. Run it whenever that block, `src/sow.js`, `pods`, `moves` or Change this
   pod changes.
 
 ## Notes to Claude (`pb:mail`, `pb:mailkey`)

@@ -235,7 +235,7 @@
   const fmCached = pid => pid in FMC ? FMC[pid] : (FMC[pid] = P.plants[pid] && P.plants[pid].group === 'fruit' ? fruitModel(pid) : null);
   let WATCHED = new Set();   // pods with an open entry in Plant trouble
   function renderTower() {
-    const t = UI.tower; FMC = {}; WATCHED = new Set(trOpenLog().map(c => c.pod).filter(Boolean));
+    const t = UI.tower; FMC = {}; WATCHED = new Set(trOpenLog().filter(c => c.pod && !trOld(c)).map(c => c.pod));
     const pending = P.pods.some(p => { const m = MOVE_BY_POD[p.id]; return m && !isDone(m) && [p.now, p.plan].some(x => parse(x) && parse(x).t === t); });
     if (!pending && UI.mode === 'plan') UI.mode = 'now';
     const mode = UI.mode;
@@ -464,7 +464,7 @@
     if (fb.length) h += '<div class="forblinks">' + fb.map(x => '<button class="forblink" data-act="forbItem" data-id="' + x.id + '"><span class="eyebrow">Forbidden Shelf</span><b>' + esc(x.name) + '</b><span aria-hidden="true">›</span></button>').join('') + '</div>';
     h += '<div class="block"><h3>Growing basics</h3>' + statTiles(pl) + (pl.gb && pl.gb.zoneNote ? '<p class="small">' + esc(pl.gb.zoneNote) + '</p>' : '') + (pl.gb && pl.gb.note ? '<p class="small">' + esc(pl.gb.note) + '</p>' : '') + '</div>';
     if (pods.length) {
-      h += '<div class="block"><h3>On your towers</h3><ul>' + pods.map(p => { const c = cur(p), m = MOVE_BY_POD[p.id]; const now = parse(c) ? seatName(c, true) : c === 'out' && MINE.last[p.id] ? 'pulled ' + fmtDate(MINE.last[p.id].d) : seatName(c); const plan = p.plan === 'out' ? 'comes out' : seatName(p.plan, true); return '<li><button class="btn small ghost" data-open="pod" data-pod="' + p.id + '">' + esc(p.label) + '</button> ' + esc(now) + (m && !isDone(m) ? ' → ' + esc(plan) : '') + '</li>'; }).join('') + '</ul></div>';
+      h += '<div class="block"><h3>On your towers</h3><ul>' + pods.map(p => { const c = cur(p), m = MOVE_BY_POD[p.id]; const now = parse(c) ? seatName(c, true) : c === 'out' && MINE.last[p.id] ? 'pulled ' + fmtDate(MINE.last[p.id].d) : c === 'sow' && swSown(p) ? 'in the dome or Nursery' : seatName(c); const plan = p.plan === 'out' ? 'comes out' : seatName(p.plan, true); return '<li><button class="btn small ghost" data-open="pod" data-pod="' + p.id + '">' + esc(p.label) + '</button> ' + esc(now) + (m && !isDone(m) ? ' → ' + esc(plan) : '') + '</li>'; }).join('') + '</ul></div>';
     }
     if (pl.yours && pl.yours.length) h += '<div class="block"><h3>Your notes</h3><ul>' + pl.yours.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
     h += troubleBlock(pid);
@@ -1062,7 +1062,7 @@
       const opts = '<div class="stack">' + list.map((x, i) => seatOpt(x, { what: 'move', pod: pod.id, to: x.slot }, onT ? 'Move it here' : 'Plant it here', !set && i === 0)).join('') + '</div>';
       h += !list.length ? (set ? '' : '<div class="card small">No open seat without a Cap. Pull a plant or take a Cap off first.</div>') : set ? '<div class="block"><h3>Other open seats</h3>' + opts + '</div>' : opts;
       if (onT) h += '<div class="btnrow">' + back({ step: 'menu', slot: from }) + '</div>';
-      else if (from !== 'out') h += '<div class="btnrow"><button class="btn small ghost" data-act="chDo"' + chAttrs({ what: 'pull', pod: pod.id }) + '>' + (unsown(pod) ? 'Take it off the list' : 'It didn’t make it: take it off the list') + '</button></div>';
+      else if (from !== 'out') h += '<div class="btnrow">' + (swLive(pod) ? swGoneBtn(swLive(pod)) : '<button class="btn small ghost" data-act="chDo"' + chAttrs({ what: 'pull', pod: pod.id }) + '>' + (unsown(pod) ? 'Take it off the list' : 'It didn’t make it: take it off the list') + '</button>') + '</div>';
     } else if (S.step === 'here' && slot) {
       if (occ) return changeSheet({ step: 'menu', slot });
       const x = hereList(slot);
@@ -1261,7 +1261,9 @@
   const trName = c => c.label || (P.plants[c.p] || {}).name || 'A plant';
   const trWhere = c => parse(c.at) ? seatName(c.at, true) : c.at === 'dome' ? 'the dome or Nursery' : '';
   const trOpenLog = () => TR.log.filter(c => c.st === 'sick');
-  const trOfPod = podId => TR.log.find(c => c.st === 'sick' && c.pod && c.pod === podId) || null;
+  /* An entry about a seedling he has given up since: the map's own pod was started again, and the entry isn't about the new one. */
+  const trOld = c => { const pod = POD[c.pod], x = pod && swWas(pod, c.d); return !!x && x.st === 'gone'; };
+  const trOfPod = podId => TR.log.find(c => c.st === 'sick' && c.pod && c.pod === podId && !trOld(c)) || null;
   const trDue = c => c.st === 'sick' && !!c.look && c.look <= todayISO();
   const trKin = pid => TR.all.filter(c => kinOf(c.p) === kinOf(pid));
   const trLostAt = (slot, pid) => TR.all.filter(c => c.st === 'lost' && c.at === slot && (!pid || kinOf(c.p) === kinOf(pid)));
@@ -1531,7 +1533,10 @@
     else {
       h += '<div class="photos" id="photos"></div><div class="btnrow">' + (PH.ok && P.plants[c.p] ? '<label class="btn small">Add a photo<input type="file" accept="image/*" data-trphoto="' + esc(c.id) + '" hidden></label>' : '') + '<button class="btn small ghost" data-act="trEdit" data-id="' + esc(c.id) + '">Edit</button><button class="btn small ghost" data-act="trDel" data-id="' + esc(c.id) + '">Delete</button></div>';
       if (c.st === 'sick') h += '<div class="block"><h3>How is it now?</h3><div class="dchips">' + Object.keys(TR_LOOK).map(k => '<button data-act="trLook" data-id="' + esc(c.id) + '" data-v="' + k + '">' + TR_LOOK[k][0] + '</button>').join('') + '<button data-act="trLook" data-id="' + esc(c.id) + '" data-v="ok">Recovered</button><button data-act="trLook" data-id="' + esc(c.id) + '" data-v="lost">Lost it</button></div>' + (c.look ? landBtn('trLand', ' data-id="' + esc(c.id) + '"', 'trouble:' + c.id, true) : '') + '</div>';
-      if (c.st === 'lost' && pod && cur(pod) !== 'out') {
+      const sown = c.st === 'lost' && pod ? swWas(pod, c.d) : null;
+      if (sown && sown.st !== 'up') {
+        if (sown.st === 'dome') h += '<div class="callout"><b>The planner still has it in the dome.</b> ' + esc('Tell the planner it didn’t make it, and it asks you to start another for ' + seatName(pod.plan, true) + '.') + '<div class="btnrow" style="margin-top:8px">' + swGoneBtn(sown) + '</div></div>';
+      } else if (c.st === 'lost' && pod && cur(pod) !== 'out') {
         const on = parse(cur(pod));
         h += '<div class="callout"><b>' + (on ? 'It’s still on the map.' : 'The book still has it waiting for a seat.') + '</b> ' + esc(on ? cap1(seatName(cur(pod), true)) + ' keeps showing ' + pod.label + ' until you pull it.' : 'It stays on that list until you take it off.') + '<div class="btnrow" style="margin-top:8px">' + (on ? '<button class="btn small" data-act="chGo"' + chAttrs({ step: 'pull', slot: cur(pod) }) + '>Take it off the map</button>' : '<button class="btn small" data-act="chDo"' + chAttrs({ what: 'pull', pod: pod.id }) + '>Take it off the list</button>') + '</div></div>';
       }
@@ -1777,6 +1782,11 @@
   const swWaits = pod => !!pod && cur(pod) === 'sow' && !!parse(pod.plan);
   const swSown = pod => swDome().find(x => x.is === pod.id) || null;
   const swToSow = () => P.pods.filter(p => swWaits(p) && swStep(p) && !swSown(p));
+  /* A seedling he started for one the map has a day for. If it dies, only the sowing is over: the map still wants one there. */
+  const swLive = pod => (swStep(pod) && swSown(pod)) || null;
+  const swGoneBtn = x => '<button class="btn small ghost" data-act="swGone" data-id="' + esc(x.id) + '">It didn’t make it</button>';
+  /* The seedling he had for that pod on a day. Of two, the later one, unless he only started it that day. */
+  const swWas = (pod, day) => { const xs = SOW.log.filter(x => x.is === pod.id && x.d <= day); return xs.filter(x => x.d < day).pop() || xs.pop() || null; };
   const swHeir = pod => (SOW.pods[pod.id] || {}).nx ? null : P.pods.find(p => (p.after || []).includes(pod.id) && cur(p) !== 'out') || null;
   /* The map's own pod that a planting stands for: the one he started for it, or one still to sow for this seat. */
   const swMine = (S, pid, at) => { const x = S.sow ? swOf(S.sow) : null, p = (x && POD[x.is]) || P.pods.find(y => swWaits(y) && y.p === pid && y.plan === at && !swSown(y)); return swWaits(p) ? p : null; };
@@ -1800,7 +1810,7 @@
   const swAfter = (pod, at, name) => { const s = parse(at) ? seatName(at, true) : ''; return pod.label === name && s ? 'the one at ' + s : pod.label + (s ? ', ' + s : ''); };
   /* Where one is headed: to follow a pod in its seat, or for a seat of its own. */
   const swGoes = (pod, at, name) => { const s = pod ? swSeat(pod) : ''; return swWaits(pod) ? 'for ' + seatName(s, true) : pod && (!parse(at) || at === s) ? 'to follow ' + swAfter(pod, s, name) : parse(at) ? 'for ' + seatName(at, true) + (pod ? ', after ' + pod.label : '') : ''; };
-  const swHeads = x => { const p = POD[x.is], m = swWaits(p) && swStep(p); return swGoes(x.for && POD[x.for], x.at, swName(x)) + (m ? ' on ' + fmtDate(m.day) : ''); };
+  const swHeads = x => { const p = POD[x.is], m = swWaits(p) && swStep(p); return swGoes(x.for && POD[x.for], x.at, swName(x)) + (m && m.day >= todayISO() ? ' on ' + fmtDate(m.day) : ''); };
 
   /* ----- The dates ----- */
   function swTimes(pid, g) {
@@ -1836,7 +1846,7 @@
      the day to start the next one by, which aims for the middle of that window. out: the day the map takes it out. */
   function swRun(pod) {
     const T = swTimes(pod.p), B = swBorn(pod), t = swToday(), his = SOW.pods[pod.id] || {}, own = T.ever ? null : swOwn(pod.p), sick = trOfPod(pod.id);
-    const lost = sick ? null : TR.log.find(c => c.st === 'lost' && c.pod === pod.id) || null, still = !!his.ok && t - dayNum(his.ok) < SW_OK;
+    const lost = sick ? null : TR.log.find(c => c.st === 'lost' && c.pod === pod.id && !trOld(c)) || null, still = !!his.ok && t - dayNum(his.ok) < SW_OK;
     const step = onTowerNow(pod) ? swStep(pod) : null, out = step && step.kind === 'out' ? dayNum(step.day) : null, lead = swTimes(swPick(pod) || pod.p).lead;
     const o = { pod, T, B, his, own, sick, lost, still, out }, add = (r, d) => [r[0] + d[0], r[1] + d[1]], two = [SW.up.mid, SW.up.mid];
     if (B) {
@@ -2274,10 +2284,10 @@
   }
   function sowAct(act, a) {
     const d = a.dataset, t = todayISO(), x = d.id ? swOf(d.id) : null, S = SHEET && SHEET.kind === 'sow' ? SHEET : null, form = S && S.step === 'form' ? S : null, armed = w => { if (a.dataset.armed) return true; a.dataset.armed = '1'; a.textContent = w; return false; };
-    const again = () => { if (S) refreshSheet(); };
+    const again = refreshSheet;   // whichever page is open: a plant's page has these buttons too
     if (act === 'swSee') { store.raw('sowseen', t); renderWatch(); if (sheetOpen()) hideSheet(true); showView('care', 'sowSec'); }
     else if (act === 'swNew') swForm(d.pid ? { p: d.pid } : {});
-    else if (act === 'swStart') { const y = swBegin(d); if (y && S) swGo({ step: 'case', id: y.id }); }
+    else if (act === 'swStart') { const y = swBegin(d); if (y && S) swGo({ step: 'case', id: y.id }); else again(); }
     else if (act === 'swPlan') swGo({ step: 'plan' });
     else if (act === 'swPlanOn') { SOW.plan = { id: PL.id, off: [] }; swSaved('The planner goes by ' + PL.name + ' now. Your maps are as they were.', 3400); again(); }
     else if (act === 'swPlanOff') { SOW.plan = null; swSaved('Back to the estimates.'); again(); }
@@ -2298,8 +2308,8 @@
     else if (act === 'swDayClear') { swSet(S.pod, { up: '', as: '' }); S.day = false; swSaved('Back to what your maps say.'); again(); }
     else if (act === 'swSprout' && x) { x.sp = t; swSaved('Sprouted today. ' + swState(x).say, 3200); again(); }
     else if (act === 'swUp') swGo({ step: 'up', id: d.id });
-    else if (act === 'swGone' && x) { if (!armed('Tap again: it didn’t make it')) return; Object.assign(x, { st: 'gone', end: t }); swSaved('Off the list. The planner says when to start another.', 3000); if (S) { if (POD[x.is || x.for]) swGo({ step: 'seat', pod: x.is || x.for }); else hideSheet(); } }
-    else if (act === 'swUndo' && x) { SOW.log = SOW.log.filter(y => y !== x); swSaved('Taken back.'); if (S) { if (POD[x.is || x.for]) swGo({ step: 'seat', pod: x.is || x.for }); else hideSheet(); } }
+    else if (act === 'swGone' && x) { if (!armed('Tap again: it didn’t make it')) return; Object.assign(x, { st: 'gone', end: t }); swSaved('Off the list. The planner says when to start another.', 3000); if (!S && !['change', 'trouble'].includes((SHEET || {}).kind)) again(); else if (POD[x.is || x.for]) swGo({ step: 'seat', pod: x.is || x.for }); else hideSheet(); }
+    else if (act === 'swUndo' && x) { SOW.log = SOW.log.filter(y => y !== x); swSaved('Taken back.'); if (!S) again(); else if (POD[x.is || x.for]) swGo({ step: 'seat', pod: x.is || x.for }); else hideSheet(); }
     else if (act === 'swDel' && x) { if (!armed('Tap again to delete it')) return; SOW.log = SOW.log.filter(y => y !== x); swSaved('Deleted.'); if (S) hideSheet(); }
     else if (act === 'swEdit' && x) swForm({ id: x.id });
     else if (act === 'swCube' && x) { const c = cubeOf(swPid(x)); if (c && c.n > 0) { c.n--; saveSeeds(); x.cube = 1; swSaved(plural(c.n, 'yCube', 'yCubes') + ' left in the seed box.'); } again(); }

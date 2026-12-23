@@ -207,7 +207,7 @@ const CASES = {
     await A.tap({ open: 'pod', pod: 'cuke-3' }, true); assert.match(await A.sheet(), /CUCUMBER #3 · NOW In the dome or Nursery .*Started Started Dec 26\. Look for a sprout about Jan 5–9\..*Struggling or lost\?/i);
     await A.tap({ act: 'chSee', slot: 'S7R' }, true); assert.match(await A.sheet(), /Next in: Dill \(in the dome or Nursery\)\..*On its way here Dill/i);
     await A.tap({ go: 'towers' }, true); await A.tap({ tower: 'S' }, true); assert.doesNotMatch(await A.text('#dome'), /to sow/); assert.match(await A.text('#dome'), /Dill.*Cucumber/);   // once each, as what they are now
-    await A.tap({ act: 'chAway', pod: 'cuke-3' }, true); assert.match(await A.sheet(), /It didn’t make it: take it off the list/); await A.tap({ act: 'chDo', what: 'pull', pod: 'cuke-3' }); x = await one('cuke-3'); assert.deepStrictEqual([x.st, x.end, x.pod], ['gone', '2026-12-26', 'cuke-3']); await A.care(); assert.doesNotMatch(await A.text('#sow'), /salad row 10 center/, 'off the list, so out of the dome too');
+    await A.tap({ act: 'chDo', what: 'pull', pod: 'cuke-3' }, true); x = await one('cuke-3'); assert.deepStrictEqual([x.st, x.end, x.pod], ['gone', '2026-12-26', 'cuke-3']); await A.care(); assert.doesNotMatch(await A.text('#sow'), /salad row 10 center/, 'off the list, so out of the dome too');
     await A.tap({ act: 'chUndo', id: (await A.stored('mymap')).log[0].id }, true); x = await one('cuke-3'); assert.deepStrictEqual([x.st, x.end, x.pod, x.at], ['dome', undefined, undefined, 'S10C']);
     await A.to('2027-01-23'); await A.care(); for (const id of ['dill-2', 'cuke-3']) await A.tap({ act: 'swSprout', id: (await one(id)).id }, true);
     await A.tap({ act: 'swUp', id: x.id }, true); assert.match(await A.sheet(), /The seat it’s for Salad tower, row 10 center Golden Purslane is still there\. Do that step on your map first\. See the steps/i); assert.strictEqual(await p.locator('#sheetIn [data-act="toggleMove"]').count(), 0);
@@ -224,6 +224,22 @@ const CASES = {
     // any other dill he puts there is that pod too, unless the one it's waiting for is in the dome
     await A.tap({ act: 'swDel', id: (await one('dill-2')).id }, true); await A.tap({ act: 'swCase', id: (await A.stored()).log.find(y => y.p === 'dill').id }, true); await A.tap({ act: 'swDel' }); await A.tap({ act: 'swDel' }); assert.strictEqual(await one('dill-2'), undefined);
     await A.tap({ act: 'chGo', step: 'plant', slot: 'S7R', ex: '', pid: 'dill', at: 'S7R', how: 'picked' }, true); await A.tap({ act: 'chDo', what: 'plant' }); assert.strictEqual((await at())[0], 'S7R dill-2'); return A;
+  },
+  /* A seedling that dies: the map still wants one for that seat, and what Plant trouble has on the old one isn't about the next. */
+  async seedling() {
+    const A = await Phone.on('2026-12-26', '#sow', null, JAN23), p = A.p, last = async () => (await A.stored()).log.filter(x => x.is === 'cuke-3').pop(), start = async day => { if (day) await A.to(day); await A.tap({ act: 'swStart', pod: 'cuke-3' }); return (await last()).id; }, page = async () => { await A.tap({ open: 'pod', pod: 'cuke-3' }, true); return A.sheet(); };
+    const dies = async id => { for (let i = 0; i < 2; i++) await A.tap({ act: 'swGone', id }); assert.match(await A.sheet(), /SOWING Cucumber #3 For salad row 10 center, on Jan 23 by your map .*I started it/i); assert.deepStrictEqual([(await last()).st, await A.stored('mymap')], ['gone', null], 'the seedling is gone, and the map still wants one'); };
+    const log = async v => { await A.tap({ act: 'trNew', pod: 'cuke-3' }); await A.tap({ act: 'trChip', v }); await A.tap({ act: 'trSave' }); await p.waitForSelector('#sheetIn [data-act="trEdit"]'); return A.sheet(); };
+    // the first, from Choose its seat
+    let id = await start(); await A.tap({ act: 'chAway', pod: 'cuke-3' }, true); assert.match(await A.sheet(), /Plant it here It didn’t make it$/); await dies(id); await A.care(); assert((await A.list()).some(y => y.join() === 'Cucumber,For salad row 10 center'));
+    // the second: its own page follows what he taps there. It's struggling in Plant trouble when he gives it up in the planner, and that entry stays with it
+    id = await start('2027-01-05'); await A.to('2027-01-17'); assert.match(await page(), /Cucumber #3 in the dome or Nursery → salad row 10 center/); await A.tap({ act: 'swSprout', id }); assert.match(await A.sheet(), /NOW In the dome or Nursery Sprouted Started Jan 5\./i);
+    await log('sick'); assert.match(await page(), /In the log · look again/); await A.tap({ act: 'swCase', id }, true); await dies(id); id = await start(); assert.match(await page(), /Struggling or lost\?/); assert.doesNotMatch(await A.sheet(), /In the log/);
+    // the third, lost in Plant trouble. The day the map had is over, so the list no longer names it
+    await A.to('2027-01-25'); assert.match(await log('lost'), /The planner still has it in the dome\. Tell the planner it didn’t make it, and it asks you to start another for salad row 10 center\. It didn’t make it/); await dies(id); id = await start(); await A.care(); assert.match(await A.text('#sow'), /Started Jan 25, for salad row 10 center\. Look/);
+    // the fourth goes in, and it's neither lost nor struggling
+    await A.to('2027-02-20'); for (const pod of ['dill', 'purslane', 'borage', 'cuke-3']) await A.tap({ act: 'toggleMoveKey', key: 'm:' + pod }, true); await A.tap({ act: 'swOpen', pod: 'cuke-3' }, true); assert.match(await A.sheet(), /Salad tower, row 10 center .*Went in Feb 20, started Jan 25/i); assert.doesNotMatch(await A.sheet(), /logged it lost|struggling since/);
+    const cs = (await A.stored('trouble')).log; assert.deepStrictEqual(cs.map(c => [c.st, c.d]), [['sick', '2027-01-17'], ['lost', '2027-01-25']]); await A.tap({ act: 'trOpen', id: cs[1].id }, true); assert.match(await A.sheet(), /lost Jan 25/); assert.doesNotMatch(await A.sheet(), /still has it|still on the map/); await A.care(); assert.doesNotMatch(await A.text('#sow'), /follow Cucumber/); return A;
   },
   /* What he'd started before the map had these steps becomes what they're waiting for, unless he says it's for something else. */
   async before() {
