@@ -144,7 +144,10 @@ P.pets = {
   catnip: { toxic: true, text: 'The ASPCA lists catnip as toxic to cats in quantity: it can cause vomiting and diarrhea, and it sedates some cats and winds others up.', src: ASPCA + 'catnip' },
   nasturtium: { toxic: false, text: 'Cat-safe: the ASPCA lists nasturtium as non-toxic.', src: ASPCA + 'nasturtium' },
   dill: { toxic: false, text: 'Cat-safe: the ASPCA lists dill as non-toxic (long skin contact can irritate).', src: ASPCA + 'dill' },
-  'lemon-balm': { toxic: false, text: 'Cat-safe: the ASPCA lists lemon balm as non-toxic.', src: ASPCA + 'lemon-balm' }
+  'lemon-balm': { toxic: false, text: 'Cat-safe: the ASPCA lists lemon balm as non-toxic.', src: ASPCA + 'lemon-balm' },
+  'bulls-blood': { toxic: false, text: 'Cat-safe: the ASPCA lists beets (Beta vulgaris, Swiss chard included) as non-toxic to cats. It notes that large mature leaves contain oxalic acid.', src: ASPCA + 'beets' },
+  'perpetual-spinach': { toxic: false, text: 'Cat-safe: perpetual spinach is a leaf beet (Beta vulgaris), which the ASPCA lists as non-toxic to cats. It notes that large mature leaves contain oxalic acid.', src: ASPCA + 'beets' },
+  'salad-burnet': { toxic: false, text: 'Cat-safe: the ASPCA lists salad burnet as non-toxic to cats.', src: ASPCA + 'salad-burnet' }
 };
 
 /* Taste a microgreen pad before an idea gets a yPod */

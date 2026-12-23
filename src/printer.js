@@ -26,7 +26,7 @@ P.printer = {
   /* Parts worth printing. Grams and minutes are starting points: use what the slicer says. */
   parts: [
     { id: 'pod', name: 'Plug pod', g: 15, min: 60, kind: 'ycube', verdict: ['ok', 'Pays back'],
-      what: 'Takes the place of the yCube casing at every planting, holding a Rapid Rooter or coir plug.',
+      what: 'Takes the place of the yCube casing at every planting and holds a plug. Your Plug Pod is 27.4 to 31.1 mm across inside: a Grodan A-OK 25/40 rockwool cube fits as it is, and a Rapid Rooter (about 33 mm round) needs a squeeze.',
       how: 'Mark its seat on the map when it goes in, and tap Replanted each time it takes a new plant.',
       model: ['jhalye’s Gardyn yCube Cup', 'https://makerworld.com/en/models/1134849-gardyn-ycube-cup'] },
     { id: 'berry', name: 'Strawberry pod', g: 18, min: 75, kind: 'ycube', verdict: ['wait', 'Trial first'],
@@ -38,7 +38,7 @@ P.printer = {
       how: 'Worth it for seats you would otherwise buy Caps for, like the headroom seats on the salad tower.',
       model: ['jhalye’s Gardyn yCube Cap', 'https://makerworld.com/en/models/1138174-gardyn-ycube-cap'] },
     { id: 'float', name: 'Tank level float', g: 8, min: 30, kind: 'repair', verdict: ['rep', 'A repair'],
-      what: 'Both towers lost their level sensors, and Gardyn’s help center lists no replacement. A float with magnets, read by a reed switch or Hall sensor taped outside the Tank, tells you when it’s low without drilling anything.',
+      what: 'Both towers lost their level sensors. Gardyn doesn’t sell one, though it has sent them free to owners out of warranty (Care, Parts and supplies). A float with magnets, read by a reed switch or Hall sensor taped outside the Tank, tells you when it’s low without drilling anything.',
       how: 'Needs a couple of magnets, glue and a sensor. Set the sensor at the Tank Top-off line.',
       model: ['Water level float sensor (Printables)', 'https://www.printables.com/model/596924-water-level-sensor-float-sensor'] },
     { id: 'dipstick', name: 'Tank dipstick', g: 6, min: 25, kind: 'repair', verdict: ['rep', 'A repair'],
@@ -53,7 +53,7 @@ P.printer = {
 
   /* Habits: what the research says about desktop printers */
   habits: [
-    ['Batch it, then switch it off', 'Electricity is most of a desktop printer’s footprint, and idling is the waste. A printer left on all week to make one part has about ten times the impact of one kept busy; switched fully off between runs it does nearly as well. The A1 mini draws 6–7 W just sitting there, which comes to STANDBY a month at your rate: roughly what printing all 70 pods costs.'],
+    ['Batch it, then switch it off', 'Electricity is most of a desktop printer’s footprint, and idling is the waste. A printer left on all week to make one part has about ten times the impact of one kept busy; switched fully off between runs it does nearly as well. The A1 mini, the Nov 2 pick, draws 6–7 W just sitting there, which comes to STANDBY a month at your rate: roughly what printing all 70 pods costs. Your P2S idles a little higher, 7.8–8.2 W on Wi-Fi by Bambu’s figures.'],
     ['No supports', 'jhalye’s cup prints without supports, so a pod wastes almost nothing. Keep any design you change that way.'],
     ['One pod first', 'Print one, check its fit in a yPod and under a yCover, then batch the rest.'],
     ['One color', 'Color changes purge filament. One opaque PETG for everything on the towers.'],
@@ -68,6 +68,7 @@ P.printer = {
   notCounted: 'Not counted: the printer itself, and the parcels. Research on desktop printers finds a printer’s own manufacturing matters most when it sits idle; used often and switched off between jobs, it’s a small share. And every yCube that isn’t ordered is a box that doesn’t cross on the ferry, which the report calls the biggest lever and couldn’t put a number on.',
   src: [
     ['Bambu Lab wiki: power consumption', 'https://wiki.bambulab.com/en/general/power-consumption'],
+    ['Bambu Lab wiki: P2S FAQ (standby power)', 'https://wiki.bambulab.com/en/p2s/manual/p2s-faq'],
     ['Faludi (Trellis): Is 3D printing an environmental win?', 'https://trellis.net/article/3d-printing-environmental-win/'],
     ['VentureWell: Environmental impacts of 3D printing', 'https://sustainabilityworkshop.venturewell.org/blog/environmental-impacts-3d-printing.html'],
     ['Prusa: PETG life-cycle assessment', 'https://blog.prusa3d.com/introducing-prusament-petg-recycled-with-calculated-life-cycle-assessment_65806/'],

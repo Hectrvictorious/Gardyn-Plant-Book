@@ -130,7 +130,7 @@ P.supplies = {
 
     /* ---------- Supplies ---------- */
     { id: 'plantfood', sec: 'supplies', name: 'Plant Food', price: '$19.99', gist: 'Gardyn’s doses: Sprout 1/4, Standard 1/2, fruiting 1 teaspoon per gallon.', body: `
-<ul><li><b>Price:</b> $19.99 for half a pound of dry powder. Members: $12.99 on the membership pages, though the Help Center still says $11.94 or 6 credits. On its own it pays $9.99 shipping, half its price again; Subscribe &amp; Save ships it free.</li>
+<ul><li><b>Price:</b> $19.99 for half a pound of dry powder. Members: $12.99 on the membership pages, though the Help Center still says $11.94 or 6 credits. On December 10, 2026 a bottle cost you 6 credits in Kelby. On its own it pays $9.99 shipping, half its price again; Subscribe &amp; Save ships it free.</li>
 <li><b>Keeps</b> 2 years unopened, 1 year opened. Gardyn says a bottle lasts 3 to 6 months.</li>
 <li><b>Gardyn’s doses:</b> none while seeds germinate (“plant food can actually hinder germination”). <b>Sprout dose</b> 1/4 teaspoon per gallon. <b>Standard dose</b> 1/2 teaspoon per gallon. Mature, blooming and fruiting plants 1 teaspoon per gallon.</li>
 <li><b>How:</b> dissolve it in a gallon of warm water first, dose only the water you add, and no “catch-up” dosing after a plain-water Top-off. A Tank Refresh “does not reset your dosage”.</li>
@@ -160,7 +160,7 @@ P.supplies = {
       src: [STORE, ['Gardyn Help: What are Gardyn products made of?', GH(1773121)], ['Gardyn Help: Germination Guarantee', GH(1799425)], ['Gardyn FAQ: storing yCubes', 'https://mygardyn.com/faq']] },
 
     { id: 'seedless', sec: 'supplies', name: 'Seedless yCube', price: '$4.99', tag: ['Skip', ''], gist: 'A casing and rockwool with no seed. A plug in a printed pod is about 21¢.', body: `
-<p>Gardyn sells the empty yCube at the same $4.99 as a seeded one: “Add the seed you want to grow into the seedless yCube and have fun!” A Rapid Rooter plug in a printed pod does the same job for about 21¢, and composts.</p>`,
+<p>Gardyn sells the empty yCube at the same $4.99 as a seeded one: “Add the seed you want to grow into the seedless yCube and have fun!” A Rapid Rooter plug in a printed pod does the same job for about 21¢, and composts. Dec 8, 2026: it is about 33 mm round and your Plug Pod is 27.4 to 31.1 mm inside, so it needs a squeeze or a trim; a Grodan A-OK 25/40 rockwool cube fits as it is.</p>`,
       src: [['Gardyn: Seedless yCube', 'https://mygardyn.com/product/seedless-ycube/']] },
 
     { id: 'berries', sec: 'supplies', name: 'Bare-root strawberries', price: '3 for $24.99', gist: 'Back since November 13: 5 for $34.99, 10 for $59.99.', body: `
@@ -216,7 +216,7 @@ P.supplies = {
 <ul><li><b>Prices, one per tower:</b> $39 a month (in the app), $408 a year, or $686 for two years.</li>
 <li><b>Buys:</b> 10 credits a month (banked up to 30), Kelby’s tasks, alerts and chat, Smart Watering, Vacation Mode, one free-shipping order a month under $49.99, extra plants from $1.99, 40+ member-only varieties, and Plant Food at the member price. No free Plant Food or HydroBoost, and nothing added to the warranty.</li>
 <li><b>Credits</b> can’t buy HydroBoost or accessories, or be spent on the website. After you cancel they’re kept 90 days, usable only by rejoining, then “All credits expire”. Prepaid plans renew themselves and aren’t refunded.</li></ul>
-<p>With printed pods, the credits are worth little, and this app keeps your reminders. If either tower still has a membership, spend the credits on Gardyn-only seed and let it lapse.</p>`,
+<p>With printed pods, the credits are worth little, and this app keeps your reminders. Your membership was still active in December 2026. Spend the credits that are left on Gardyn-only seed before deciding whether to let it lapse.</p>`,
       src: [['Gardyn: Membership', 'https://mygardyn.com/gardyn-membership'], ['Gardyn Help: Plant Credits', GH(4330625)], ['Gardyn Help: Membership perks', GH(1770305)], ['Gardyn: Membership Terms', 'https://mygardyn.com/policy/subscription']] },
 
     { id: 'without', sec: 'member', name: 'What works without it', tag: ['Most of it', 'ok'], gist: 'Schedules, Tank Refresh reminders and the guarantee. Not Kelby’s tasks or Top-off reminders.', body: `
