@@ -245,7 +245,7 @@ plants: {
   harvest: [`Pick at 3–6 inches, dark green, once the yellow flower has dropped off the tip.`, `Cut each fruit at its own stem; overgrown ones turn bitter.`],
   care: [`Remove the lowest five flowers, then keep no more than five fruits on the plant.`, `Trim the main stem to keep it inside the light.`, `Trellis and Plant Belts; keep the Tank above 60% and top off weekly.`],
   pests: 'Thrips',
-  yours: [`Both are fading; you cut them back on Oct 27.`, `Staying: on Nov 6 you vetoed pulling them. A good crisp cucumber is too central to your salads to give up. When these give out, fresh cucumbers take the same pods: Gardyn's again, or a type that fits a Gardyn better.`, `Gardyn's cucumber only comes as a seeded yCube.`, `December 22, 2026: you asked about growing the next cucumber on the salad tower, in front of the Moria gate. Not decided yet, so no map has changed.`],
+  yours: [`Both are fading; you cut them back on Oct 27.`, `Staying: on Nov 6 you vetoed pulling them. A good crisp cucumber is too central to your salads to give up. When these give out, fresh cucumbers take the same pods: Gardyn's again, or a type that fits a Gardyn better.`, `Gardyn's cucumber only comes as a seeded yCube.`, `December 22, 2026: you asked about growing the next cucumber on the salad tower, in front of the Moria gate.`],
   src: [['Gardyn Help: Cucumbers', 'https://help.mygardyn.com/en/articles/1785537']] },
 
 'green-beans': { name: 'Green Beans', latin: 'Phaseolus vulgaris', group: 'fruit', glyph: 'pod', tint: 'leaf', status: 'planned', tags: [],
