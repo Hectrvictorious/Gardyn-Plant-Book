@@ -19,13 +19,14 @@ const site = http.createServer((req, res) => {
 });
 let BROWSER, SITE;
 
-/* One phone. `has` is what's stored on it already, `day` the date it wakes up on. */
+/* One phone. `has` is what's stored on it already, `day` the date it wakes up on, `map` a change to the book's own data. */
 class Phone {
-  static async on(day, hash, has) {
+  static async on(day, hash, has, map) {
     const P = new Phone(); P.errs = [];
     P.ctx = await BROWSER.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'America/New_York', serviceWorkers: 'block' });
     P.ctx.setDefaultTimeout(12000); await P.ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
     await P.ctx.addInitScript(s => { if (navigator.serviceWorker) navigator.serviceWorker.register = () => new Promise(() => {}); if (localStorage.getItem('seeded')) return; localStorage.setItem('seeded', '1'); for (const k in s) localStorage.setItem('pb:' + k, JSON.stringify(s[k])); }, has || {});
+    if (map) await P.ctx.addInitScript('{ let v; Object.defineProperty(window, "PB", { get: () => v, set: x => { v = x; (' + map + ')(x); } }); }');
     P.p = await P.open(day, hash); return P;
   }
   async open(day, hash) {
@@ -50,15 +51,24 @@ class Phone {
   /* The start list as [plant, where it's headed]. */
   list() { return this.p.evaluate(() => [...document.querySelectorAll('#sow > .chs-card')].filter(c => c.querySelector('[data-act="swStart"]')).map(c => [c.querySelector('b').textContent, c.querySelector('.sw-to').textContent])); }
 }
+/* The five steps he said yes to for January 23, 2027, on a map that still has them ahead, whatever src/data.js says by now. */
+const JAN23 = PB => {
+  const day = '2027-01-23', pod = (id, p, label, now, plan, more) => Object.assign({ id, p, label, now, plan }, more), old = { fading: true };
+  const pods = [pod('dill', 'dill', 'Dill', 'S10R', 'out'), pod('borage', 'borage', 'Borage', 'S9R', 'out'), pod('purslane', 'purslane', 'Golden Purslane', 'S10C', 'S10R'), pod('cuke-1', 'cucumber', 'Cucumber #1', 'F3C', 'F3C', old), pod('cuke-2', 'cucumber', 'Cucumber #2', 'F4C', 'F4C', old),
+    pod('dill-2', 'dill', 'Dill', 'sow', 'S7R', { after: ['dill'] }), pod('cuke-3', 'cucumber', 'Cucumber #3', 'sow', 'S10C', { after: ['cuke-1', 'cuke-2'] })], ids = pods.map(x => x.id), seats = ['S7R', 'F3C', 'F4C'].concat(pods.map(x => x.now));
+  PB.pods = PB.pods.filter(x => !ids.includes(x.id) && !seats.includes(x.now)).concat(pods); PB.holds.now.S7R = { cap: true, note: 'Cap: headroom for the borage at row 9 right' };
+  PB.moves = [['out', 'dill'], ['move', 'purslane'], ['out', 'borage'], ['move', 'dill-2'], ['move', 'cuke-3']].map(([kind, id]) => ({ phase: 'jan23', kind, pod: id, day })).concat(PB.moves.filter(m => m.phase !== 'jan23' && !ids.includes(m.pod)));
+};
 const start = '2026-12-23', dome = (o) => Object.assign({ id: 'a1', p: 'red-tatsoi', d: '2026-12-02', how: 'cube', st: 'dome', for: 'rtat-a', at: 'S6R', sp: '2026-12-08' }, o), kept = (log, more) => ({ sow: Object.assign({ v: 1, log, pods: {}, pace: 4 }, more) });
 
 const CASES = {
   /* What it says on the day it was made, against dates worked out by hand from the maps and Gardyn's figures. */
   async dates() {
     const A = await Phone.on(start, '#sow'), p = A.p;
-    assert.strictEqual(await p.textContent('#sowCount'), '4 to start · 1 in the dome');
-    assert.deepStrictEqual(await A.list(), [['Cucumber', 'To follow Cucumber #1, fruiting row 3 center'], ['Red Tatsoi', 'To follow Red Tatsoi A, salad row 6 right'], ["Bull's Blood Beets", "To follow Bull's Blood A, salad row 8 center"], ['Green Tatsoi', 'To follow Green Tatsoi A, salad row 4 center']]);
-    assert.match(await A.text('#sow'), /COMING UP About Jan 6 Buttercrunch .*Butterhead .*Red Tatsoi .*Catnip To follow Borage, salad row 9 right/i);
+    // January 23 on the map: the dill takes up to 21 days to sprout and two weeks to true leaves, so it's due already; the cucumber, 14 and two weeks. That leaves room for two more in this round, and one of them is for the borage's seat
+    assert.strictEqual(await p.textContent('#sowCount'), '2 to start · 1 in the dome');
+    assert.deepStrictEqual(await A.list(), [['Dill', 'For salad row 7 right'], ['Red Tatsoi', 'To follow Red Tatsoi A, salad row 6 right']]);
+    assert.match(await A.text('#sow'), /COMING UP About Dec 26 Cucumber For salad row 10 center .*Catnip To follow Borage, salad row 9 right .*About Jan 6 Bull's Blood Beets To follow Bull's Blood A.*Green Tatsoi To follow Green Tatsoi A.*Buttercrunch .*Butterhead /i);
     // Red Tatsoi A was up by September 8, so it sprouted by August 25: 45 to 55 days to its first full picking, then three or four weeks
     await A.tap({ act: 'swOpen', pod: 'rtat-a' }); let s = await A.sheet(); assert.match(s, /PAST ITS USUAL RUN/i); assert.match(s, /By about Oct 19/); assert.match(s, /By about Nov 16/); assert.match(s, /3–4 weeks of bok choy/);
     assert.match(s, /Sprouts about Dec 28–Jan 4/); assert.match(s, /About Jan 18/); assert.match(s, /About Feb 11–28/);
@@ -73,8 +83,9 @@ const CASES = {
     const A = await Phone.on(start, '#sow'), p = A.p, map = await A.map(); assert(map.length >= 60, map.length + ' seats');
     await A.tap({ act: 'swStart', pod: 'rtat-a' }); let o = await A.stored(); const x = o.log[0];
     assert.deepStrictEqual([o.v, x.p, x.d, x.st, x.for, x.at, x.how], [1, 'red-tatsoi', start, 'dome', 'rtat-a', 'S6R', 'cube']); assert.match(await A.toast(), /Look for a sprout about Dec 28–Jan 4/);
-    assert.strictEqual(await p.textContent('#sowCount'), '3 to start · 2 in the dome'); assert(!(await A.list()).some(y => /Tatsoi A/.test(y[1]) && /Red/.test(y[0])));
-    for (const pod of ['cuke-1', 'bb-a', 'gtat-a']) await A.tap({ act: 'swStart', pod });
+    assert.strictEqual(await p.textContent('#sowCount'), '1 to start · 2 in the dome'); assert(!(await A.list()).some(y => /Tatsoi A/.test(y[1]) && /Red/.test(y[0])));
+    for (const pod of ['dill-2', 'cuke-3', 'borage']) { await A.tap({ act: 'swOpen', pod }, true); await A.tap({ act: 'swStart', pod }); }
+    await A.care();
     assert.match(await A.text('#sow'), /Four started in the last two weeks\. The next round is about Jan 6\./); assert.strictEqual((await A.list()).length, 0);
     await A.tap({ act: 'swUndo', id: x.id }); assert.strictEqual((await A.stored()).log.length, 3); assert.strictEqual((await A.list()).length, 1);
     assert.strictEqual(await A.stored('mymap'), null, 'starting something never touches the map'); assert.deepStrictEqual(await A.map(), map);
@@ -99,7 +110,7 @@ const CASES = {
     const A = await Phone.on(start, '#sow', { sow: { v: 1, log: [], pods: { 'bb-a': { p: 'bulls-blood', up: '2026-10-01', as: 'up' }, 'bb-b': { p: 'bulls-blood', up: '2026-10-10', as: 'up' } }, pace: 4 } }), p = A.p;
     await A.tap({ act: 'swSay', pod: 'rtat-a', v: 'ok' }); assert(!(await A.list()).some(y => /Red Tatsoi A/.test(y[1])), 'still giving, so not now'); assert.strictEqual((await A.stored()).pods['rtat-a'].ok, start);
     await A.tap({ act: 'swOpen', pod: 'gtat-b' }, true); await A.tap({ act: 'swSay', v: 'bolt' }); let o = (await A.stored()).pods['gtat-b']; assert.deepStrictEqual([o.s, o.sd, o.run], ['bolt', start, undefined], 'no run without a real first day');
-    await A.care(); assert.strictEqual((await A.list())[0][1], 'To follow Green Tatsoi B, salad row 4 right', 'bolting goes to the top');
+    await A.care(); assert.deepStrictEqual((await A.list()).slice(0, 2).map(y => y[1]), ['For salad row 7 right', 'To follow Green Tatsoi B, salad row 4 right'], 'bolting goes to the top, after what the map has a day for');
     for (const [pod, v] of [['bb-a', 'slow'], ['bb-b', 'bolt']]) { await A.tap({ act: 'swOpen', pod }, true); await A.tap({ act: 'swSay', v }); }
     o = (await A.stored()).pods; assert.deepStrictEqual([o['bb-a'].run, o['bb-b'].run], [97, 88]);   // up October 1 and 10, two weeks after the sprout
     await A.tap({ act: 'swOpen', pod: 'bb-a' }, true); assert.match(await A.sheet(), /Yours have lasted 13–14 weeks from the sprout \(2 plants\)/); await A.tap({ act: 'swSay', v: 'slow' }); assert.strictEqual((await A.stored()).pods['bb-a'].run, undefined, 'taken off again');
@@ -109,8 +120,9 @@ const CASES = {
   },
   /* A plant he pulled, one he logged lost, and the ones he said had fallen over. */
   async gone() {
-    const A = await Phone.on(start, '#sow', { trouble: { v: 1, log: [{ id: 't1', p: 'dill', pod: 'dill', label: 'Dill', at: 'S10R', d: '2026-12-11', st: 'lost', end: '2026-12-13', sy: [], ph: [], looks: [] }], gnat: {} } }), p = A.p;
-    assert.match(await A.text('#sow'), /Are these still growing\?.*Borage salad row 9 right Yes It’s gone Pink Celery A/); assert.deepStrictEqual((await A.list())[0], ['Dill', 'To follow the one at salad row 10 right'], 'lost comes first');
+    const lost = (id, p, pod, label, at) => ({ id, p, pod, label, at, d: '2026-12-11', st: 'lost', end: '2026-12-13', sy: [], ph: [], looks: [] });
+    const A = await Phone.on(start, '#sow', { trouble: { v: 1, log: [lost('t1', 'dill', 'dill', 'Dill', 'S10R'), lost('t2', 'green-tatsoi', 'gtat-b', 'Green Tatsoi B', 'S4R')], gnat: {} } }), p = A.p;
+    assert.match(await A.text('#sow'), /Are these still growing\?.*Borage salad row 9 right Yes It’s gone Pink Celery A/); assert.deepStrictEqual((await A.list()).slice(0, 2), [['Dill', 'For salad row 7 right'], ['Green Tatsoi', 'To follow Green Tatsoi B, salad row 4 right']], 'lost comes first, after what the map has a day for');
     await A.tap({ act: 'swSay', pod: 'celery-a', v: 'ok' }); assert.doesNotMatch(await A.text('.sw-ask'), /Celery/);
     await A.tap({ act: 'chGo', step: 'pull', slot: 'S9R' }); await A.tap({ act: 'chDo', what: 'pull' }); await A.care();
     assert.strictEqual(await p.locator('.sw-ask').count(), 0); assert((await A.list()).some(y => y[0] === 'Catnip' && y[1] === 'For salad row 9 right'), 'an emptied seat asks for its next plant'); await A.tap({ act: 'swStart', pod: 'borage' }); assert.deepStrictEqual([(await A.stored()).log[0].p, (await A.stored()).log[0].at], ['catnip', 'S9R']); return A;
@@ -131,7 +143,8 @@ const CASES = {
     const A = await Phone.on('2027-01-02', '#sow'), p = A.p, few = () => p.locator('#sow .sw-many [data-act="swStart"]').count();
     assert.match(await A.text('.sw-plan'), /104 starts .* It’s a proposal/); await A.tap({ act: 'swPlan' }); await A.tap({ act: 'swPlanOn' }); await A.care(); assert.strictEqual(await few(), 12); assert.deepStrictEqual((await A.stored()).plan, { id: '2027', off: [] });
     await A.tap({ act: 'swStart', row: '2027-01-02-S10C' }); assert.deepStrictEqual([(await A.stored()).log[0].p, (await A.stored()).log[0].at, (await A.stored()).log[0].row], ['cucumber', 'S10C', '2027-01-02-S10C']); assert.strictEqual(await few(), 11);
-    await A.tap({ act: 'swOpen', row: '2026-12-26-S7R' }); assert.match(await A.sheet(), /Only if the borage is out by January 23.*A seat change, if you want it\. Salad row 7 right has a Cap on it now\./); await A.tap({ act: 'swRowOff' }); await A.care(); assert.strictEqual(await few(), 10);
+    await A.tap({ act: 'swOpen', row: '2027-02-06-F4C' }, true); assert.match(await A.sheet(), /Only if the potato slice comes up clean.*A seat change, if you want it\. Fruiting row 4 center has Cucumber #2 now\./);
+    await A.tap({ act: 'swOpen', row: '2026-12-26-S7R' }, true); assert.match(await A.sheet(), /in the seat you chose on December 23/); assert.doesNotMatch(await A.sheet(), /Only if|if you want it/, 'a seat he’s said yes to isn’t offered as a question'); await A.tap({ act: 'swRowOff' }); await A.care(); assert.strictEqual(await few(), 10);
     await A.tap({ act: 'swOpen', pod: 'butterhead' }, true); assert.match(await A.sheet(), /Start the next Now, by the 2027 plan/); assert.strictEqual(await A.stored('mymap'), null);
     await A.tap({ act: 'swPlan' }, true); await A.tap({ act: 'swPlanOff' }); await A.care(); assert.strictEqual((await A.stored()).plan, undefined); assert.match(await A.text('#sow'), /To follow Red Tatsoi A/); return A;
   },
@@ -149,7 +162,7 @@ const CASES = {
   /* Left open overnight, open twice, and a phone that's full. */
   async holding() {
     const A = await Phone.on(start, '#sow', kept([dome({ sp: undefined, d: '2026-12-20' })])), p = A.p, q = await A.open(start, '#sow');
-    await A.tap({ act: 'swStart', pod: 'bb-a' }); await q.waitForFunction(() => /3 in the dome/.test(document.getElementById('sowCount').textContent));
+    await A.tap({ act: 'swStart', pod: 'dill-2' }); await q.waitForFunction(() => /3 in the dome/.test(document.getElementById('sowCount').textContent));
     await A.to('2027-01-06'); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.clock.runFor(200); assert.match(await p.textContent('#mastDate'), /Jan 6/); assert.match(await A.text('#sow'), /a sprout was due/i);
     await p.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'pb:sow') throw new Error('full'); return set.call(this, k, v); }; }); await A.tap({ act: 'swSprout', id: 'a1' }); assert.match(await A.toast(), /couldn’t keep that/); return A;
   },
@@ -164,11 +177,13 @@ async function year(byPlan) {
     await A.p.clock.setSystemTime(new Date(day));
     const r = await A.p.evaluate(() => {
       const click = o => { const b = document.createElement('button'); for (const k in o) b.dataset[k] = o[k]; document.body.appendChild(b); b.click(); b.remove(); }, log = () => (JSON.parse(localStorage.getItem('pb:sow') || 'null') || { log: [] }).log, care = () => click({ go: 'care', anchor: 'sowSec' });
-      const t = Date.parse(new Date().toLocaleDateString('en-CA')), age = d => (t - Date.parse(d)) / 864e5, out = { bad: [], start: 0 }; care();
+      const t = Date.parse(new Date().toLocaleDateString('en-CA')), age = d => (t - Date.parse(d)) / 864e5, out = { bad: [], start: 0 }, step = pod => window.PB.moves.find(m => m.pod === pod) || {}, due = m => !!m.day && t >= Date.parse(m.day); care();
+      const ticked = JSON.parse(localStorage.getItem('pb:done') || '{}'); window.PB.moves.filter(m => due(m) && !ticked['m:' + m.pod] && window.PB.pods.some(x => x.id === m.pod && x.now !== 'sow')).forEach(m => click({ act: 'toggleMoveKey', key: 'm:' + m.pod }));
       for (const { id } of log().filter(x => x.st === 'dome')) {
         const x = () => log().find(y => y.id === id), rooted = ['runner', 'cut'].includes(x().how); if (!rooted && !x().sp && age(x().d) >= 7) click({ act: 'swSprout', id });
         if (!(rooted ? age(x().d) >= 28 : x().sp && age(x().sp) >= 14)) continue;
-        click({ act: 'swUp', id }); const seat = document.querySelector('#sheetIn [data-act="chGo"]'); if (seat) seat.click(); const go = document.querySelector('#sheetIn [data-act="chDo"][data-what="plant"]'); if (go) go.click(); if (x().st !== 'up') out.bad.push(x().p + ' found no seat');
+        click({ act: 'swUp', id }); const own = x().is; if (own) { const b = document.querySelector('#sheetIn [data-act="toggleMove"]'); if (b) b.click(); if (x().st !== 'up' && (b || due(step(own)))) out.bad.push(own + ' found no seat'); continue; }
+        const seat = document.querySelector('#sheetIn [data-act="chGo"]'); if (seat) seat.click(); const go = document.querySelector('#sheetIn [data-act="chDo"][data-what="plant"]'); if (go) go.click(); if (x().st !== 'up') out.bad.push(x().p + ' found no seat');
       }
       care(); [...document.querySelectorAll('#sow [data-act="swStart"]')].map(b => Object.assign({}, b.dataset)).forEach(d => { const n = log().length; click(d); if (log().length !== n + 1) out.bad.push('nothing logged for ' + JSON.stringify(d)); else out.start++; });
       out.dome = log().filter(x => x.st === 'dome').length; click({ lens: 'age' }); out.due = 0; out.pods = 0; ['S', 'F'].forEach(k => { click({ tower: k }); out.pods += document.querySelectorAll('.pod[data-pod]').length; out.due += document.querySelectorAll('.pod.k-due').length; }); return out;
