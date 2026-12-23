@@ -131,7 +131,8 @@ const CASES = {
     const A = await Phone.on('2027-01-02', '#sow'), p = A.p, few = () => p.locator('#sow .sw-many [data-act="swStart"]').count();
     assert.match(await A.text('.sw-plan'), /104 starts .* It’s a proposal/); await A.tap({ act: 'swPlan' }); await A.tap({ act: 'swPlanOn' }); await A.care(); assert.strictEqual(await few(), 12); assert.deepStrictEqual((await A.stored()).plan, { id: '2027', off: [] });
     await A.tap({ act: 'swStart', row: '2027-01-02-S10C' }); assert.deepStrictEqual([(await A.stored()).log[0].p, (await A.stored()).log[0].at, (await A.stored()).log[0].row], ['cucumber', 'S10C', '2027-01-02-S10C']); assert.strictEqual(await few(), 11);
-    await A.tap({ act: 'swOpen', row: '2026-12-26-S7R' }); assert.match(await A.sheet(), /Only if the borage is out by January 23.*A seat change, if you want it\. Salad row 7 right has a Cap on it now\./); await A.tap({ act: 'swRowOff' }); await A.care(); assert.strictEqual(await few(), 10);
+    await A.tap({ act: 'swOpen', row: '2027-02-06-F4C' }, true); assert.match(await A.sheet(), /Only if the potato slice comes up clean.*A seat change, if you want it\. Fruiting row 4 center has Cucumber #2 now\./);
+    await A.tap({ act: 'swOpen', row: '2026-12-26-S7R' }, true); assert.match(await A.sheet(), /in the seat you chose on December 23/); assert.doesNotMatch(await A.sheet(), /Only if|if you want it/, 'a seat he’s said yes to isn’t offered as a question'); await A.tap({ act: 'swRowOff' }); await A.care(); assert.strictEqual(await few(), 10);
     await A.tap({ act: 'swOpen', pod: 'butterhead' }, true); assert.match(await A.sheet(), /Start the next Now, by the 2027 plan/); assert.strictEqual(await A.stored('mymap'), null);
     await A.tap({ act: 'swPlan' }, true); await A.tap({ act: 'swPlanOff' }); await A.care(); assert.strictEqual((await A.stored()).plan, undefined); assert.match(await A.text('#sow'), /To follow Red Tatsoi A/); return A;
   },

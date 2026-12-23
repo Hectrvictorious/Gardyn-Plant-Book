@@ -4,7 +4,7 @@
    (Help Center plant articles); seats and notes come from Josh's maps v4/v5 (salad) and v8/v9 (fruiting).
    Slot codes: tower letter + row + column, e.g. S3L = salad tower, row 3, left; F10C = fruiting, row 10, center. */
 window.PB = {
-version: '2026.12.23c',
+version: '2026.12.23d',
 
 /* ---------- The book ---------- */
 groups: { greens: 'Leafy green', herbs: 'Herb', flowers: 'Edible flower', fruit: 'Fruiting plant' },
@@ -160,7 +160,7 @@ plants: {
   origin: `The eastern Mediterranean; naturalized across Europe and North America.`,
   harvest: [`Flowers come 6–8 weeks after sprouting. Pinch them off at the base once open.`, `Snip leaves where they meet the main stem.`],
   care: [`A Plant Belt if it gets top-heavy.`, `Snip older leaves as they yellow, where they meet the stem.`, `Monthly root check.`],
-  yours: [`On Oct 27 it sat at row 6 center, where it would have grown into the tatsoi above it.`, `Since Nov 2 it's at row 9 right: it leans off the lower right corner, with a Cap two rows up at row 7 right. Pinch the tips.`, `Nov 23, 2026: flower buds showing. Your plan: taste it, pull it after it flowers, and give catnip this seat.`, `Dec 10, 2026: its Column ran dry for about a week and it fell over. The advice then: cut the flower stems back by half, and pull it if it hadn't stood back up in three days.`],
+  yours: [`On Oct 27 it sat at row 6 center, where it would have grown into the tatsoi above it.`, `Since Nov 2 it's at row 9 right: it leans off the lower right corner, with a Cap two rows up at row 7 right. Pinch the tips.`, `Nov 23, 2026: flower buds showing. Your plan: taste it, pull it after it flowers, and give catnip this seat.`, `Dec 10, 2026: its Column ran dry for about a week and it fell over. The advice then: cut the flower stems back by half, and pull it if it hadn't stood back up in three days.`, `Dec 23, 2026: you chose to take it out on January 23. The Cap at row 7 right goes with it, and the new dill takes that seat.`],
   src: [['Gardyn Help: Borage', 'https://help.mygardyn.com/en/articles/1782657']] },
 
 'dill': { name: 'Dill', latin: 'Anethum graveolens', group: 'herbs', glyph: 'feather', tint: 'lime', status: 'tower', tags: [],
@@ -171,7 +171,7 @@ plants: {
   harvest: [`Harvest often, taking fronds from the top down for bushier growth.`, `Once mature, cut back the top third every couple of months.`, `Pinch flowers when they appear to keep it leafy.`],
   care: [`Remove leaves with brown spots.`, `Monthly root check.`],
   pests: 'Aphids',
-  yours: [`At row 10 right since the Nov 2 re-seating, its own low-light zone.`, `Treat it as a sprint crop: cut often and re-sow in the dome rather than letting it climb toward Bull's Blood B.`],
+  yours: [`At row 10 right since the Nov 2 re-seating, its own low-light zone.`, `Treat it as a sprint crop: cut often and re-sow in the dome rather than letting it climb toward Bull's Blood B.`, `Dec 23, 2026: you chose row 7 right for the next one, on January 23, and this one comes out that day. It gets medium light there, a step brighter, and leans off the tower. Lollo Rossa sits two rows up, so keep cutting it often.`],
   src: [['Gardyn Help: Dill', 'https://help.mygardyn.com/en/articles/1784065']] },
 
 'mint': { name: 'Mint', latin: 'Mentha', group: 'herbs', glyph: 'mint', tint: 'leaf', status: 'tower', tags: [],
@@ -202,7 +202,7 @@ plants: {
   origin: `From Southeast Asia to southeastern Europe; nicknamed little hogweed and pigweed.`,
   harvest: [`Leaves first: pluck them from the top half of a stem and leave the stem whole. No risk, and the leaves are what you eat.`, `To cut a stem, take only the tip: the top inch or two, just above a pair of full-sized leaves, with at least three or four pairs of real leaves left below the cut. Never more than a third of the plant, and never down to bare joints or the tiny leaves. Side shoots come from the joints below the cut, so a deeper cut buys nothing.`, `Wait until a stem is 5–6 inches with four to six leaf joints before the first pinch, then pinch every week or two. Cutting is what keeps it branching and tender; a purslane that's never cut tries to flower and goes stemmy. One plant at a time: pinch one, and do the next once the first shows side shoots.`],
   care: [`Remove leaves with brown spots.`, `Monthly root check.`],
-  yours: [`You bought "golden purslane," which is the right plant (Portulaca oleracea, small yellow flowers), not the ornamental moss rose. The stems came in red and the leaves plain green, so the packet may have been standard green purslane: the same plant, with the stronger tang.`, `At row 10 center since the Nov 2 re-seating, its own low-light zone.`, `Nov 23: you topped the healthiest of the three stems while it was still small, leaving only tiny leaves, and it stalled while the two untouched ones kept growing. By Nov 29 it was dead: a bare red stem with a dried tip. Purslane carries most of its leaves at the tips, so the cut took nearly all its leaf area, and in the row 10 light the little that was left couldn't feed regrowth. In full sun it shrugs that off; a young plant in soft light has no margin.`, `The two survivors have leaves at every joint from the cube up, so a tip pinch leaves most of the plant. They're stretching toward the light; pinching fills them out. A backup cube in the dome means you're never down to your last two plants.`],
+  yours: [`You bought "golden purslane," which is the right plant (Portulaca oleracea, small yellow flowers), not the ornamental moss rose. The stems came in red and the leaves plain green, so the packet may have been standard green purslane: the same plant, with the stronger tang.`, `At row 10 center since the Nov 2 re-seating, its own low-light zone. On January 23 it slides to row 10 right, the same light, so the next cucumber can have the center (your call, Dec 23, 2026).`, `Nov 23: you topped the healthiest of the three stems while it was still small, leaving only tiny leaves, and it stalled while the two untouched ones kept growing. By Nov 29 it was dead: a bare red stem with a dried tip. Purslane carries most of its leaves at the tips, so the cut took nearly all its leaf area, and in the row 10 light the little that was left couldn't feed regrowth. In full sun it shrugs that off; a young plant in soft light has no margin.`, `The two survivors have leaves at every joint from the cube up, so a tip pinch leaves most of the plant. They're stretching toward the light; pinching fills them out. A backup cube in the dome means you're never down to your last two plants.`],
   src: [['Gardyn Help: Purslane', 'https://help.mygardyn.com/en/articles/1797633']] },
 
 'tam-jalapeno': { name: 'TAM Jalapeño', latin: 'Capsicum annuum', group: 'fruit', glyph: 'pepper', tint: 'leaf', status: 'tower', tags: [], notGardyn: true,
@@ -245,7 +245,7 @@ plants: {
   harvest: [`Pick at 3–6 inches, dark green, once the yellow flower has dropped off the tip.`, `Cut each fruit at its own stem; overgrown ones turn bitter.`],
   care: [`Remove the lowest five flowers, then keep no more than five fruits on the plant.`, `Trim the main stem to keep it inside the light.`, `Trellis and Plant Belts; keep the Tank above 60% and top off weekly.`],
   pests: 'Thrips',
-  yours: [`Both are fading; you cut them back on Oct 27.`, `Staying: on Nov 6 you vetoed pulling them. A good crisp cucumber is too central to your salads to give up. When these give out, fresh cucumbers take the same pods: Gardyn's again, or a type that fits a Gardyn better.`, `Gardyn's cucumber only comes as a seeded yCube.`, `December 22, 2026: you asked about growing the next cucumber on the salad tower, in front of the Moria gate.`],
+  yours: [`Both are fading; you cut them back on Oct 27.`, `Staying: on Nov 6 you vetoed pulling them. A good crisp cucumber is too central to your salads to give up, so there's always a next one: Gardyn's again, or a type that fits a Gardyn better.`, `Gardyn's cucumber only comes as a seeded yCube.`, `December 23, 2026: you chose the salad tower for the next one, at row 10 center on January 23. That's Gardyn's own cucumber seat, the bottom of the middle Column, and the Moria gate behind it gives the vine something to climb. The two here stay until they give out.`],
   src: [['Gardyn Help: Cucumbers', 'https://help.mygardyn.com/en/articles/1785537']] },
 
 'green-beans': { name: 'Green Beans', latin: 'Phaseolus vulgaris', group: 'fruit', glyph: 'pod', tint: 'leaf', status: 'planned', tags: [],
@@ -418,7 +418,8 @@ towers: {
 
 /* Each plant on (or headed for) a tower. now = its seat today ('sow' = not sown yet); plan = its seat after the steps
    still to come ('out' = comes out); was = its Oct 27 seat, before the Nov 2 re-seating ('dome' = planted from the dome).
-   Today's seats are the Nov 2 maps (salad v5, fruiting v9), in place as of Nov 5. */
+   Today's seats are the Nov 2 maps (salad v5, fruiting v9), in place as of Nov 5. The plan seats are salad v6, from
+   January 23, 2027, which he said yes to on Dec 23; the fruiting tower stays on v9. */
 pods: [
   // Salad tower (v5)
   { id: 'spin-l1', p: 'perpetual-spinach', label: 'Perpetual Spinach', now: 'S3L', plan: 'S3L', was: 'S1L' },
@@ -431,10 +432,10 @@ pods: [
   { id: 'rtat-b', p: 'red-tatsoi', label: 'Red Tatsoi B', now: 'S5C', plan: 'S5C', was: 'S3C' },
   { id: 'gtat-a', p: 'green-tatsoi', label: 'Green Tatsoi A', now: 'S4C', plan: 'S4C' },
   { id: 'gtat-b', p: 'green-tatsoi', label: 'Green Tatsoi B', now: 'S4R', plan: 'S4R' },
-  { id: 'dill', p: 'dill', label: 'Dill', now: 'S10R', plan: 'S10R', was: 'S5R' },
-  { id: 'borage', p: 'borage', label: 'Borage', now: 'S9R', plan: 'S9R', was: 'S6C' },
+  { id: 'dill', p: 'dill', label: 'Dill', now: 'S10R', plan: 'out', was: 'S5R', note: 'It comes out on January 23 (your call, Dec 23). The next one goes in at row 7 right that day.' },
+  { id: 'borage', p: 'borage', label: 'Borage', now: 'S9R', plan: 'out', was: 'S6C', note: 'It comes out on January 23 (your call, Dec 23). The Cap at row 7 right was only there for its headroom, so the new dill goes there, and that Cap can cover this pod until something else does.' },
   { id: 'mint', p: 'mint', label: 'Mint', now: 'S8L', plan: 'S8L', was: 'S7L' },
-  { id: 'purslane', p: 'purslane', label: 'Golden Purslane', now: 'S10C', plan: 'S10C', was: 'S7R' },
+  { id: 'purslane', p: 'purslane', label: 'Golden Purslane', now: 'S10C', plan: 'S10R', was: 'S7R', note: 'It slides to row 10 right on January 23 (your call, Dec 23), so the next cucumber can have the center.' },
   { id: 'bb-a', p: 'bulls-blood', label: `Bull's Blood A`, now: 'S8C', plan: 'S8C' },
   { id: 'buttercrunch', p: 'buttercrunch', label: 'Buttercrunch', now: 'S5L', plan: 'S5L', was: 'S9C' },
   { id: 'chocmint', p: 'chocolate-mint', label: 'Chocolate Mint', now: 'S9C', plan: 'S9C', was: 'S9R' },
@@ -447,11 +448,14 @@ pods: [
   { id: 'flashy', p: 'flashy-trout-back', label: 'Flashy Trout Back', now: 'S7L', plan: 'S7L', was: 'dome' },
   { id: 'burnet', p: 'salad-burnet', label: 'Salad Burnet', now: 'S9L', plan: 'S9L', was: 'dome' },
   { id: 'nasturtium', p: 'nasturtium', label: 'Nasturtium', now: 'S10L', plan: 'S10L', was: 'dome' },
+  // Still to sow, for the salad tower on January 23 (his yes, Dec 23)
+  { id: 'dill-2', p: 'dill', label: 'Dill', now: 'sow', plan: 'S7R', note: 'Your call, Dec 23. The Cap here was only there for the borage at row 9 right, and both come out on January 23.' },
+  { id: 'cuke-3', p: 'cucumber', label: 'Cucumber #3', now: 'sow', plan: 'S10C', seat: 'Gardyn’s own cucumber seat, the bottom of the middle Column: it starts low and climbs the Moria gate toward the high light.', note: 'Your call, Dec 23.' },
   // Fruiting tower (v9)
   { id: 'tom-2', p: 'yellow-cherry-tomato', label: 'Tomato #2', now: 'F1R', plan: 'F1R', seat: 'A corner seat with nothing above it; the vine is belted down the right light bar into the bright band.' },
   { id: 'tom-1', p: 'yellow-cherry-tomato', label: 'Tomato #1', now: 'F2L', plan: 'F2L', seat: 'A corner seat leaning off the tower; the vine is belted down the left light bar into the bright band.' },
-  { id: 'cuke-1', p: 'cucumber', label: 'Cucumber #1', now: 'F3C', plan: 'F3C', fading: true, note: 'Fading, and staying (your call, Nov 6). When it gives out, a fresh cucumber takes this pod.' },
-  { id: 'cuke-2', p: 'cucumber', label: 'Cucumber #2', now: 'F4C', plan: 'F4C', fading: true, note: 'Fading, and staying (your call, Nov 6). When it gives out, a fresh cucumber takes this pod.' },
+  { id: 'cuke-1', p: 'cucumber', label: 'Cucumber #1', now: 'F3C', plan: 'F3C', fading: true, note: 'Fading, and staying until it gives out (your call, Nov 6). The next cucumber goes on the salad tower, at row 10 center (your call, Dec 23).' },
+  { id: 'cuke-2', p: 'cucumber', label: 'Cucumber #2', now: 'F4C', plan: 'F4C', fading: true, note: 'Fading, and staying until it gives out (your call, Nov 6). The next cucumber goes on the salad tower, at row 10 center (your call, Dec 23).' },
   { id: 'tam-1', p: 'tam-jalapeno', label: 'TAM Jalapeño', now: 'F4R', plan: 'F4R', was: 'S7C' },
   { id: 's1', p: 'strawberry', label: 'Strawberry 1', now: 'F7L', plan: 'F7L' },
   { id: 's2', p: 'strawberry', label: 'Strawberry 2', now: 'F7C', plan: 'F7C' },
@@ -475,7 +479,7 @@ holds: {
     S1L: { cap: true, note: 'Cap: headroom for the spinach at row 3 left' },
     S1C: { cap: true, note: 'Cap: headroom for the spinach at row 3 center' },
     S4L: { cap: true, note: 'Cap: headroom for the spinach at row 6 left' },
-    S7R: { cap: true, note: 'Cap: headroom for the borage at row 9 right' },
+    S7R: { cap: true, note: 'Cap: headroom for the borage at row 9 right, until both come out on January 23' },
     F1L: { tag: 'low light', note: 'Open: low light at the top of the tower' },
     F1C: { tag: 'low light', note: 'Open: low light at the top of the tower' },
     F2C: { tag: 'bean seat', note: 'Open: the bean seat left on the v9 map, in the center Column the salt rule asks for. Your one bean could go here: your call.' },
@@ -491,15 +495,22 @@ holds: {
   }
 },
 
-/* The steps still to come. kind: move (a plant changes seat), cap (a Cap goes on), out (a plant comes out), task (a job, no seat change). */
+/* The steps still to come. kind: move (a plant changes seat), cap (a Cap goes on), out (a plant comes out), task (a job, no seat change).
+   day = the day a step is for: it counts as ready from then on. after = on a plant still to sow, the pods it stands in for. */
 moves: [
+  { phase: 'jan23', kind: 'out', pod: 'dill', day: '2027-01-23' },
+  { phase: 'jan23', kind: 'move', pod: 'purslane', day: '2027-01-23' },
+  { phase: 'jan23', kind: 'out', pod: 'borage', day: '2027-01-23' },
+  { phase: 'jan23', kind: 'move', pod: 'dill-2', day: '2027-01-23', after: ['dill'], when: 'the new one, once it has true leaves; the Cap comes off' },
+  { phase: 'jan23', kind: 'move', pod: 'cuke-3', day: '2027-01-23', after: ['cuke-1', 'cuke-2'], when: 'once it has true leaves' },
   { phase: 'beans', kind: 'task', id: 'bean-seat', text: 'Choose the bean’s seat once it has true leaves. The cucumbers are staying; row 2 center is the bean seat still open from the v9 map' }
 ],
 phases: {
   now: { title: 'Now', sub: '' },
+  jan23: { title: 'January 23, on the salad tower', sub: 'The next cucumber comes to the salad tower (your yes, Dec 23). Start the dill on December 26 and the cucumber on January 2, so both have true leaves by then. Check that the right Column still holds at the bottom first. If it slips, leave the purslane where it is: the dill and the cucumber can wait in the Nursery up to two weeks.' },
   beans: { title: 'When the bean has true leaves', sub: 'About 2–3 weeks after sowing. The cucumbers stay put (your call, Nov 6).', gate: 'a bean seedling with true leaves' }
 },
-phaseOrder: ['beans'],
+phaseOrder: ['jan23', 'beans'],
 done: { date: 'Nov 5', text: 'The Nov 2 re-seating is done: 22 salad moves, every dome plant planted, the TAM over to the fruiting tower, strawberries 9–11 out of row 10, and the Caps on.' },
 
 /* ---------- Care rhythm ---------- */

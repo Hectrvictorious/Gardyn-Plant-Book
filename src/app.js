@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'Sowing: the book now says what to start, and when, so a young plant is ready as an old one finishes. <button class="linkish" data-go="care" data-anchor="sowSec">Sowing, in Care</button>, lists what to start now, what’s in the dome and when it can move up, and what comes next. The dates come from your maps, what you log, and Gardyn’s own growing times, and “about” marks an estimate. If you know the day a plant went in, set it on that plant and its dates get closer. On the towers, Age colors each pod by how far along it is. There’s a plan for all of 2027 to look over too. It’s only a proposal, and nothing on your maps moved.<br><br>Send to The Landing goes by way of GitHub now. The service that carried your tasks stopped taking them on December 16, so any you sent since then are still on this phone. They all go once you’ve done one step at the top of Today in The Landing, and after that everything goes by itself. <button class="linkish" data-go="care" data-anchor="landSec">The Landing, in Care</button>, lists what’s waiting and says why.<br><br>Note to Claude: ask about a plant, a seat, a care job or the app itself, or just say what you see, with a photo if it helps. The answer comes back to the same spot by the next day, and to the top of this tab. Look for it on every plant and seat, under each job in Care, in the Plant Doctor and under tonight’s bowl. Tell Claude, under Your changes, and Ask Claude about it, on an entry in Plant trouble, go the same way now. It takes a few minutes to set up, once: <button class="linkish" data-go="care" data-anchor="mailSec">Notes to Claude, in Care</button>.<br><br>Plant trouble: when a plant struggles or dies, tap its pod and choose Struggling or lost? Log what you see, the roots, gnats, the day and a photo. The book says what to look at next, asks again in three days, and counts what repeats. October’s three bean losses are already in, so add the one that’s failing now, and any others you remember, from Plant trouble on the Care tab. It counts and never guesses at a cause, and nothing on your maps moved.<br><br>Care also has a fungus gnat guide, with a date for every round and what to watch for with the cat.<br><br>Still new from the last updates: Send to The Landing, Change this pod, thirteen plants on the Ideas tab, and Parts and supplies under Care. Two things there are worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
+  const NEWS = 'January 23: the move you said yes to is on the salad tower’s map. Tap Next there to see the next cucumber at row 10 center, the new dill at row 7 right and the purslane at row 10 right, with the old dill and the borage out. <button class="linkish" data-go="care" data-anchor="moves">Next steps, in Care</button>, has the five steps, and they turn ready that day. Before then, start the dill on December 26 and the cucumber on January 2. Nothing has moved yet.<br><br>Sowing: the book now says what to start, and when, so a young plant is ready as an old one finishes. <button class="linkish" data-go="care" data-anchor="sowSec">Sowing, in Care</button>, lists what to start now, what’s in the dome and when it can move up, and what comes next. The dates come from your maps, what you log, and Gardyn’s own growing times, and “about” marks an estimate. If you know the day a plant went in, set it on that plant and its dates get closer. On the towers, Age colors each pod by how far along it is. There’s a plan for all of 2027 to look over too. It’s only a proposal, and nothing on your maps moved.<br><br>Send to The Landing goes by way of GitHub now. The service that carried your tasks stopped taking them on December 16, so any you sent since then are still on this phone. They all go once you’ve done one step at the top of Today in The Landing, and after that everything goes by itself. <button class="linkish" data-go="care" data-anchor="landSec">The Landing, in Care</button>, lists what’s waiting and says why.<br><br>Note to Claude: ask about a plant, a seat, a care job or the app itself, or just say what you see, with a photo if it helps. The answer comes back to the same spot by the next day, and to the top of this tab. Look for it on every plant and seat, under each job in Care, in the Plant Doctor and under tonight’s bowl. Tell Claude, under Your changes, and Ask Claude about it, on an entry in Plant trouble, go the same way now. It takes a few minutes to set up, once: <button class="linkish" data-go="care" data-anchor="mailSec">Notes to Claude, in Care</button>.<br><br>Plant trouble: when a plant struggles or dies, tap its pod and choose Struggling or lost? Log what you see, the roots, gnats, the day and a photo. The book says what to look at next, asks again in three days, and counts what repeats. October’s three bean losses are already in, so add the one that’s failing now, and any others you remember, from Plant trouble on the Care tab. It counts and never guesses at a cause, and nothing on your maps moved.<br><br>Care also has a fungus gnat guide, with a date for every round and what to watch for with the cat.<br><br>Still new from the last updates: Send to The Landing, Change this pod, thirteen plants on the Ideas tab, and Parts and supplies under Care. Two things there are worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
@@ -77,6 +77,8 @@
     if (occ.length) return { ready: false, why: occ.map(o => o.label).join(' and ') + ' still ' + (occ.length > 1 ? 'sit' : 'sits') + ' in ' + seatName(slot, true) };
     return { ready: true };
   }
+  /* What a step is waiting for besides its seat: the day it's for while that's still to come, or what its phase needs first. */
+  const waitsFor = m => m.day ? (todayISO() < m.day ? 'On ' + fmtDate(m.day) : '') : (P.phases[m.phase] || {}).gate ? 'At ' + P.phases[m.phase].gate : '';
   function setDone(m, on) { const k = mkey(m); if (on) DONE[k] = todayISO(); else delete DONE[k]; store.set('done', DONE); }
 
   function layout(t, mode) {
@@ -344,7 +346,7 @@
   function renderToday() {
     const due = P.care.filter(c => { const s = careStatus(c).state; return s === 'over' || s === 'due'; });
     const unlogged = P.care.filter(c => careStatus(c).state === 'none').length;
-    const ready = P.moves.filter(m => !isDone(m) && readiness(m).ready && !(P.phases[m.phase] || {}).gate).length;
+    const ready = P.moves.filter(m => !isDone(m) && readiness(m).ready && !waitsFor(m)).length;
     const done = P.moves.filter(isDone).length;
     $('today').innerHTML =
       '<button data-go="care" data-anchor="rhythm" class="' + (due.length ? 'hot' : '') + '"><span class="big">' + due.length + '</span><span class="lbl">' + (due.length === 1 ? 'care job due' : 'care jobs due') + '</span><span class="sub">' + (due.length ? esc(due.slice(0, 2).map(c => c.title).join(', ')) : unlogged ? unlogged + ' not logged' : 'All caught up') + '</span></button>' +
@@ -411,7 +413,7 @@
     if (onTower) {
       const z = zoneOf(here);
       h += '<h3>' + esc(seatTitle(here)) + '</h3><div class="btnrow"><span class="chip z-' + z + '">' + ZONE[z] + '</span><span class="chip">Faces ' + facing(here) + ' ' + (facing(here) === 'right' ? '►' : '◄') + '</span></div>';
-      const lines = [seatCheck(pl, here), leanText(here), twoUp(here, UI.mode)];
+      const lines = [climbs(pod.p, here) ? '' : seatCheck(pl, here), leanText(here), twoUp(here, UI.mode)];
       const partner = partnerOf(pod); if (partner) { const ps = UI.mode === 'plan' ? planOf(partner) : cur(partner); lines.push('Its pair, ' + partner.label + ', is ' + (parse(ps) ? 'at ' + seatName(ps, parse(ps).t !== parse(here).t) : ps === 'out' ? 'pulled' : 'in ' + seatName(ps)) + '.'); }
       if (mine) lines.push(mine.k === 'plant' ? 'You planted it here on ' + fmtDate(mine.d) + '.' : 'You moved it here from ' + (parse(mine.from) ? seatName(mine.from, parse(mine.from).t !== parse(here).t) : mine.from === 'out' ? 'the pulled pods' : seatName(mine.from)) + ' on ' + fmtDate(mine.d) + '.');
       else if (pod.mine) lines.push('You planted it here.');
@@ -432,7 +434,7 @@
       const done = isDone(m);
       const dest = m.kind === 'out' ? 'Comes out' : 'Moves to ' + seatName(pod.plan, true);
       const ph = P.phases[m.phase];
-      const rd = readiness(m);
+      const rd = m.day && waitsFor(m) ? { ready: true } : readiness(m);   // what's in the seat matters once its day has come
       h += '<div class="callout"><b>' + esc(done ? (m.kind === 'out' ? 'Out since ' : 'Moved on ') + fmtDate(doneDate(m)) : dest) + '</b>' +
         (done ? '' : '<div class="small">' + esc(ph ? ph.title : '') + (m.when ? ' · ' + esc(m.when) : '') + '</div>' + (rd.ready ? '' : '<div class="small" style="color:var(--warn)">Waiting: ' + esc(rd.why) + '.</div>')) +
         '<div class="btnrow" style="margin-top:8px"><button class="btn small ' + (done ? 'ghost' : 'primary') + '" data-act="toggleMove" data-pod="' + pod.id + '">' + (done ? 'Undo' : (m.kind === 'out' ? 'Mark it out' : 'Mark it moved')) + '</button></div></div>';
@@ -638,7 +640,7 @@
     if (cell.hold && cell.hold.note) h += '<li>' + esc(cell.hold.note.replace(/\.$/, '')) + '.</li>';
     else if (cell.hold && cell.hold.cap) h += '<li>A Cap keeps this pod clear.</li>';
     else h += '<li>Open.</li>';
-    if (cell.next && cell.next.length) h += '<li>Next in: ' + esc(cell.next.map(p => p.label).join(', ')) + ' (from ' + esc(seatName(cell.next[0].now, true)) + ').</li>';
+    if (cell.next && cell.next.length) h += '<li>Next in: ' + esc(cell.next.map(p => p.label).join(', ')) + ' (' + (cell.next[0].now === 'sow' ? 'still to sow' : 'from ' + esc(seatName(cell.next[0].now, true))) + ').</li>';
     if (cell.capNext) h += '<li>A Cap goes on here next.</li>';
     const said = mode !== 'plan' && MINE.last[slot] ? mineSaid(MINE.last[slot], slot) : '';
     h += '<li>' + esc(leanText(slot)) + '</li><li>' + esc(twoUp(slot, mode)) + '</li>' + (said ? '<li>' + esc(said) + '</li>' : '') + '</ul></div>';
@@ -681,6 +683,9 @@
   const beany = pid => { const pl = P.plants[pid]; return !!pl && (BEANY.test(pl.latin || '') || pid === 'green-beans'); };
   const isTomato = pid => pid === 'yellow-cherry-tomato' || /^Solanum lycopersicum\b/.test((P.plants[pid] || {}).latin || '');
   function tomatoAbove(slot) { const s = parse(slot); return P.pods.some(p => { const q = parse(cur(p)); return isTomato(p.p) && q && q.t === s.t && q.c === s.c && q.r < s.r; }); }
+  /* Gardyn's seat for a climber: low on the middle Column, where it climbs the Trellis into the light. A vine's is row 9 or 10
+     of the fruiting tower. A cucumber's is the bottom one, on either tower: Josh chose the salad tower's for his next (Dec 23, 2026). */
+  const climbs = (pid, slot) => { const s = parse(slot); return !!s && s.c === 'C' && (pid === 'cucumber' ? s.r === 10 : s.t === 'F' && s.r >= 9 && /vine/i.test(((P.plants[pid] || {}).gb || {}).size || '')); };
   const leanTo = sl => { const s = parse(sl), out = s.r % 2 ? 'R' : 'L'; return s.c === out ? null : s.t + s.r + (s.c === 'C' ? out : 'C'); };
   const waitingPods = () => P.pods.filter(p => { const c = cur(p); return !parse(c) && c !== 'out'; });
   const pulledPods = () => P.pods.filter(p => cur(p) === 'out' && p.id in MINE.seat);
@@ -695,8 +700,8 @@
     const hold = L[slot] && L[slot].hold;
     // Light: Gardyn's zones. A vine in Gardyn's vine seat starts low and climbs the Trellis into the light.
     const want = pl.gb && pl.gb.zone, z = zoneOf(slot), size = (pl.gb || {}).size || '', vine = /vine/i.test(size);
-    const vineSeat = vine && s.t === 'F' && s.c === 'C' && s.r >= 9;
-    if (vineSeat) { sc += 3; good.push('Gardyn’s vine seat: it starts low and climbs the Trellis toward the high light.'); }
+    const vineSeat = climbs(pid, slot);
+    if (vineSeat) { sc += 3; good.push('Gardyn’s ' + (vine ? 'vine' : 'cucumber') + ' seat: it starts low and climbs the Trellis toward the high light.'); }
     else if (want) {
       // A plant outside Gardyn's catalog has its zone from the seller or an extension service, named on its page.
       const d = ZRANK[z] - ZRANK[want], gd = !pl.notGardyn;
@@ -706,7 +711,7 @@
       else { sc -= 4; warn.push(ZONE[z] + ', two zones ' + (d > 0 ? 'brighter' : 'dimmer') + (gd ? ' than Gardyn lists for it.' : ' than its page lists.')); }
     } else warn.push(pl.mine ? 'It isn’t in the book yet, so the light here is a guess.' : pl.notGardyn ? 'Its page lists no light zone, so the light here is a guess.' : 'Gardyn lists no light zone for it, so the light here is a guess.');
     // The right tower
-    if ((pl.group === 'fruit') !== (s.t === 'F')) { sc -= 3; warn.push(pl.group === 'fruit' ? 'A fruiting plant, and fruit goes on the fruiting tower.' : 'The fruiting tower is kept for fruit.'); }
+    if ((pl.group === 'fruit') !== (s.t === 'F') && !vineSeat) { sc -= 3; warn.push(pl.group === 'fruit' ? 'A fruiting plant, and fruit goes on the fruiting tower.' : 'The fruiting tower is kept for fruit.'); }
     // What the map holds this seat for
     if (hold && hold.tag === 'canopy' && tomatoAbove(slot)) { sc -= 3; warn.push('Kept open for the tomato canopy and root zone.'); }
     if (hold && /bean/.test(hold.tag || '') && P.pods.some(p => beany(p.p) && !parse(cur(p)) && cur(p) !== 'out')) {
@@ -718,18 +723,19 @@
     const big = isBig(pid);
     if (big) {
       if (s.r <= 2) { sc += 2; good.push('Top of the tower: open air above it, room for a big plant.'); }
-      else if (!vine) {
+      else if (!vine && !vineSeat) {
         const upS = s.t + (s.r - 2) + s.c, up = podAt(upS);
         if (up) { sc -= 3; warn.push('A big plant: it would grow into ' + up.label + ', two rows up.'); }
         else if (L[upS].hold && L[upS].hold.cap) { sc += 1.5; good.push('A Cap two rows up keeps its headroom clear.'); }
         else { sc += 0.5; good.push('Open two rows up; a Cap there would keep its headroom.'); }
       }
     }
-    if (s.r <= 8) { const dn = podAt(s.t + (s.r + 2) + s.c); if (dn && isBig(dn.p)) { sc -= big ? 3 : 2; warn.push('This is the headroom for ' + dn.label + ', two rows down.'); } }
+    // The salad tower's Trellis, the Moria gate, hangs behind the Columns, so a climber on it leaves the pods above it their room.
+    if (s.r <= 8) { const dnS = s.t + (s.r + 2) + s.c, dn = podAt(dnS); if (dn && isBig(dn.p) && !(s.t === 'S' && climbs(dn.p, dnS))) { sc -= big ? 3 : 2; warn.push('This is the headroom for ' + dn.label + ', two rows down.'); } }
     // Leaning: the pod at the arrow end leans into open air
     const lt = leanTo(slot);
-    if (big) { if (!lt) { sc += 1; good.push('Leans off the tower into open air.'); } else { const nb = podAt(lt); if (nb && isBig(nb.p)) { sc -= 1; warn.push('Leans into ' + nb.label + ' beside it.'); } } }
-    ['L', 'C', 'R'].forEach(c => { const sl = s.t + s.r + c; if (sl === slot) return; const nb = podAt(sl); if (nb && isBig(nb.p) && leanTo(sl) === slot) { sc -= 0.5; warn.push(nb.label + ', beside it, leans this way.'); } });
+    if (big && !vineSeat) { if (!lt) { sc += 1; good.push('Leans off the tower into open air.'); } else { const nb = podAt(lt); if (nb && isBig(nb.p)) { sc -= 1; warn.push('Leans into ' + nb.label + ' beside it.'); } } }
+    ['L', 'C', 'R'].forEach(c => { const sl = s.t + s.r + c; if (sl === slot) return; const nb = podAt(sl); if (nb && isBig(nb.p) && leanTo(sl) === slot && !climbs(nb.p, sl)) { sc -= 0.5; warn.push(nb.label + ', beside it, leans this way.'); } });
     // Pairs: favorites run as pairs, never two rows apart in one Column
     const mates = P.pods.filter(p => p.p === pid && p.id !== ex && parse(cur(p)));
     if (mates.length === 1) {
@@ -795,7 +801,7 @@
     const here = seatFit(pid, slot, ex).sc, best = rankSeats(pid, ex, slot, slot)[0];
     return best && best.f.sc >= here + 1.5 ? best : null;
   }
-  const forTower = (p, t) => !!P.plants[p.p] && (P.plants[p.p].group === 'fruit') === (t === 'F');
+  const forTower = (p, t) => !!P.plants[p.p] && (!parse(cur(p)) && parse(p.plan) ? p.plan[0] === t : (P.plants[p.p].group === 'fruit') === (t === 'F'));   // a pod still waiting goes by the seat the map has for it
   function hereList(slot) {
     const L = layout(slot[0], 'now'), t = slot[0];
     const fit = p => seatFit(p.p, slot, p.id, L);
@@ -1171,10 +1177,9 @@
       const items = P.moves.filter(m => m.phase === ph); if (!items.length) return '';
       const meta = P.phases[ph];
       return '<div class="phase"><h4>' + esc(meta.title) + '</h4><p>' + esc(meta.sub) + '</p>' + items.map(m => {
-        const d = isDone(m), rd = readiness(m);
-        const gate = (P.phases[m.phase] || {}).gate;
+        const wait = waitsFor(m), early = !!m.day && !!wait, d = isDone(m), rd = early ? { ready: true } : readiness(m);
         const by = d && !DONE[mkey(m)] ? doneBy(m) : null, gone = by && by.k === 'pull';
-        const status = d ? '<span class="chip ok">' + (gone ? 'Closed ' : 'Done ') + fmtDate(doneDate(m)) + '</span>' + (by ? '<span class="small muted">' + (gone ? 'the plant came out, by your change on the map' : 'by your change on the map') + '</span>' : '') : !rd.ready ? '<span class="chip wait">Waiting</span>' : gate ? (m.kind === 'move' || m.kind === 'cap' ? '<span class="chip ok">Seat is free</span><span class="small muted">At ' + esc(gate) + '</span>' : '<span class="chip">At ' + esc(gate) + '</span>') : '<span class="chip ok">Ready</span>';
+        const status = d ? '<span class="chip ok">' + (gone ? 'Closed ' : 'Done ') + fmtDate(doneDate(m)) + '</span>' + (by ? '<span class="small muted">' + (gone ? 'the plant came out, by your change on the map' : 'by your change on the map') + '</span>' : '') : !rd.ready ? '<span class="chip wait">Waiting</span>' : wait ? (!early && (m.kind === 'move' || m.kind === 'cap') ? '<span class="chip ok">Seat is free</span><span class="small muted">' + esc(wait) + '</span>' : '<span class="chip">' + esc(wait) + '</span>') : '<span class="chip ok">Ready</span>';
         const pod = m.pod ? POD[m.pod] : null;
         return '<div class="mv-item' + (d ? ' done' : '') + '"><button class="tick" aria-pressed="' + d + '" data-act="toggleMoveKey" data-key="' + esc(mkey(m)) + '" aria-label="' + (d ? 'Mark not done' : 'Mark done') + '"><svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></svg></button><div>' + moveLine(m) +
           '<div class="mv-meta">' + status + (!d && !rd.ready ? '<span class="small" style="color:var(--warn)">' + esc(rd.why) + '</span>' : '') + (pod ? '<button class="btn small ghost" data-open="pod" data-pod="' + pod.id + '">Open</button>' : '') + '</div></div></div>';

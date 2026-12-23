@@ -9,7 +9,7 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
 - **Towers**: both towers drawn as they stand, every yPod a button. *Now* is the Nov 2 maps
   (salad v5, fruiting v9), in place as of Nov 5, plus any steps ticked off and your own changes
   (**Change this pod**, below, marked with a green dot); *Next* appears while a
-  tower still has steps to come (choosing the bean's seat; the cucumbers stay). Five views: *Light* (Gardyn's zones), *Flavor*
+  tower still has steps to come (now the salad tower's January 23 move, its map v6). Five views: *Light* (Gardyn's zones), *Flavor*
   (what each plant brings to a salad, one-word heads-ups like bristly or stringy, and your taste-test
   verdicts), *Picking* (days since each leafy pod was picked), *Age* (how far along each plant is, and
   about when one like it is usually done) and *Pods* (which seats hold a printed
@@ -268,6 +268,7 @@ up the new build the next time the app opens. Bump `version` in `src/data.js` (a
 
 **A new map version** = edit `pods` (each plant's `now` and `plan` seat), `holds` and `moves` in
 `src/data.js`. Seats are tower + row + column: `S3L` is salad row 3 left, `F10C` is fruiting row 10 center.
+A plant still to sow is a pod with `now: 'sow'`, and a step can carry `day`, the day it's for.
 
 **The icon** is Muse's painted open book with herbs and strawberries growing from its pages (Nov 6,
 2026): `site/icon-v3-512.png` and `icon-v3-192.png` (rounded, for desktops), `icon-v3-maskable-512.png`
