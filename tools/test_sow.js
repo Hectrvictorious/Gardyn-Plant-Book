@@ -130,11 +130,23 @@ const CASES = {
   async plan() {
     const A = await Phone.on('2027-01-02', '#sow'), p = A.p, few = () => p.locator('#sow .sw-many [data-act="swStart"]').count();
     assert.match(await A.text('.sw-plan'), /104 starts .* It’s a proposal/); await A.tap({ act: 'swPlan' }); await A.tap({ act: 'swPlanOn' }); await A.care(); assert.strictEqual(await few(), 12); assert.deepStrictEqual((await A.stored()).plan, { id: '2027', off: [] });
-    await A.tap({ act: 'swStart', row: '2027-01-02-S10C' }); assert.deepStrictEqual([(await A.stored()).log[0].p, (await A.stored()).log[0].at, (await A.stored()).log[0].row], ['cucumber', 'S10C', '2027-01-02-S10C']); assert.strictEqual(await few(), 11);
+    await A.tap({ act: 'swStart', row: '2026-12-26-S10C' }); assert.deepStrictEqual([(await A.stored()).log[0].p, (await A.stored()).log[0].at, (await A.stored()).log[0].row], ['cucumber', 'S10C', '2026-12-26-S10C']); assert.strictEqual(await few(), 11);
     await A.tap({ act: 'swOpen', row: '2027-02-06-F4C' }, true); assert.match(await A.sheet(), /Only if the potato slice comes up clean.*A seat change, if you want it\. Fruiting row 4 center has Cucumber #2 now\./);
     await A.tap({ act: 'swOpen', row: '2026-12-26-S7R' }, true); assert.match(await A.sheet(), /in the seat you chose on December 23/); assert.doesNotMatch(await A.sheet(), /Only if|if you want it/, 'a seat he’s said yes to isn’t offered as a question'); await A.tap({ act: 'swRowOff' }); await A.care(); assert.strictEqual(await few(), 10);
     await A.tap({ act: 'swOpen', pod: 'butterhead' }, true); assert.match(await A.sheet(), /Start the next Now, by the 2027 plan/); assert.strictEqual(await A.stored('mymap'), null);
     await A.tap({ act: 'swPlan' }, true); await A.tap({ act: 'swPlanOff' }); await A.care(); assert.strictEqual((await A.stored()).plan, undefined); assert.match(await A.text('#sow'), /To follow Red Tatsoi A/); return A;
+  },
+  /* The January 23 move he said yes to. Before the day no step counts as ready; on it, each opens as its seat clears; and ticking all five draws what Next showed. */
+  async january() {
+    const A = await Phone.on(start), p = A.p, seats = async mode => { for (const o of [{ go: 'towers' }, { tower: 'S' }, { mode }]) await A.tap(o, true); return p.evaluate(() => [...document.querySelectorAll('#towerWrap .pod')].map(b => b.dataset.slot + ' ' + (b.dataset.pod || ''))); };
+    const steps = async () => { await A.tap({ go: 'towers' }, true); const n = await p.textContent('#today [data-anchor="moves"] .big'); await A.tap({ go: 'care', anchor: 'moves' }, true); return [await p.evaluate(() => [...document.querySelectorAll('#moves .mv-item')].slice(0, 5).map(x => [x.querySelector('b').textContent, x.querySelector('.mv-meta .chip').textContent])), n + ' ready']; };
+    const who = ['Dill', 'Golden Purslane', 'Borage', 'Dill', 'Cucumber #3'], all = t => who.map(w => [w, t]); assert.deepStrictEqual(await steps(), [all('On Jan 23'), '0 ready']);
+    const now = await seats('now'), next = await seats('plan'), diff = next.filter(x => !now.includes(x)); assert.deepStrictEqual(diff, ['S7R dill-2', 'S9R ', 'S10C cuke-3', 'S10R purslane'], 'four seats change and no others');
+    await A.to('2027-01-23'); await p.reload(); await p.clock.runFor(300);
+    assert.deepStrictEqual(await steps(), [who.map((w, i) => [w, i === 1 || i === 4 ? 'Waiting' : 'Ready']), '3 ready']); assert.match(await A.text('#moves'), /Dill still sits in salad row 10 right.*Golden Purslane still sits in salad row 10 center/);
+    for (const key of ['m:dill', 'm:purslane', 'm:borage', 'm:dill-2', 'm:cuke-3']) await A.tap({ act: 'toggleMoveKey', key }, true);
+    assert.deepStrictEqual(await steps(), [all('Done Jan 23'), '0 ready']); assert.deepStrictEqual(await seats('now'), next);
+    await A.tap({ act: 'toggleMoveKey', key: 'm:cuke-3' }, true); assert((await seats('now')).includes('S10C '), 'and a tick comes off again'); return A;
   },
   /* In a backup and out again; an older backup leaves the planner's record alone; a damaged record doesn't stop the app. */
   async backup() {
