@@ -3031,7 +3031,7 @@
   function mailOpen(A, re, from) {
     const S = from || SHEET, back = !S ? null : S.kind === 'mail' || S.kind === 'mailkey' ? S.back : S, top = !S ? 0 : S === back ? $('sheet').scrollTop : S.backTop;
     mailSheet({ kind: 'mail', tall: true, A, re: re || null, q: MAIL.drafts[A.key] || '', facts: mailFacts(A), journal: false, pics: [], sent: '', back, backTop: top });
-    $('sheet').scrollTop = 0; const q = $('mlQ'); if (q) q.focus({ preventScroll: true });
+    $('sheet').scrollTop = 0; const q = $('mlQ'); if (q) { q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); }   // half a note goes on from its end
   }
   function mailSheet(S) {
     const A = S.A, x = S.sent ? mailNote(S.sent) : null, site = isSite(), one = site && !!MK;

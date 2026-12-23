@@ -35,8 +35,8 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
   dressing, what it's missing), save it, share it as a picture, count it; six house salads, island plates, taste
   tests, Gardyn's microgreens with a finish-together planner, and the cautions.
 - **Care**: a catch-up sheet for jobs with no date yet, the rhythm with due dates, **The Landing**
-  (send a Gardyn job to Josh's daily page, below), the campaigns,
-  the next steps, a **Plant Doctor** (what you see → what Gardyn says it usually is and what to do),
+  (send a Gardyn job to Josh's daily page, below), **Notes to Claude** (every note and its answer,
+  below), the campaigns, the next steps, a **Plant Doctor** (what you see → what Gardyn says it usually is and what to do),
   your fixes, and the door to **Parts and supplies**.
 - **Ideas**: the house rule at the top (grow what keeps giving; one-harvest crops are better bought
   unless they earn a seat another way, and which plants on the towers are the exceptions); 43 plants
@@ -68,7 +68,8 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
   pod), seed saving and plants that keep giving.
 
 Everything you log (ticks, dates, picks, the harvest log, flowers, verdicts, stars, bowls, notes,
-seeds, Muse requests, printed-pod seats, the print log, your pod changes, tasks sent to The Landing) is stored on the phone, with photos in its IndexedDB.
+seeds, Muse requests, printed-pod seats, the print log, your pod changes, tasks sent to The Landing,
+notes to Claude and their answers) is stored on the phone, with photos in its IndexedDB.
 **Care → Your data** backs it all up as one file, photos included, through the phone's share sheet
 (Drive, Gmail, Files), and restores it from a file, with an undo. A reminder appears on the Towers
 tab when there's something new and no backup for a week, and turns firmer after two. The app also
@@ -122,9 +123,10 @@ rates salt-sensitive, and the cucamelon, which the map keeps in the center Colum
 run as pairs, never two rows apart in one Column), how it gives, his verdicts, the shortlist, the
 seed box and the cat check. A change shows on the map at once with a green dot, and steps it settles
 read as done. *Your changes*, on the Towers tab, lists them with Undo (newest first; a later change
-that depends on one has to be undone first). *Tell Claude* sends the new ones as a note through the
-share sheet (or copies it): each change he sends is his yes for exactly that change, and once the
-maps in `src/data.js` match, the change reads as in the map and its dot goes away. They're kept on
+that depends on one has to be undone first). *Tell Claude* sends the new ones as a note (see *Notes
+to Claude*; through the share sheet until that's set up): each change he sends is his yes for exactly
+that change, and once the maps in `src/data.js` match, the change reads as in the map and its dot
+goes away. They're kept on
 the phone in `pb:mymap` and go into backups.
 
 **Send to The Landing** (Dec 8, 2026): a Gardyn job can go to The Landing, Josh's daily page
@@ -144,9 +146,30 @@ id, so it can't arrive twice. Where The Landing isn't set up, *Copy it* gives th
 *Tell The Landing*. *Sent lately* shows the last six with Sent, Waiting or Didn't go; they're kept in
 `pb:landing` and go into backups.
 
+**Notes to Claude** (Dec 23, 2026): *Note to Claude* sits on every plant and seat, under each job in the
+Care rhythm, in the Plant Doctor, under tonight's bowl, on the suggestions for an open seat (*Ask
+Claude*) and in Ideas for the app itself; *Write a note* in Care is for anything else. He writes what's
+on his mind, adds up to three photos if they help, and taps Send. What the phone knows goes along
+(the seat's light and what's in it, the last picking, the tower's care dates, his verdict), and
+*What goes with it* shows every line of that first; his journal on the plant goes only if he ticks
+the box. The answer comes back under the thing it was about and at the top of the Towers tab, by the
+next day, with *Got it* and *Ask more*, and Care keeps them all.
+
+A note goes straight from the phone to a private repository of Josh's on GitHub, as one issue, and
+Claude answers in a comment there and closes it (`tools/notes.py`). The phone needs a key of its own
+for that: a GitHub token he makes once a year from a form the app opens mostly filled in, good only
+for the issues of that one repository. It stays on the phone (`pb:mailkey`) and never goes into a
+backup. Before anything is sent the app asks GitHub whether the repository is still private, and
+sends nothing if it isn't. With no signal a note waits on the phone and goes when there's one, photos
+and all, and it can't arrive twice. A half-written note is kept too. Until the key is set up, or if
+GitHub turns it down, the same button uses the phone's share sheet instead. Photos are redrawn small
+before they go, which leaves out where they were taken. The notes and their answers are in `pb:mail`
+and go into backups.
+
 **Links into the app**: `#seat-S9R` opens that seat (S salad or F fruiting, row, column); `#p-borage`
-opens a plant page; `#pick` the picking round; `#doctor` the Plant Doctor; `#forbidden` the Forbidden
-Shelf; `#supplies` Parts and supplies; `#salad`, `#care` and the other tab names open a tab. **`site/tags.html`** is a printable sheet of QR tags for all 60 seats;
+opens a plant page; `#pick` the picking round; `#doctor` the Plant Doctor; `#notes` Notes to Claude;
+`#forbidden` the Forbidden Shelf; `#supplies` Parts and supplies; `#salad`, `#care` and the other tab
+names open a tab. **`site/tags.html`** is a printable sheet of QR tags for all 60 seats;
 regenerate it with `pip install segno && python3 tools/tags.py`.
 
 ## Editing
@@ -166,6 +189,8 @@ The page is built from `src/`:
 | `src/style.css` | The look |
 | `src/body.html` | The page skeleton |
 | `src/sw.js` | The offline/update service worker |
+| `tools/notes.py` | Claude's end of Notes to Claude: list the notes that are waiting, read one with its photos, post the answer |
+| `tools/test_notes.js` | Checks Notes to Claude from end to end against a pretend GitHub, with nothing leaving the computer |
 
 `python3 tools/build.py` writes `site/index.html` and `site/sw.js`; add `--artifact` for a claude.ai
 preview copy in `artifact/`. Push to `main` and the workflow builds and publishes; installed phones pick
