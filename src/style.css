@@ -833,3 +833,68 @@ ul.chs-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; f
 .ln-sent .eyebrow + .ln-it { border-top: 0; }
 .ln-it b { display: block; font-family: var(--font-display); font-size: 15.5px; }
 .ln-it .small { display: block; }
+
+/* ---------- Plant trouble: the log, what repeats, and the gnat guide ---------- */
+/* On the map: an amber diamond, top right, while a plant has an open entry (a logged change is the green dot, top left) */
+.pod.ill::after, .ill-dot { background: color-mix(in srgb, var(--c-orange) 78%, var(--warn)); transform: rotate(45deg); border-radius: 2px; }
+.pod.ill::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; box-shadow: 0 0 0 2px var(--surface); z-index: 2; pointer-events: none; }
+.ill-dot { display: inline-block; width: 9px; height: 9px; margin: 0 1px; }
+/* Under the Today strip, only when something is due */
+.trdue { display: grid; gap: 6px; }
+.trdue button { text-align: left; padding: 9px 13px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--warn) 42%, var(--line)); background: color-mix(in srgb, var(--warn) 9%, var(--surface)); color: var(--ink); font: inherit; font-size: 14.5px; line-height: 1.35; cursor: pointer; }
+.trdue b { font-family: var(--font-display); font-size: 15.5px; color: var(--warn); }
+/* The form */
+.mu-note select, .mu-note textarea { font: inherit; font-family: var(--font-body); font-weight: 400; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 0; width: 100%; }
+.mu-note textarea { resize: vertical; min-height: 74px; line-height: 1.4; }
+.tr-form { gap: 16px; }
+.ln-q > span i { font-style: normal; font-weight: 500; color: var(--muted); }
+.tr-day { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tr-shots .ph-t { cursor: default; }
+.tr-shots .linkish { justify-self: start; font-family: var(--font-display); font-size: 13px; font-weight: 600; padding: 2px 0; }
+/* An entry */
+.tr-sum { display: grid; gap: 8px; }
+.tr-sum p { margin: 0; font-size: 14.5px; }
+.tr-sum p.small { font-size: 13px; }
+.tr-sum ul, .tr-lines { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14.5px; line-height: 1.4; }
+.tr-lines { margin-top: 6px; }
+.card > .tr-lines:first-child { margin-top: 0; }
+.tr-ck { display: grid; gap: 6px; padding: 12px 14px; }
+.tr-ck h4 { font-size: 17px; }
+.tr-ck p { margin: 0; }
+.tr-ck p.small { font-size: 14px; line-height: 1.42; }
+.tr-ck p.small b { color: var(--ink); }
+.tr-ck .dchips { margin: 2px 0; }
+.tr-ck .linkish { font-family: var(--font-display); font-size: 14px; font-weight: 600; text-align: left; }
+.sheet .rules .stack > .card { background: var(--bg); }
+/* What repeats, on the Care tab */
+.tr-rep dl { margin: 6px 0 0; display: grid; }
+.tr-rep dl > div { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.tr-rep dl > div:first-child { border-top: 0; }
+.tr-rep dt { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; color: var(--muted); }
+.tr-rep dd { margin: 0; font-size: 14px; line-height: 1.4; }
+.tr-rep dd small { display: block; font-size: 13px; color: var(--muted); }
+.tr-rep dd .linkish { font-family: var(--font-display); font-size: 15.5px; font-weight: 600; text-align: left; }
+.tr-rep > p { margin: 4px 0 0; }
+.rules .tr-row { background: var(--bg); }
+/* The gnat guide: the plan as dated steps */
+.tr-plan { display: grid; gap: 10px; }
+.tr-plan p { margin: 0; }
+.tr-plan p.small { font-size: 14px; line-height: 1.45; }
+.tr-steps { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.block .tr-steps { padding: 0; gap: 0; }
+.tr-steps li { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; padding: 10px 12px 10px 14px; border-top: 1px solid var(--line); }
+.tr-steps li:first-child { border-top: 0; }
+.tr-when { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.tr-what { display: grid; gap: 2px; min-width: 0; }
+.tr-what b { font-family: var(--font-display); font-size: 16px; line-height: 1.2; }
+.tr-what .small { line-height: 1.38; }
+.tr-fix { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.tr-fix .last { margin: 0; }
+.tr-fix .linkish { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; }
+.tr-steps li.did { box-shadow: inset 3px 0 0 var(--good); }
+.tr-steps li.did .tr-when { color: var(--good); }
+.tr-steps li.late { box-shadow: inset 3px 0 0 var(--warn); }
+.tr-steps li.late .tr-when { color: var(--warn); }
+.tr-add { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+.tr-add .mu-note input { width: 120px; }
+.petnote .src { display: block; margin-top: 4px; }

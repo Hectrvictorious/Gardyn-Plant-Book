@@ -98,6 +98,31 @@ The code is the block headed "The Landing" in `src/app.js`.
   Landing). Until The Landing's PR 5 (December 8, 2026), every Landing update deleted the Plant
   Book's offline copy and photos too. Keep both that way.
 
+## Plant trouble (`pb:trouble`)
+
+Since 2026.12.22a a plant that struggles or dies can be logged from its seat or from Care. The words,
+checks and sources are `src/trouble.js`; the code is the two blocks headed "Plant trouble" and "The
+fungus gnat guide" in `src/app.js`.
+
+- The record is `{ v: 1, log: [...], gnat: {...} }`. An entry is `{ id, p, pod, label, at, d, st, end,
+  look, stage, sy, rt, gn, ar, note, ph, looks }`: `st` is `sick`, `lost` or `ok`; `d` is the day it was
+  noticed and `end` the day it was lost or recovered; `ph` holds the time stamps of its photos, which are
+  ordinary journal photos under the plant (a restore gives photos new ids and keeps their time stamps).
+  The ids in `signs`, `stages`, `around` and `gnat.how` are stored: add new ones, never rename or reuse
+  one.
+- The gnat rounds stay where they always were, `gnats` in `pb:camp`, a list of dates. `pb:trouble`'s
+  `gnat` only adds which treatment, the card counts, the potato looks and earlier runs. A run more than
+  two weeks past its next step is set aside and never nags.
+- `pb:trdraft` holds an unsaved form while the phone has the app off screen (the camera can close it).
+  It is cleared when the app comes back and is not in `KEYS`.
+- It counts and never diagnoses. Say what repeats, out of how many were checked, and what to look at
+  next. What killed the beans is not settled, so no page may name a cause.
+- It never touches the map. An entry can sit at a seat the map shows open or gives to another plant.
+- `record` in `src/trouble.js` holds losses from the project's notes. Add one only from something Josh
+  said, with its date; an entry logged on the phone for the same plant, seat and week replaces it.
+- An entry shared with *Ask Claude about it* is a question, not a yes to a map change.
+- An app update waits while the form is open or a photo is being picked (`midway`).
+
 ## What goes on a page
 
 - Gardyn's own words, exactly: Tank, Tank Top-off, Tank Refresh, Plant Food, HydroBoost,
@@ -127,7 +152,7 @@ python3 tools/build.py --artifact # also artifact/plant-book.html (claude.ai pre
 
 `src/body.html` is the skeleton; the build pours in `style.css`, the data files (`data.js`,
 `taste.js`, `explore.js`, `forbidden.js`, `printer.js`, `supplies.js`, `harvest.js`, `cut.js`,
-`photos.json`) and `app.js`. README.md has the table of what each file holds.
+`trouble.js`, `photos.json`) and `app.js`. README.md has the table of what each file holds.
 
 ## Check before publishing
 
@@ -140,6 +165,7 @@ python3 tools/build.py --artifact # also artifact/plant-book.html (claude.ai pre
 
 Links into the app: `#seat-S9R` a seat, `#p-borage` a plant page, `#pick` the picking round,
 `#doctor` the Plant Doctor, `#forbidden` the Forbidden Shelf, `#supplies` Parts and supplies,
+`#trouble` Plant trouble, `#gnats` the fungus gnat guide,
 and the tab names `#towers`, `#plants`, `#salad`, `#care`, `#ideas`, `#diy` (the Greener tab).
 
 ## After publishing
