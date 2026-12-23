@@ -833,6 +833,7 @@ ul.chs-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; f
 .ln-sent .eyebrow + .ln-it { border-top: 0; }
 .ln-it b { display: block; font-family: var(--font-display); font-size: 15.5px; }
 .ln-it .small { display: block; }
+.ln-do { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 20px; font-family: var(--font-display); font-size: 14px; font-weight: 600; }
 
 /* ----- Notes to Claude ----- */
 .ml { display: grid; gap: 10px; }
