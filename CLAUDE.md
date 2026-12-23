@@ -80,25 +80,42 @@ Since 2026.12.07g a Gardyn job can go to The Landing, Josh's daily page (reposit
 `Hectrvictorious/the-landing`, live at https://hectrvictorious.github.io/the-landing/), as a reminder.
 The code is the block headed "The Landing" in `src/app.js`.
 
-- The two apps share one web address, so they share the phone's storage. The Plant Book reads The
-  Landing's key from `tl.key` to seal each reminder the way The Landing seals its own taps. Never copy
-  that key into a `pb:` record, a backup, the page or a log, and never write or clear anything at this
-  address that isn't the Plant Book's own (`pb:` records, `plantbook` caches and database).
+- The two apps share one web address, so they share the phone's storage. The Plant Book reads two things
+  The Landing keeps there: its key, `tl.key`, to seal each reminder the way The Landing seals its own
+  taps, and its GitHub key, `tl.gh`, to hand it over. Never copy either into a `pb:` record, a backup,
+  the page or a log, and never write or clear anything at this address that isn't the Plant Book's own
+  (`pb:` records, `plantbook` caches and database).
+- Since 2026.12.23b a reminder goes the way The Landing's own taps go (its PR 29): one request to GitHub
+  that starts The Landing's `site.yml`, with the sealed reminders as its input `taps`. Both apps used a
+  public relay, ntfy.sh, until it stopped taking messages from web pages on December 16, 2026.
+- The GitHub key is The Landing's. Josh makes it and pastes it in there, for the repository `the-landing`
+  alone, with Actions as its only permission. Send it nowhere but `api.github.com`, and don't ask for
+  another one here.
 - What goes out stays exactly what The Landing's own reminder form writes: an inbox note
   `{ at, day, handled: false, kind: 'capture', text, ref: 'add/reminder', value }` in an op
   `{ id, ts, w: 'set', p: 'inbox/…', d }`, sealed in The Landing's envelope. The Landing's agent refuses
   anything else (`check_op` in its `tools/landing_sync.py`). When The Landing changes `sealGroup`,
-  `aadOf`, `setKey` or `sendTo` (`site/app.js`), `addInbox` or `remsave` (`site/page.js`), or
-  `check_op`, change `landSeal`, `landKey`, `landTo` and `landNote` to match, and test that `check_op`
-  still allows what the Plant Book sends.
-- It goes to the address The Landing reads (`landTo`). The Landing moved to a private one on December 12,
-  2026 (its PR 20), and the Plant Book went on using the first until this was caught on December 22. The
-  Landing stops reading the first about two weeks after the move.
-- A resend keeps the op's id, so a task can never arrive twice. Keep it that way.
-- `landing` is in `KEYS`, so backups carry the sent list (never the key).
-- To test it, serve both sites from one local address (`/Gardyn-Plant-Book/` and `/the-landing/`),
-  catch the relay's address in Playwright, and open what was posted with The Landing's own
-  `landing_sync.py` and a test key.
+  `aadOf`, `setKey` or `handOver` (`site/app.js`), `addInbox` or `remsave` (`site/page.js`), the input
+  `taps`, `tools/take_taps.py` or `check_op`, change `landSeal`, `landKey`, `landFlush` and `landNote` to
+  match, and run the test below.
+- A task that hasn't gone is never dropped, however long it waits. Only Josh lets one go. The screens say
+  what it's waiting for (`LN_WHY`), and never blame the signal for something else: for a week the relay's
+  refusals read as "no signal", and nobody knew.
+- A resend keeps the op's id, so a task can never arrive twice. Keep it that way. The Landing's daily run
+  is pinned to a version of its tool that remembers what it has for 21 days (`KEEP_FOLDED_DAYS`) and turns
+  away a stamp (`ts`) more than 15 days old (`MAX_OP_DAYS`). So a task goes by itself only in the first 20
+  days after it was written (`landOld`), with a fresh stamp once it's a week old. After that it takes a
+  tap on *Send it now*.
+- `st` in the record: `wait` is still here, `sent` means GitHub took it, `kept` means The Landing's copy
+  showed it, and `stale` means GitHub took it four times and it never showed. `n` counts the handovers and
+  `at` is the last one. Records from before 2026.12.23b have no `n`, and two kinds of them are read as
+  `wait` (`loadLand`): `stale`, which meant a week had passed, and `sent` since December 12, 2026, because
+  until December 22 the app went on using an address The Landing had left.
+- `landing` is in `KEYS`, so backups carry the list (never the keys).
+- To test: `python3 tools/build.py && node tools/test_landing.js ../the-landing`, with a fresh clone of The
+  Landing beside this one. It runs the built app against a pretend GitHub and opens what was handed over
+  with The Landing's own tools. Run it whenever that block, or The Landing's side of it, changes. To see
+  both apps together, serve both sites from one local address (`/Gardyn-Plant-Book/` and `/the-landing/`).
 - Each app's service worker clears only its own caches (`plantbook-…` here, `landing-…` in The
   Landing). Until The Landing's PR 5 (December 8, 2026), every Landing update deleted the Plant
   Book's offline copy and photos too. Keep both that way.
