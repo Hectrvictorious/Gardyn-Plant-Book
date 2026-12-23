@@ -508,7 +508,7 @@ moves: [
 ],
 phases: {
   now: { title: 'Now', sub: '' },
-  jan23: { title: 'January 23, on the salad tower', sub: 'The next cucumber comes to the salad tower (your yes, Dec 23). Start the dill and the cucumber on December 26, so both have true leaves by then. No cucumber yCube yet? Start it the day one comes. Before you move anything, check that the right Column still holds at the bottom. If it slips, leave the purslane where it is: the dill and the cucumber can wait in the Nursery up to two weeks.' },
+  jan23: { title: 'January 23, on the salad tower', sub: 'The next cucumber comes to the salad tower (your yes, Dec 23). Start the dill and the cucumber by December 26, so both have true leaves in time. No cucumber yCube yet? Start it the day one comes. Before you move anything, check that the right Column still holds at the bottom. If it slips, leave the purslane where it is: the dill and the cucumber can wait in the Nursery up to two weeks.' },
   beans: { title: 'When the bean has true leaves', sub: 'About 2–3 weeks after sowing. The cucumbers stay put (your call, Nov 6).', gate: 'a bean seedling with true leaves' }
 },
 phaseOrder: ['jan23', 'beans'],
