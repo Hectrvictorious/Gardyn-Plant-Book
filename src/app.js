@@ -2458,8 +2458,8 @@
      relay, whose messages The Landing's site keeps a sealed copy of. The key is read from this phone, where The
      Landing keeps it (tl.key) once it has been opened in this browser; it is never copied, kept or backed up here.
      Without it a task can still be copied into Tell The Landing. What was sent, and whether it went, is pb:landing.
-     Keep the envelope and the note in step with The Landing's site/app.js (sealGroup, aadOf), site/page.js (addInbox,
-     remsave) and tools/landing_sync.py (check_op). */
+     Keep the envelope, the address and the note in step with The Landing's site/app.js (sealGroup, aadOf, setKey,
+     sendTo), site/page.js (addInbox, remsave) and tools/landing_sync.py (check_op). */
   const LD = { relay: 'https://ntfy.sh/', copy: '/the-landing/data/sync.json', tz: 'America/New_York', chunk: 2700 };
   const LD_PART = [['', 'Any time'], ['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening']];
   const LD_REP = [['', 'Just once'], ['daily', 'Every day'], ['weekly', 'Every week'], ['monthly', 'Every month']];
@@ -2485,8 +2485,19 @@
     const raw = landRaw(); if (!raw) return null;
     if (LK && LK.raw === raw) return LK;
     const bytes = ldUn64(raw); if (bytes.length !== 32) return null;
-    LK = { raw, key: await crypto.subtle.importKey('raw', bytes, { name: 'AES-GCM' }, false, ['encrypt']), fp: (await ldHex(bytes)).slice(0, 8), topic: 'tl' + (await ldHex(new TextEncoder().encode('topic:' + raw))).slice(0, 22) };
+    const hex = s => ldHex(new TextEncoder().encode(s)), topic2 = 'tl' + (await hex('relay2:' + raw)).slice(0, 30);
+    LK = { raw, key: await crypto.subtle.importKey('raw', bytes, { name: 'AES-GCM' }, false, ['encrypt']), fp: (await ldHex(bytes)).slice(0, 8), topic: 'tl' + (await hex('topic:' + raw)).slice(0, 22), topic2, check: (await hex('relay check:' + topic2)).slice(0, 16), moved: false };
     return LK;
+  }
+  /* The Landing's site keeps a sealed copy of recent taps, and in it a short check of the relay address it reads. */
+  async function ldCopy() { const r = await ldFetch(LD.copy + '?t=' + Date.now(), { cache: 'no-store' }, 15000); if (!r.ok) throw new Error('no copy: ' + r.status); return await r.json() || {}; }
+  /* Where The Landing reads taps. On December 12, 2026 it moved from its first address to a private one. It notes the
+     move on this phone (tl.moved) once its site shows it has that address too; if it hasn't been opened here since, ask
+     its site the same way. Until then taps go to the first address, as The Landing's own do. */
+  async function landTo(K) {
+    let moved = 0; try { moved = JSON.parse(localStorage.getItem('tl.moved') || '0'); } catch (e) { moved = 0; }
+    if (!moved && !K.moved) K.moved = (await ldCopy()).relay === K.check;
+    return moved || K.moved ? K.topic2 : K.topic;
   }
   /* One tap, sealed as The Landing seals its own: what the envelope says in the clear is bound to its contents. */
   async function landSeal(K, x) {
@@ -2520,11 +2531,12 @@
     if (Date.now() < LW.until) { LW.t = setTimeout(landFlush, LW.until - Date.now() + 300); return; }
     LW.busy = true; let moved = false;
     try {
+      const to = await landTo(K);
       for (const x of LAND.filter(y => y.st === 'wait')) {
         if (Date.now() - x.ts > 7 * 864e5) { x.st = 'stale'; moved = true; continue; }   // a week late, it would only confuse The Landing
         let ok = true;
         for (const e of await landSeal(K, x)) {
-          const r = await ldFetch(LD.relay + K.topic, { method: 'POST', body: JSON.stringify(e) });
+          const r = await ldFetch(LD.relay + to, { method: 'POST', body: JSON.stringify(e) });
           if (r.status === 429) { const w = LD_WAIT[Math.min(LW.refused++, LD_WAIT.length - 1)]; LW.until = Date.now() + w; LW.t = setTimeout(landFlush, w + 300); ok = false; break; }
           if (!r.ok) { ok = false; break; }
         }
@@ -2543,7 +2555,7 @@
     if (!force && Date.now() - LW.checked < 10 * 60000) return;
     LW.checked = Date.now();
     let have = null;
-    try { const r = await ldFetch(LD.copy + '?t=' + Date.now(), { cache: 'no-store' }, 15000); if (r.ok) { const j = await r.json(); have = new Set((j && Array.isArray(j.events) ? j.events : []).map(e => e && e.g)); } } catch (e) { have = null; }
+    try { const j = await ldCopy(); have = new Set((Array.isArray(j.events) ? j.events : []).map(e => e && e.g)); } catch (e) { have = null; }
     if (!have) return;
     const now = Date.now(); let again = false;
     out.forEach(x => { if (have.has(x.id)) x.st = 'kept'; else if (now - x.at > 3 * 36e5 && now - x.ts < 3 * 864e5) { x.st = 'wait'; again = true; } });

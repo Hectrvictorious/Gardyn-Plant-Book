@@ -86,9 +86,13 @@ The code is the block headed "The Landing" in `src/app.js`.
 - What goes out stays exactly what The Landing's own reminder form writes: an inbox note
   `{ at, day, handled: false, kind: 'capture', text, ref: 'add/reminder', value }` in an op
   `{ id, ts, w: 'set', p: 'inbox/…', d }`, sealed in The Landing's envelope. The Landing's agent refuses
-  anything else (`check_op` in its `tools/landing_sync.py`). When The Landing changes `sealGroup` or
-  `aadOf` (`site/app.js`), `addInbox` or `remsave` (`site/page.js`), or `check_op`, change `landSeal`
-  and `landNote` to match, and test that `check_op` still allows what the Plant Book sends.
+  anything else (`check_op` in its `tools/landing_sync.py`). When The Landing changes `sealGroup`,
+  `aadOf`, `setKey` or `sendTo` (`site/app.js`), `addInbox` or `remsave` (`site/page.js`), or
+  `check_op`, change `landSeal`, `landKey`, `landTo` and `landNote` to match, and test that `check_op`
+  still allows what the Plant Book sends.
+- It goes to the address The Landing reads (`landTo`). The Landing moved to a private one on December 12,
+  2026 (its PR 20), and the Plant Book went on using the first until this was caught on December 22. The
+  Landing stops reading the first about two weeks after the move.
 - A resend keeps the op's id, so a task can never arrive twice. Keep it that way.
 - `landing` is in `KEYS`, so backups carry the sent list (never the key).
 - To test it, serve both sites from one local address (`/Gardyn-Plant-Book/` and `/the-landing/`),
