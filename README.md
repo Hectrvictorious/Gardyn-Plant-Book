@@ -15,7 +15,7 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
   pod, and how many plantings each has had); on the Picking view, fruit pods show when the flowers
   you've logged should ripen. The Today strip counts care jobs due, steps ready now and pods due a
   picking (plus fruit that should be ripe), with a tip a day underneath, and a backup reminder
-  when one is due.
+  when one is due. A plant with an open entry in **Plant trouble** (below) wears an amber diamond.
 - **The picking round** (`#pick`): tick each leafy pod as you pick it, say roughly how much came
   off (in 5-oz boxes of salad greens, or ounces off a scale), and count flowers and fruit on the
   fruiting tower. That's the harvest log: from each flower's date it works out when the fruit should
@@ -35,7 +35,8 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
   dressing, what it's missing), save it, share it as a picture, count it; six house salads, island plates, taste
   tests, Gardyn's microgreens with a finish-together planner, and the cautions.
 - **Care**: a catch-up sheet for jobs with no date yet, the rhythm with due dates, **The Landing**
-  (send a Gardyn job to Josh's daily page, below), the campaigns,
+  (send a Gardyn job to Josh's daily page, below), **Plant trouble** (log a plant that's struggling or
+  lost, see what repeats, and the fungus gnat guide, below), the campaigns,
   the next steps, a **Plant Doctor** (what you see → what Gardyn says it usually is and what to do),
   your fixes, and the door to **Parts and supplies**.
 - **Ideas**: the house rule at the top (grow what keeps giving; one-harvest crops are better bought
@@ -68,7 +69,8 @@ Plant Doctor and Care. On iPhone: Share → Add to Home Screen.
   pod), seed saving and plants that keep giving.
 
 Everything you log (ticks, dates, picks, the harvest log, flowers, verdicts, stars, bowls, notes,
-seeds, Muse requests, printed-pod seats, the print log, your pod changes, tasks sent to The Landing) is stored on the phone, with photos in its IndexedDB.
+seeds, Muse requests, printed-pod seats, the print log, your pod changes, tasks sent to The Landing, plant trouble and
+the gnat rounds) is stored on the phone, with photos in its IndexedDB.
 **Care → Your data** backs it all up as one file, photos included, through the phone's share sheet
 (Drive, Gmail, Files), and restores it from a file, with an undo. A reminder appears on the Towers
 tab when there's something new and no backup for a week, and turns firmer after two. The app also
@@ -144,9 +146,30 @@ id, so it can't arrive twice. Where The Landing isn't set up, *Copy it* gives th
 *Tell The Landing*. *Sent lately* shows the last six with Sent, Waiting or Didn't go; they're kept in
 `pb:landing` and go into backups.
 
+**Plant trouble** (Dec 22, 2026): a log of plants that struggle or die. Every pod has *Struggling or
+lost?* beside *Change this pod*, an open seat has *Log a plant lost here*, and Care has *Log a plant*
+for one that was never on the map or died a while ago. An entry holds the plant and its seat, how it is,
+the day, what you see (eight signs), the roots, gnats, what was around it (the map fills in a tomato
+above, a printed pod, a move that week), how far along it was, a note and photos. The photos are
+ordinary journal photos, so they show on the plant's page too. While a plant is struggling, the
+book asks again in three days (a week if it's better) on a line under the Today strip.
+*What to look at next* lists the checks that fit the entry, the most telling first, each with its
+source: the roots, gnats, a tomato's roots from above, the last Tank Refresh, the seat's light, the
+temperature, whether the plant is simply finished. *What repeats* counts the same plant (by species, so
+a Mascotte bean counts with the Green Beans), the same seat, below a tomato, gnats and rotten roots,
+always out of the ones you looked at, and says how many other plants sit below a tomato without
+trouble. The three beans lost on Oct 27 are in the count from the book's own notes. It
+counts and never names a cause, and logging never changes the map; a lost plant only gets an offer to
+pull it. *Suggest a plant for this seat* takes the log into account. *Ask Claude about it* shares the
+entry, its photos and the others like it. The **fungus gnat guide** (`#gnats`, from Care, the Plant
+Doctor or an entry) runs the gnat campaign: how to tell gnats, two treatments (Mosquito Bits weekly for
+three rounds, or SNS-203, Gardyn's pick, every three days), every follow-up as a dated step, the
+sticky card count, the potato test, what keeps gnats away, and the cat. The log and the guide's
+counts are `pb:trouble`, the rounds stay in `pb:camp`, and all of it goes into backups.
+
 **Links into the app**: `#seat-S9R` opens that seat (S salad or F fruiting, row, column); `#p-borage`
 opens a plant page; `#pick` the picking round; `#doctor` the Plant Doctor; `#forbidden` the Forbidden
-Shelf; `#supplies` Parts and supplies; `#salad`, `#care` and the other tab names open a tab. **`site/tags.html`** is a printable sheet of QR tags for all 60 seats;
+Shelf; `#supplies` Parts and supplies; `#trouble` Plant trouble; `#gnats` the fungus gnat guide; `#salad`, `#care` and the other tab names open a tab. **`site/tags.html`** is a printable sheet of QR tags for all 60 seats;
 regenerate it with `pip install segno && python3 tools/tags.py`.
 
 ## Editing
@@ -162,6 +185,7 @@ The page is built from `src/`:
 | `src/printer.js` | The printer on the Greener tab: the rules, payback factors, parts worth printing, habits, scrap and spools |
 | `src/supplies.js` | Parts and supplies: every Gardyn part, supply and accessory for a Home 3.0, with its price, Gardyn's directions, what can stand in for it, and sources |
 | `src/harvest.js` | The harvest log's store prices and item weights, flower-to-ripe windows with sources, and how long seed keeps |
+| `src/trouble.js` | Plant trouble: the signs, the checks and their sources, October's bean losses, and the fungus gnat guide |
 | `src/app.js` | The app itself |
 | `src/style.css` | The look |
 | `src/body.html` | The page skeleton |
