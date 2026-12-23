@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'Note to Claude: ask about a plant, a seat, a care job or the app itself, or just say what you see, with a photo if it helps. The answer comes back to the same spot by the next day, and to the top of this tab. Look for it on every plant and seat, under each job in Care, in the Plant Doctor and under tonight’s bowl. Tell Claude, under Your changes, goes the same way now. It takes a few minutes to set up, once: <button class="linkish" data-go="care" data-anchor="mailSec">Notes to Claude, in Care</button>.'; // shown once to returning users
+  const NEWS = 'Note to Claude: ask about a plant, a seat, a care job or the app itself, or just say what you see, with a photo if it helps. The answer comes back to the same spot by the next day, and to the top of this tab. Look for it on every plant and seat, under each job in Care, in the Plant Doctor and under tonight’s bowl. Tell Claude, under Your changes, and Ask Claude about it, on an entry in Plant trouble, go the same way now. It takes a few minutes to set up, once: <button class="linkish" data-go="care" data-anchor="mailSec">Notes to Claude, in Care</button>.<br><br>Plant trouble: when a plant struggles or dies, tap its pod and choose Struggling or lost? Log what you see, the roots, gnats, the day and a photo. The book says what to look at next, asks again in three days, and counts what repeats. October’s three bean losses are already in, so add the one that’s failing now, and any others you remember, from Plant trouble on the Care tab. It counts and never guesses at a cause, and nothing on your maps moved.<br><br>Care also has a fungus gnat guide, with a date for every round and what to watch for with the cat.<br><br>Still new from the last updates: Send to The Landing, Change this pod, thirteen plants on the Ideas tab, and Parts and supplies under Care. Two things there are worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
@@ -13,7 +13,7 @@
     set(k, v) { try { localStorage.setItem('pb:' + k, JSON.stringify(v)); } catch (e) { /* storage off: the page still works */ } if (TRACKED.has(k)) touched(); },
     raw(k, v) { try { if (v == null) localStorage.removeItem('pb:' + k); else localStorage.setItem('pb:' + k, JSON.stringify(v)); } catch (e) {} }
   };
-  const KEYS = ['done', 'care', 'camp', 'notes', 'trail', 'ui', 'seenVersion', 'installLater', 'bowl', 'bowls', 'mgsel', 'pick', 'verdict', 'scout', 'ate', 'foot', 'podseats', 'prints', 'printer', 'fgame', 'harv', 'hamt', 'flow', 'hprice', 'seeds', 'asks', 'mymap', 'landing', 'mail'];
+  const KEYS = ['done', 'care', 'camp', 'trouble', 'notes', 'trail', 'ui', 'seenVersion', 'installLater', 'bowl', 'bowls', 'mgsel', 'pick', 'verdict', 'scout', 'ate', 'foot', 'podseats', 'prints', 'printer', 'fgame', 'harv', 'hamt', 'flow', 'hprice', 'seeds', 'asks', 'mymap', 'landing', 'mail'];
   /* What counts as something worth backing up: everything but view settings and the game score. */
   const TRACKED = new Set(KEYS.filter(k => !['ui', 'seenVersion', 'installLater', 'bowl', 'mgsel', 'fgame'].includes(k)));
   function touched() { const d = store.get('dirty', null) || { n: 0, since: todayISO() }; d.n++; store.raw('dirty', d); }
@@ -231,8 +231,9 @@
   /* ----- Towers ----- */
   let FMC = {};
   const fmCached = pid => pid in FMC ? FMC[pid] : (FMC[pid] = P.plants[pid] && P.plants[pid].group === 'fruit' ? fruitModel(pid) : null);
+  let WATCHED = new Set();   // pods with an open entry in Plant trouble
   function renderTower() {
-    const t = UI.tower; FMC = {};
+    const t = UI.tower; FMC = {}; WATCHED = new Set(trOpenLog().map(c => c.pod).filter(Boolean));
     const pending = P.pods.some(p => { const m = MOVE_BY_POD[p.id]; return m && !isDone(m) && [p.now, p.plan].some(x => parse(x) && parse(x).t === t); });
     if (!pending && UI.mode === 'plan') UI.mode = 'now';
     const mode = UI.mode;
@@ -268,7 +269,8 @@
     const pendKind = k => P.pods.some(p => { const m = MOVE_BY_POD[p.id]; return m && m.kind === k && !isDone(m) && parse(cur(p)) && parse(cur(p)).t === t; });
     const outs = pendKind('out'), mvs = pendKind('move');
     $('legendMove').innerHTML = (!pending ? '' : mode === 'plan' ? '<span><i class="chip" style="background:var(--band);color:var(--band-ink)">new</i>&nbsp;planted next</span>' : (mvs ? '<span><i class="chip acc">→</i>&nbsp;moves next</span>' : '') + (outs ? '<span><i class="chip" style="background:var(--ink-2);color:var(--surface)">✕</i>&nbsp;comes out</span>' : '')) +
-      (mineHere && mode === 'now' ? '<span><i class="mine-dot" aria-hidden="true"></i>your change</span>' : '');
+      (mineHere && mode === 'now' ? '<span><i class="mine-dot" aria-hidden="true"></i>your change</span>' : '') +
+      (mode === 'now' && Object.values(L).some(c => c.pods.some(p => WATCHED.has(p.id))) ? '<span><i class="ill-dot" aria-hidden="true"></i>in Plant trouble</span>' : '');
     renderDome(); renderMine();
   }
 
@@ -286,6 +288,7 @@
       if (mode === 'plan' && pod.now !== pod.plan && !(pod.id in MINE.seat)) badge = '<span class="mv from" aria-hidden="true">' + (parse(pod.now) ? '↥' : 'new') + '</span>';
       if (badge) cls.push(/>new</.test(badge) ? 'hasnew' : 'hasmv');
       if (cell.pods.length > 1) cls.push('clash');
+      const ill = mode === 'now' && cell.pods.some(x => WATCHED.has(x.id)); if (ill) cls.push('ill');
       const lens = UI.lens === 'flavor' && pl.flav;
       if (lens) cls.push('r-' + pl.flav.roles[0]);
       const pk = UI.lens === 'pick' && mode === 'now';
@@ -296,7 +299,7 @@
       const tg = (pk || pz) ? esc(pkTag) : lens ? esc(pl.flav.flag || (pl.flav.flavor.find(x => x !== 'mild' && x.length <= 9) || pl.flav.flavor.find(x => x !== 'mild') || pl.flav.flavor[0]).replace(/ \(.*\)/, '')) : tagStr(pl);
       const vd = lens && VERD[pod.p] ? VERD[pod.p].v : '';
       inner = '<span class="top">' + plantGlyph(pl) + '<span class="t' + ((pk || pz) ? ' fwt' : lens ? ' fwt' + (pl.flav.flag ? ' flagged' : '') : '') + '">' + tg + (cell.pods.length > 1 ? ' +' + (cell.pods.length - 1) : '') + '</span></span><span class="n">' + esc(pod.label) + (vd ? ' <span class="vb vd-' + vd + '" title="Your verdict: ' + VNAME[vd] + '">' + ({ keep: '✓', retry: '↻', retire: '✕' })[vd] + '</span>' : '') + '</span>' + badge;
-      label = where + ': ' + cell.pods.map(x => x.label).join(' and ') + (badge ? (mode === 'now' ? ', move waiting' : ', moved here') : '') + (yours ? ', your change' : '');
+      label = where + ': ' + cell.pods.map(x => x.label).join(' and ') + (badge ? (mode === 'now' ? ', move waiting' : ', moved here') : '') + (ill ? ', in Plant trouble' : '') + (yours ? ', your change' : '');
       return '<button class="' + cls.join(' ') + '" data-slot="' + slot + '" data-pod="' + pod.id + '" aria-label="' + esc(label) + '">' + inner + '</button>';
     }
     if (cell.hold && cell.hold.cap) {
@@ -342,7 +345,7 @@
       '<button data-go="care" data-anchor="rhythm" class="' + (due.length ? 'hot' : '') + '"><span class="big">' + due.length + '</span><span class="lbl">' + (due.length === 1 ? 'care job due' : 'care jobs due') + '</span><span class="sub">' + (due.length ? esc(due.slice(0, 2).map(c => c.title).join(', ')) : unlogged ? unlogged + ' not logged' : 'All caught up') + '</span></button>' +
       '<button data-go="care" data-anchor="moves"><span class="big">' + ready + '</span><span class="lbl">' + (ready === 1 ? 'step ready now' : 'steps ready now') + '</span><span class="sub">' + done + ' of ' + P.moves.length + ' done</span></button>' +
       (() => { const pk = pickList(), n = pk.filter(x => x.due).length, rp = ripeNow(); const fr = rp.length ? rp.map(m => fw(m.pid, 2)).join(', ') + ' ripe' : ''; return '<button data-act="pickRound" class="' + ((n && pk.some(x => x.last)) || rp.length ? 'hot' : '') + '"><span class="big">' + (n + rp.length) + '</span><span class="lbl">to pick</span><span class="sub">' + esc(fr || (!pk.length ? 'nothing leafy' : pk.some(x => x.last) ? (n ? 'a week or more' : 'all picked') : 'start a round')) + '</span></button>'; })();
-    renderBackupNote();
+    renderWatch(); renderBackupNote();
   }
 
   function renderTip() {
@@ -419,7 +422,7 @@
     if (pod.unsure) h += '<p class="small" style="margin:0"><b>To confirm:</b> ' + esc(pod.unsure) + '</p>';
     if (pod.note) h += '<p class="small" style="margin:0">' + esc(pod.note) + '</p>';
     if (onTower && UI.mode !== 'plan') { const pk = pickable(pod), last = PICK[pod.id], td = last === todayISO(); h += '<div class="pickrow">' + (pk ? '<span class="small">' + (td ? 'Picked today' : last ? 'Last picked ' + fmtDate(last) : 'No picking logged yet') + '</span>' : '<span></span>') + '<span class="btnrow">' + (pk ? '<button class="btn small' + (td ? ' ghost' : '') + '" data-act="pickToggle" data-pod="' + pod.id + '">' + (td ? 'Undo' : 'Picked today') + '</button>' : '') + '<button class="btn small ghost" data-act="copyLink" data-slot="' + here + '">Copy link</button></span></div>' + podRow(here); }
-    if (UI.mode !== 'plan') h += '<div class="btnrow">' + (onTower ? '<button class="btn small" data-act="chOpen" data-slot="' + here + '">Change this pod</button>' : '<button class="btn small" data-act="chAway" data-pod="' + pod.id + '">' + (here === 'out' ? 'Put it back in a seat' : 'Choose its seat') + '</button>') + '</div>';
+    if (UI.mode !== 'plan') h += '<div class="btnrow">' + (onTower ? '<button class="btn small" data-act="chOpen" data-slot="' + here + '">Change this pod</button>' : '<button class="btn small" data-act="chAway" data-pod="' + pod.id + '">' + (here === 'out' ? 'Put it back in a seat' : 'Choose its seat') + '</button>') + trSeatBtn(pod) + '</div>';
     if (m) {
       const done = isDone(m);
       const dest = m.kind === 'out' ? 'Comes out' : 'Moves to ' + seatName(pod.plan, true);
@@ -455,6 +458,7 @@
       h += '<div class="block"><h3>On your towers</h3><ul>' + pods.map(p => { const c = cur(p), m = MOVE_BY_POD[p.id]; const now = parse(c) ? seatName(c, true) : c === 'out' && MINE.last[p.id] ? 'pulled ' + fmtDate(MINE.last[p.id].d) : seatName(c); const plan = p.plan === 'out' ? 'comes out' : seatName(p.plan, true); return '<li><button class="btn small ghost" data-open="pod" data-pod="' + p.id + '">' + esc(p.label) + '</button> ' + esc(now) + (m && !isDone(m) ? ' → ' + esc(plan) : '') + '</li>'; }).join('') + '</ul></div>';
     }
     if (pl.yours && pl.yours.length) h += '<div class="block"><h3>Your notes</h3><ul>' + pl.yours.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+    h += troubleBlock(pid);
     if (pl.harvest) h += '<div class="block"><h3>Harvest</h3><ul>' + pl.harvest.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' + (pods.some(onTowerNow) ? landBtn('lnPlant', ' data-pid="' + pid + '"' + (podId && POD[podId] && onTowerNow(POD[podId]) && pl.group !== 'fruit' ? ' data-pod="' + podId + '"' : ''), 'plant:' + (podId && POD[podId] && onTowerNow(POD[podId]) && pl.group !== 'fruit' ? podId : pid)) : '') + '</div>';
     if (pl.care || pl.pests) h += '<div class="block"><h3>Care</h3><ul>' + (pl.care || []).map(x => '<li>' + esc(x) + '</li>').join('') + (pl.pests ? '<li><b>Common pests:</b> ' + esc(pl.pests) + '</li>' : '') + '</ul></div>';
     if (pl.taste && typeof pl.taste === 'string') h += '<div class="block"><h3>Taste and use</h3><p>' + esc(pl.taste) + '</p></div>';
@@ -510,6 +514,7 @@
     if (!PH.ok || !$('photos')) return;
     phList(pid).then(list => {
       const el = $('photos'); if (!el || !SHEET || SHEET.pid !== pid) return;
+      if (SHEET.only) list = list.filter(x => SHEET.only.includes(x.t));   // an entry in Plant trouble shows only its own
       phFree(); list.sort((a, b) => b.t - a.t);
       el.innerHTML = list.map(x => { const u = URL.createObjectURL(x.blob); PH.urls.push(u); return '<button class="ph-t" data-act="photoOpen" data-id="' + x.id + '" data-src="' + u + '" data-d="' + x.d + '"><img src="' + u + '" alt="Photo from ' + esc(fmtDate(x.d)) + '"><span>' + esc(fmtDate(x.d)) + '</span></button>'; }).join('');
     }).catch(() => {});
@@ -636,7 +641,7 @@
     const fits = Object.entries(P.plants).filter(([id, pl]) => pl.status === 'idea' && pl.gb && pl.gb.zone && (pl.group === 'fruit') === (parse(slot).t === 'F') && Math.abs(ZRANK[pl.gb.zone] - ZRANK[z]) <= (z === 'low' ? 0 : 1)).slice(0, 4);
     if (fits.length && !cell.hold?.cap) h += '<div class="block"><h3>Ideas that suit this light</h3><div class="dome">' + fits.map(([id, pl]) => '<button data-open="plant" data-pid="' + id + '">' + plantGlyph(pl) + esc(pl.name) + '</button>').join('') + '</div></div>';
     if (mode !== 'plan' && !(cell.hold && cell.hold.cap)) h += '<div class="seat">' + podRow(slot) + '</div>';
-    h += '<div class="btnrow"><button class="btn small ghost" data-act="copyLink" data-slot="' + slot + '">Copy a link to this seat</button></div>';
+    h += mode !== 'plan' ? trSeatBlock(slot) : '<div class="btnrow"><button class="btn small ghost" data-act="copyLink" data-slot="' + slot + '">Copy a link to this seat</button></div>';
     showSheet(h, { kind: 'seat', slot });
   }
 
@@ -731,6 +736,10 @@
     // Shape and the window
     if (/trail/i.test(size)) { if (s.c === 'C') { sc -= 1; warn.push('It trails, and trails best from an outer pod.'); } else { sc += 1; good.push('Trails off the outer edge.'); } }
     if (s.t === 'S' && s.c === 'R' && want === 'high') { sc += 0.5; good.push('Gets the window’s morning sun.'); }
+    // The trouble log: a seat that has already lost this kind of plant, or lost two of anything
+    const lostSame = trLostAt(slot, pid), lostAny = trLostAt(slot);
+    if (lostSame.length) { sc -= 2; warn.unshift('You lost ' + (lostSame.length > 1 ? kinName(lostSame) + ' in this seat ' + times(lostSame.length) + ', last on ' : trName(lostSame[0]) + ' in this seat on ') + dayYear(trEnd(lostSame[lostSame.length - 1])) + '.'); }
+    else if (lostAny.length > 1) { sc -= 1; warn.push('This seat has lost ' + lostAny.length + ' plants.'); }
     if (hold && hold.cap) warn.push('Planting here takes the Cap off.');
     return { sc, good, warn };
   }
@@ -751,6 +760,8 @@
     if (seedsOf(pid).some(x => !seedOut(x))) { sc += 1.5; good.push('In your seed box.'); }
     else if (pl.status === 'idea' || pl.status === 'retired') info.push('Nothing in the seed box for it yet.');
     if (pl.status === 'retired' && pl.gone) warn.push('Retired: ' + pl.gone);
+    const lost = trKin(pid).filter(c => c.st === 'lost');
+    if (lost.length > 1) warn.push(cap1(kinLead(pid, lost) + 'lost ' + times(lost.length)) + ' so far. Its page has what they shared.');
     const pet = P.pets[pid];   // the cat check: a chip on the cards, the whole line when he looks closer
     return { sc, good, warn, info, pet: pet ? { w: !!pet.toxic, t: 'For the cat: ' + pet.text } : null };
   }
@@ -1043,6 +1054,8 @@
       h += '<div class="btnrow">' + (sent || going ? '' : '<button class="btn primary" data-act="chTell">Tell Claude</button>') + '<button class="btn small ghost" data-act="chUndo"' + chAttrs({ id: evs[0].id, back: '1' }) + '>Undo</button></div>';
       const next = [], open = [...new Set(evs.map(e => e.k === 'pull' || e.k === 'move' ? e.from : e.k === 'cap' && !e.on ? e.at : '').filter(x => parse(x) && !layout(x[0], 'now')[x].pods.length))];
       open.slice(0, 1).forEach(x => next.push(['chGo', { step: 'suggest', slot: x, ex: '' }, x === slot ? 'Suggest a plant for this seat' : 'Suggest a plant for ' + seatName(x, x[0] !== (slot || '')[0])]));
+      const outE = evs.find(e => e.k === 'pull'), logged = outE && TR.log.some(c => c.pod === outE.pod && ago(trEnd(c)) <= 14 && c.st !== 'ok');
+      if (outE && !logged) next.push(['trNew', { pod: outE.pod, st: 'lost', at: parse(outE.from) ? outE.from : 'dome' }, 'Did it die? Log it']);
       if (cellNow && cellNow.pods.length) next.push(['chSee', { slot }, 'See ' + cellNow.pods[0].label]);
       if (next.length) h += '<div class="btnrow">' + next.map(([act, o, l]) => '<button class="btn small" data-act="' + act + '"' + chAttrs(o) + '>' + esc(l) + '</button>').join('') + '</div>';
     } else { hideSheet(); return; }
@@ -1123,20 +1136,16 @@
       return '<div class="task" id="care-' + c.id + '"><div><h4>' + esc(c.title) + '</h4><div class="where">' + esc(c.where) + ' · every ' + everyText(c.every) + '</div></div><div class="st"><span class="chip ' + chip + '">' + esc(s.text) + '</span>' +
         (doneToday ? '<button class="btn small ghost" data-act="careUndo" data-id="' + c.id + '">Undo</button>' : '<button class="btn small' + (s.state === 'over' || s.state === 'due' ? ' primary' : '') + '" data-act="careDone" data-id="' + c.id + '">Done today</button>') + '</div><div class="txt">' + esc(c.text) + (c.id === 'pollinate' ? ' <button class="linkish" data-act="fruitRound">Count the flowers while you’re there</button>' : '') + '<label class="last">Last done <input type="date" data-care-date="' + c.id + '" value="' + (CARE[c.id] || '') + '" max="' + todayISO() + '" aria-label="Last done: ' + esc(c.title) + ', ' + esc(c.where) + '"></label>' + '<div class="task-links">' + landBtn('lnCare', ' data-id="' + c.id + '" aria-label="Send ' + esc(c.title) + ', ' + esc(c.where) + ', to The Landing"', 'care:' + c.id, true) + mailSpot('care', c.id, true) + '</div></div></div>';
     }).join('');
-    renderLand(); renderMail(); renderCamps(); renderMoves(); renderFixes(); renderDoctor(); renderData();
+    renderLand(); renderMail(); renderTrouble(); renderCamps(); renderMoves(); renderFixes(); renderDoctor(); renderData();
   }
   function everyText(n) { return n === 7 ? 'week' : n === 14 ? '2 weeks' : n === 30 ? 'month' : n === 90 ? '3 months' : n + ' days'; }
   function renderCamps() {
     $('camps').innerHTML = P.campaigns.map(c => {
-      const st = CAMP[c.id] || [];
+      if (c.id === 'gnats') return gnatCard(c);
+      const st = CAMP[c.id] || [], start = st[0];
       let body = '';
-      if (c.id === 'gnats') {
-        body = '<div class="camp-rounds">' + [0, 1, 2].map(i => { const d = st[i]; const prev = st[i - 1]; const next = !d && (i === 0 || prev) ? (i === 0 ? '' : ' · due ' + fmtDate(addDays(prev, 7))) : ''; return '<button class="btn small ' + (d ? 'ghost' : (i === 0 || prev) ? 'primary' : '') + '" data-act="camp" data-id="gnats" data-i="' + i + '"' + (!d && i > 0 && !prev ? ' disabled' : '') + '>' + (d ? 'Round ' + (i + 1) + ' · ' + fmtDate(d) : 'Round ' + (i + 1) + next) + '</button>'; }).join('') + '</div>' + (st.length === 3 ? '<p class="small" style="margin:6px 0 0">Three rounds done. Keep the sticky cards up; if the catch keeps climbing, run another round.</p>' : '');
-      } else {
-        const start = st[0];
-        if (start) { const back = addDays(start, c.weeks * 7); const d = dayNum(back) - dayNum(todayISO()); body = '<p class="small" style="margin:6px 0 0">Off since ' + fmtDate(start) + '. ' + (d > 0 ? 'Reassess on ' + fmtDate(back) + ' (' + d + ' days).' : 'Three weeks are up: check the hygrometer before turning it back on.') + '</p><div class="btnrow" style="margin-top:6px"><button class="btn small ghost" data-act="camp" data-id="humidifier" data-i="clear">Clear</button></div>'; }
-        else body = '<div class="btnrow" style="margin-top:8px"><button class="btn small primary" data-act="camp" data-id="humidifier" data-i="0">I turned it off today</button></div>';
-      }
+      if (start) { const back = addDays(start, c.weeks * 7); const d = dayNum(back) - dayNum(todayISO()); body = '<p class="small" style="margin:6px 0 0">Off since ' + fmtDate(start) + '. ' + (d > 0 ? 'Reassess on ' + fmtDate(back) + ' (' + d + ' days).' : 'Three weeks are up: check the hygrometer before turning it back on.') + '</p><div class="btnrow" style="margin-top:6px"><button class="btn small ghost" data-act="camp" data-id="humidifier" data-i="clear">Clear</button></div>'; }
+      else body = '<div class="btnrow" style="margin-top:8px"><button class="btn small primary" data-act="camp" data-id="humidifier" data-i="0">I turned it off today</button></div>';
       return '<div class="card"><h4>' + esc(c.title) + '</h4><p class="small">' + esc(c.text) + '</p>' + body + '</div>';
     }).join('');
   }
@@ -1174,17 +1183,494 @@
   }
   function doctorSheet(id) {
     const d = P.doctor.find(x => x.id === id); if (!d) return;
-    const li = x => '<li>' + esc(x) + '</li>';
-    let h = '<div><div class="eyebrow">Plant Doctor</div><h2 id="sheetTitle">' + esc(d.title) + '</h2></div>';
+    const li = x => '<li>' + esc(x) + '</li>', back = backTo(), sign = P.trouble.signs.find(x => x.doc === id);
+    let h = '<div><div class="eyebrow">Plant Doctor</div><h2 id="sheetTitle">' + esc(d.title) + '</h2></div>' + backBtn(back);
     h += '<div class="block"><h3>Most likely</h3><ul>' + d.likely.map(li).join('') + '</ul></div>';
     h += '<div class="block"><h3>What to do</h3><ul>' + d.todo.map(li).join('') + '</ul></div>';
     if (d.note) h += '<p class="small" style="margin:0">' + esc(d.note) + '</p>';
     const fx = d.fix && P.fixes.find(x => x.id === d.fix);
     if (fx) h += '<div class="btnrow"><button class="btn small" data-open="fix" data-id="' + fx.id + '">Your notes: ' + esc(fx.title) + ' ›</button></div>';
+    const btns = (d.guide === 'gnats' ? '<button class="btn small primary" data-act="gnGuide">Open the fungus gnat guide</button>' : '') + (!back && (sign || id === 'gnats' || id === 'rot') ? '<button class="btn small" data-act="trNew"' + chAttrs(sign ? { sy: sign.id } : id === 'rot' ? { rt: 'bad' } : { gn: 'y' }) + '>Log it on a plant</button>' : '');
+    if (btns) h += '<div class="btnrow">' + btns + '</div>';
     h += mailSpot('doctor', id);
     h += '<div class="block"><h3>Something else?</h3><div class="dchips">' + P.doctor.filter(x => x.id !== id).map(x => '<button data-act="doctor" data-id="' + x.id + '">' + esc(x.label) + '</button>').join('') + '</div></div>';
     if (d.src && d.src.length) h += '<p class="src">Sources: ' + d.src.map(x => '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>').join(' · ') + '</p>';
-    showSheet(h, { kind: 'doctor', id });
+    showSheet(h, { kind: 'doctor', id, back });
+  }
+  /* ----- Plant trouble (Dec 22, 2026) -----
+     A log of plants that struggle or die, kept from the seat: what was seen, the roots, gnats, the date, photos. The
+     app asks again in a few days, lists what to look at next (src/trouble.js has the words and the sources) and
+     counts what repeats: the same plant, the same seat, below a tomato, gnats seen. It counts and never names a cause,
+     and it never touches the map; a lost plant only gets an offer to pull it, through Change this pod.
+     Kept as pb:trouble, { v: 1, log, gnat }, and in backups. Its photos are ordinary journal photos, filed under the
+     plant in the photo database; an entry lists their time stamps (ph), which survive a restore when their ids don't. */
+  const TB = P.trouble, GN = TB.gnat;
+  const TR = { log: [], gnat: {}, all: [], draft: null };
+  const isoDay = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const ago = iso => dayNum(todayISO()) - dayNum(iso);
+  const agoWords = iso => { const n = ago(iso); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
+  const dayYear = iso => fmtDate(iso) + (iso.slice(0, 4) === todayISO().slice(0, 4) ? '' : ', ' + iso.slice(0, 4));   // the log runs for years
+  const cap1 = s => s.replace(/^./, c => c.toUpperCase());
+  const TR_ST = { sick: ['Struggling', 'wait'], lost: ['Lost', 'due'], ok: ['Recovered', 'ok'] };
+  const TR_LOOK = { better: ['Better', 7], same: ['The same', 3], worse: ['Worse', 3] };   // how it is now, and the days until the next look
+  function loadTrouble() {
+    const o = store.get('trouble', null) || {}, arr = x => Array.isArray(x) ? x : [];
+    TR.log = arr(o.log).filter(c => c && c.id && c.p && /^\d{4}-\d\d-\d\d$/.test(c.d || '')).map(c => Object.assign(c, { st: TR_ST[c.st] ? c.st : 'sick', sy: arr(c.sy), ar: arr(c.ar), ph: arr(c.ph), looks: arr(c.looks) }));
+    TR.gnat = o.gnat && typeof o.gnat === 'object' ? o.gnat : {};
+    trCount();
+  }
+  function saveTrouble() {
+    if (TR.log.length || Object.keys(TR.gnat).length) store.set('trouble', { v: 1, log: TR.log, gnat: TR.gnat }); else { store.raw('trouble', null); touched(); }
+    trCount();
+  }
+  /* The same plant means the same species, so a Mascotte bean counts with the Green Beans. */
+  function kinOf(pid) { const pl = P.plants[pid], l = pl && pl.status !== 'micro' ? String(pl.latin || '').split(/\s+/).slice(0, 2).join(' ') : ''; return l || pid; }
+  /* Everything that counts: the log, plus the losses the book already had on record, unless the log has the same one. */
+  const trEnd = c => c.end || c.d;
+  function trCount() {
+    const twin = r => TR.log.some(c => kinOf(c.p) === kinOf(r.p) && c.at === r.at && [c.d, trEnd(c)].some(d => Math.abs(dayNum(d) - dayNum(r.d)) <= 7));
+    TR.all = TB.record.filter(r => P.plants[r.p] && !twin(r)).concat(TR.log).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  }
+  loadTrouble();
+  const trById = id => TR.all.find(c => c.id === id) || null;
+  const trName = c => c.label || (P.plants[c.p] || {}).name || 'A plant';
+  const trWhere = c => parse(c.at) ? seatName(c.at, true) : c.at === 'dome' ? 'the dome or Nursery' : '';
+  const trOpenLog = () => TR.log.filter(c => c.st === 'sick');
+  const trOfPod = podId => TR.log.find(c => c.st === 'sick' && c.pod && c.pod === podId) || null;
+  const trDue = c => c.st === 'sick' && !!c.look && c.look <= todayISO();
+  const trKin = pid => TR.all.filter(c => kinOf(c.p) === kinOf(pid));
+  const trLostAt = (slot, pid) => TR.all.filter(c => c.st === 'lost' && c.at === slot && (!pid || kinOf(c.p) === kinOf(pid)));
+  const signWord = id => (TB.signs.find(s => s.id === id) || { label: '' }).label;
+  const trSrc = keys => (keys || []).map(k => Array.isArray(k) ? k : TB.src[k]).filter(Boolean).map(s => '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a>').join(' · ');
+  const srcLine = keys => { const s = trSrc(keys); return s ? '<p class="src">Source: ' + s + '</p>' : ''; };
+
+  /* ----- What repeats: counts, with what they're out of ----- */
+  const share = (k, n) => k === n ? (n === 1 ? 'The one' : n === 2 ? 'Both' : 'All ' + n) : k + ' of ' + n;
+  function trStats(cs) {
+    const inn = k => cs.filter(c => (c.ar || []).includes(k)).length, seats = {}, signs = {};
+    cs.forEach(c => { if (parse(c.at)) seats[c.at] = (seats[c.at] || 0) + 1; (c.sy || []).forEach(s => { signs[s] = (signs[s] || 0) + 1; }); });
+    const st = k => cs.filter(c => c.st === k).length;
+    return { n: cs.length, lost: st('lost'), sick: st('sick'), ok: st('ok'), seated: cs.filter(c => parse(c.at)).length, seats, signs, said: cs.filter(c => (c.sy || []).length).length,
+      tom: cs.filter(c => parse(c.at) && (c.ar || []).includes('tom')).length, mist: inn('mist'), pp: inn('pp'), fresh: inn('new'),
+      rt: cs.filter(c => c.rt).length, bad: cs.filter(c => c.rt === 'bad').length, gn: cs.filter(c => c.gn).length, gy: cs.filter(c => c.gn === 'y').length };
+  }
+  /* The other side of the count: plants that sit below a tomato today and have no trouble logged. */
+  const fineBelow = () => P.pods.filter(p => { const c = cur(p); return parse(c) && !isTomato(p.p) && tomatoAbove(c) && !trOfPod(p.id); }).length;
+  const tally3 = s => { const l = [[s.lost, 'lost'], [s.sick, 'struggling'], [s.ok, 'recovered']].filter(x => x[0]); return l.length === 1 ? (s.n === 1 ? '' : s.n === 2 ? 'both ' : 'all ') + l[0][1] : listWords(l.map(x => x.join(' '))); };
+  function trGroups(cs, key) { const m = new Map(); cs.forEach(c => { const k = key(c); if (k) { if (!m.has(k)) m.set(k, []); m.get(k).push(c); } }); return [...m.values()].filter(g => g.length > 1).sort((a, b) => b.length - a.length); }
+  const kinNames = cs => [...new Set(cs.map(c => (P.plants[c.p] || {}).name || trName(c)))], kinName = cs => listWords(kinNames(cs));
+  const kinSay = cs => kinName(cs) + (kinNames(cs).length > 1 ? ' (one species)' : ''), times = n => n === 2 ? 'twice' : n + ' times';
+  /* Before a count on one plant's page: which other plants of its species are in it. */
+  function kinLead(pid, cs) { const o = cs.filter(c => c.p !== pid); return !o.length ? '' : (o.length < cs.length ? 'with ' : '') + kinName(o) + ', the same species: '; }
+  /* What a group of entries has in common, in plain lines. Only what was looked at counts. */
+  function trLines(cs, oneSeat) {
+    const s = trStats(cs), out = [];
+    if (s.seated > 1 && s.tom) { const f = fineBelow(); out.push(share(s.tom, s.seated) + ' sat below a tomato.' + (f ? ' ' + plural(f, 'other plant sits', 'other plants sit') + ' below one today with no trouble logged.' : '')); }
+    if (s.rt) out.push((s.rt === 1 ? 'You saw the roots on one, and ' + (s.bad ? 'they were rotting.' : 'they looked healthy.') : s.bad ? share(s.bad, s.rt) + (s.rt < s.n ? ' whose roots you saw had rot.' : ' had rotten roots.') : 'The roots looked healthy on ' + (s.rt === 2 ? 'both' : 'all ' + s.rt) + ' you checked.') + (s.rt < s.n ? ' Not seen on the other ' + (s.n - s.rt === 1 ? 'one' : s.n - s.rt) + '.' : ''));
+    if (s.gn) out.push((s.gn === 1 ? 'You checked one for gnats, and ' + (s.gy ? 'they were there.' : 'there were none.') : s.gy ? share(s.gy, s.gn) + ' you checked had gnats.' : 'No gnats on the ' + s.gn + ' you checked.') + (s.gn < s.n ? ' Not checked on the other ' + (s.n - s.gn === 1 ? 'one' : s.n - s.gn) + '.' : ''));
+    Object.keys(s.signs).filter(k => s.signs[k] > 1).sort((a, b) => s.signs[b] - s.signs[a]).slice(0, 3).forEach(k => out.push(signWord(k) + ': ' + s.signs[k] + ' of ' + s.said + '.'));
+    if (s.mist > 1) out.push(share(s.mist, s.n) + ' hung in the humidifier’s mist.');
+    if (s.pp > 1) out.push(share(s.pp, s.n) + ' were in printed pods.');
+    if (s.fresh > 1) out.push(share(s.fresh, s.n) + ' had been moved or planted that week.');
+    if (!oneSeat) Object.keys(s.seats).filter(k => s.seats[k] > 1).forEach(k => out.push(cap1(seatName(k, true)) + ': ' + times(s.seats[k]) + '.'));
+    return out;
+  }
+  /* What the counts can't say yet, and the look that would settle it. */
+  function trTell(cs) {
+    const s = trStats(cs), out = [];
+    if (s.seated > 1 && s.tom === s.seated) out.push('Every one sat below a tomato. One that doesn’t would help show whether the tomato matters.');
+    else if (s.tom && s.tom < s.seated) out.push('Not every one sat below a tomato, so a tomato overhead can’t explain them all.');
+    if (s.rt < s.n) out.push('Look at the next one’s roots every week, before it wilts. Healthy roots on a plant that’s failing would rule out a lot.');
+    if (s.gn < s.n) out.push('Put a potato slice on the next one’s wool in its first weeks. A day or two later you’ll know whether gnat larvae are there.');
+    if (!cs.some(c => (c.ph || []).length)) out.push('Take a photo of the leaves and one of the roots, so the next one can be compared with it.');
+    return out;
+  }
+  function trRow(c) {
+    const pl = P.plants[c.p] || {}, st = TR_ST[c.st] || TR_ST.sick, due = trDue(c);
+    const sub = [trWhere(c), c.st === 'sick' ? 'since ' + dayYear(c.d) : dayYear(trEnd(c))].filter(Boolean).join(' · ');
+    return '<button class="prow tr-row" data-act="trOpen" data-id="' + esc(c.id) + '"><span class="gwrap">' + (P.plants[c.p] ? plantPic(c.p) : glyph(pl.glyph)) + '</span><span style="min-width:0"><span class="nm">' + esc(trName(c)) + '</span><span class="wh" style="display:block">' + esc(sub) + '</span></span><span class="rt"><span class="chip ' + st[1] + '">' + st[0] + '</span>' + (due ? '<span class="days">look again</span>' : '') + '</span></button>';
+  }
+  /* The overview on the Care tab: four counts over the whole log. */
+  function trOverview() {
+    const cs = TR.all, s = trStats(cs), rows = [];
+    const plants = trGroups(cs, c => kinOf(c.p)), seats = trGroups(cs, c => parse(c.at) ? c.at : '');
+    rows.push(['The same plant', plants.length ? plants.map(g => '<button class="linkish" data-act="trKin" data-pid="' + esc(g[0].p) + '">' + esc(kinName(g)) + '</button> <span>' + (kinNames(g).length > 1 ? '(one species) ' : '') + times(g.length) + ', ' + esc(tally3(trStats(g))) + '</span>').join('<br>') : 'None twice so far.']);
+    rows.push(['The same seat', seats.length ? seats.map(g => '<button class="linkish" data-act="trSeat" data-slot="' + g[0].at + '">' + esc(cap1(seatName(g[0].at, true))) + '</button> <span>' + times(g.length) + '</span>').join('<br>') : 'None twice so far.']);
+    const val = (v, sub) => esc(v) + (sub ? '<small>' + esc(sub) + '</small>' : ''), f = fineBelow();
+    if (s.seated) rows.push(['Below a tomato', val(s.tom + ' of ' + s.seated, f ? plural(f, 'other plant sits', 'other plants sit') + ' below one today with no trouble logged.' : '')]);
+    rows.push(['Gnats seen', s.gn ? val(s.gy + ' of ' + s.gn + ' you checked', s.gn < s.n ? 'Not checked on ' + (s.n - s.gn === 1 ? 'one' : 'the other ' + (s.n - s.gn)) + '.' : '') : 'Not checked on any of them yet.']);
+    rows.push(['Rotten roots', s.rt ? val(s.bad + ' of ' + s.rt + ' you saw', s.rt < s.n ? 'Not seen on ' + (s.n - s.rt === 1 ? 'one' : 'the other ' + (s.n - s.rt)) + '.' : '') : 'Not seen on any of them yet.']);
+    return '<div class="card tr-rep"><h4>What repeats</h4><dl>' + rows.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('') + '</dl><p class="small muted">' + esc(TB.note) + '</p></div>';
+  }
+  function renderTrouble() {
+    const el = $('trouble'); if (!el) return;
+    const open = trOpenLog().sort((a, b) => (a.look || '9') < (b.look || '9') ? -1 : 1), past = TR.all.filter(c => c.st !== 'sick').reverse();
+    $('troubleCount').textContent = open.length ? open.length + ' being watched' : '';
+    let h = '<div class="card"><p class="small" style="margin:0">' + esc(TB.intro) + '</p><div class="btnrow" style="margin-top:10px"><button class="btn small primary" data-act="trNew">Log a plant</button><button class="btn small" data-act="gnGuide">Fungus gnat guide</button></div></div>';
+    if (open.length) h += open.map(trRow).join('');
+    if (TR.all.length) h += trOverview();
+    if (past.length) h += '<details class="rules"><summary>Lost and recovered (' + past.length + ')</summary><div class="stack" style="margin-top:10px">' + past.map(trRow).join('') + '</div></details>';
+    el.innerHTML = h;
+  }
+
+  /* ----- What to look at next: the checks in src/trouble.js that fit this entry, the most telling first ----- */
+  function trChecks(c) {
+    const K = TB.checks, pl = P.plants[c.p] || {}, gb = pl.gb || {}, sy = c.sy || [], ar = c.ar || [], out = [];
+    const add = (id, x) => { if (K[id] && !out.some(y => y.id === id)) out.push(Object.assign({ id }, K[id], x || {})); };
+    const s = parse(c.at), lost = c.st === 'lost', fresh = !lost || ago(trEnd(c)) <= 3, is = (...a) => a.some(x => sy.includes(x)), nm = pl.name || trName(c);
+    if (c.st === 'ok' || c.rec) return out;
+    if (lost && ago(trEnd(c)) <= 14) add('clear');
+    if (!c.rt && fresh) add('roots', lost ? { t: 'Look at the roots before you throw it out', ask: 'rt' } : { ask: 'rt' });
+    if (c.rt === 'bad' && !lost) add('rot');
+    if (c.stage === 'sprout' && is('stem', 'shrivel', 'wilt')) add('damp');
+    const gv = givesOf(c.p), fin = TB.finished[c.p];
+    if (c.stage === 'fruit' && gv && (gv.k === 'while' || gv.k === 'once')) add('finished', fin ? { s: fin[0], src: [fin[1]] } : { s: gv.note + ' One that fades after its crop may be done, and that isn’t a loss.', src: (pl.src || []).slice(0, 1) });
+    if (is('bugs')) add('bugs');
+    if (c.gn === 'y') { const g = gnatPlan(); add('gnatplan', Object.assign({ guide: true, say: g.r.length && !g.stale ? gnatSay(g) : '' }, lost ? { t: 'Clear the gnats before the next one goes in' } : c.rt ? { t: 'Start on the gnats' } : {})); }
+    else if (!c.gn && fresh) add('gnatlook', { ask: 'gn', guide: true });
+    if (ar.includes('tom')) add('tomato');
+    if (s) { const same = TR.all.filter(x => x.id !== c.id && x.at === c.at); if (same.length) add('seat', { s: 'Also here: ' + listWords(same.map(x => trName(x) + ', ' + TR_ST[x.st][0].toLowerCase() + ' ' + dayYear(trEnd(x)))) + '. ' + K.seat.s }); }
+    if (is('yellow', 'crisp') && s) { const last = CARE[s.t === 'F' ? 'refresh-fruit' : 'refresh-salad']; add('tank', { s: (last ? 'The last one you logged for this tower was ' + dayYear(last) + ', ' + agoWords(last) + '. ' : 'None is logged for this tower yet. ') + K.tank.s, doc: is('yellow') ? 'yellow' : 'tips' }); }
+    if (s && s.t === 'F' && beany(c.p) && P.pods.some(p => p.p === 'strawberry' && (parse(cur(p)) || {}).t === 'F')) add('salt');
+    if (is('wilt') && c.rt !== 'bad' && !lost) add('wilt');
+    if (s && gb.zone && !(/vine/i.test(gb.size || '') && s.t === 'F' && s.c === 'C' && s.r >= 9)) {
+      const d = ZRANK[zoneOf(c.at)] - ZRANK[gb.zone];
+      if (d < 0) add('light', { s: ZONE[zoneOf(c.at)] + ' in this seat, and ' + (pl.notGardyn ? 'its page lists ' : 'Gardyn lists ') + gb.zone + ' light for ' + nm + '. ' + (d === -1 ? K.light.s : 'That’s two zones down.'), src: pl.notGardyn ? [] : K.light.src });
+    }
+    const lo = /(\d+)/.exec(gb.temp || ''), mo = +todayISO().slice(5, 7);
+    if (lo && +lo[1] >= 70 && (mo >= 11 || mo <= 4)) { const w = TB.coldWhy[c.p]; add('cold', { s: (pl.notGardyn ? 'Its page lists ' : 'Gardyn lists ') + gb.temp + ' for ' + nm + '. ' + (w ? w[0] + ' ' : '') + 'Read it at the plant, not across the room.', src: (pl.src || []).slice(0, 1).concat(w ? [w[1]] : []) }); }
+    if (is('fuzz')) add('fuzz');
+    return out;
+  }
+  function trCheckHTML(k, c) {
+    const seg = (f, opts) => '<div class="dchips" role="group" aria-label="' + esc(k.t) + '">' + opts.map(([v, l]) => '<button data-act="trSet" data-id="' + esc(c.id) + '" data-k="' + f + '" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
+    const doc = k.doc && P.doctor.find(d => d.id === k.doc), fx = k.fix && P.fixes.find(f => f.id === k.fix);
+    const go = [k.guide ? '<button class="linkish" data-act="gnGuide">The fungus gnat guide</button>' : '', doc ? '<button class="linkish" data-act="doctor" data-id="' + doc.id + '">Plant Doctor: ' + esc(doc.label.toLowerCase()) + '</button>' : '', fx ? '<button class="linkish" data-open="fix" data-id="' + fx.id + '">Your notes: ' + esc(fx.title.toLowerCase()) + '</button>' : ''].filter(Boolean).join(' · ');
+    return '<div class="card tr-ck"><h4>' + esc(k.t) + '</h4><p class="small">' + esc(k.s) + (k.say ? ' <b>' + esc(k.say) + '</b>' : '') + '</p>' + (k.ask === 'rt' ? seg('rt', TR_ROOTS) : k.ask === 'gn' ? seg('gn', TR_GNATS) : '') + (go || (k.src && k.src.length) ? '<p class="src">' + [go, k.src && k.src.length ? 'Source: ' + trSrc(k.src) : ''].filter(Boolean).join('<br>') + '</p>' : '') + '</div>';
+  }
+  const TR_ROOTS = [['ok', 'White and firm'], ['bad', 'Brown or slimy']], TR_GNATS = [['y', 'Seen'], ['n', 'None']];
+
+  /* ----- The sheets: the form, an entry, and a group of entries ----- */
+  const trHead = (pid, eyebrow, title, sub) => '<div class="ph"><div class="gwrap">' + (P.plants[pid] ? plantGlyph(P.plants[pid]) : glyph('leaf')) + '</div><div><div class="eyebrow">' + esc(eyebrow) + '</div><h2 id="sheetTitle">' + esc(title) + '</h2>' + (sub ? '<div class="small">' + esc(sub) + '</div>' : '') + '</div></div>';
+  function troubleSheet(S) { if (S.step === 'form') trFormSheet(S); else if (S.step === 'case') trCaseSheet(S); else trGroupSheet(S); }
+  function trGo(S) { S.kind = 'trouble'; troubleSheet(S); $('sheet').scrollTop = 0; const t = $('sheetTitle'); if (t) { t.setAttribute('tabindex', '-1'); try { t.focus({ preventScroll: true }); } catch (e) {} } }
+  function trChanged() { renderToday(); renderTower(); if (!$('view-care').hidden) renderCare(); }
+  /* Sheets opened from an entry (the Plant Doctor, a fix, the gnat guide) lead back to it. */
+  const backTo = () => !SHEET ? null : SHEET.kind === 'trouble' && SHEET.step !== 'form' ? Object.assign({}, SHEET, { top: $('sheet').scrollTop }) : SHEET.back && SHEET.back.kind === 'trouble' ? SHEET.back : null;
+  const backBtn = b => b ? '<div class="btnrow"><button class="btn small ghost" data-act="trBack">‹ Back to ' + esc(b.step === 'case' && trById(b.id) ? trName(trById(b.id)) : 'Plant trouble') + '</button></div>' : '';
+  function trBack() { const b = SHEET && SHEET.back; if (!b) { hideSheet(); return; } troubleSheet(b); $('sheet').scrollTop = b.top || 0; }
+
+  /* What the map already knows about a seat on a day: a tomato above, a printed pod, just moved or planted. */
+  function trAround(S) {
+    const out = [], s = parse(S.at), m = S.pod && MINE.last[S.pod], d = S.st === 'sick' ? S.d : S.end;
+    if (s && tomatoAbove(S.at)) out.push('tom');
+    if (s && PODS.seats[S.at] && PODS.seats[S.at].since <= d) out.push('pp');
+    if (m && (m.k === 'plant' || m.k === 'move') && Math.abs(dayNum(d) - dayNum(m.d)) <= 7) out.push('new');
+    return out;
+  }
+  function trPodSeat(pod) { const c = cur(pod); return parse(c) ? c : c === 'out' ? (parse((MINE.last[pod.id] || {}).from) ? MINE.last[pod.id].from : '') : 'dome'; }
+  /* A new entry, or one to edit. A form closed by accident keeps its answers until it's saved or canceled. */
+  function trForm(pre) {
+    const key = pre.id ? 'edit:' + pre.id : ['pod', 'at', 'p', 'sy', 'rt', 'gn', 'st'].map(k => pre[k] || '').join('|');
+    if (!pre.id && TR.draft && TR.draft.key === key) { trGo(TR.draft); return; }
+    trDrop();
+    const t = todayISO(), c = pre.id ? TR.log.find(x => x.id === pre.id) : null;
+    let pod = pre.pod ? POD[pre.pod] : null, S;
+    if (!pod && pre.at) { const m = MINE.last[pre.at]; if (m && m.k === 'pull' && m.from === pre.at) pod = POD[m.pod]; }   // the plant just pulled from here
+    if (!pod && pre.p) { const ps = P.pods.filter(x => x.p === pre.p && cur(x) !== 'out'); if (ps.length === 1) pod = ps[0]; }
+    if (c) S = { id: c.id, p: c.p, pod: c.pod || '', label: c.label, at: c.at || '', d: c.d, end: trEnd(c), st: c.st, stage: c.stage || '', sy: (c.sy || []).slice(), rt: c.rt || '', gn: c.gn || '', ar: (c.ar || []).slice(), arSet: true, note: c.note || '' };
+    else S = { id: '', p: pod ? pod.p : pre.p || '', pod: pod ? pod.id : '', label: pod ? pod.label : pre.p ? P.plants[pre.p].name : '', at: pre.at || (pod ? trPodSeat(pod) : ''), d: t, end: t, st: pre.st || 'sick', stage: '', sy: pre.sy ? [pre.sy] : [], rt: pre.rt || '', gn: pre.gn || '', arSet: false, note: '' };
+    Object.assign(S, { step: 'form', key, shots: [], pick: !c && !pre.pod });
+    if (!c) S.ar = trAround(S);
+    TR.draft = S; trGo(S);
+  }
+  function trDrop() { if (TR.draft) TR.draft.shots.forEach(x => { try { URL.revokeObjectURL(x.url); } catch (e) {} }); TR.draft = null; }
+  function trWhoOpts(S) {
+    const opt = (v, l, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(l) + '</option>';
+    const pods = P.pods.filter(p => cur(p) !== 'out' || p.id in MINE.seat || p.id === S.pod).sort((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }));
+    const rest = Object.keys(P.plants).filter(id => P.plants[id].status !== 'micro').sort((a, b) => P.plants[a].name.localeCompare(P.plants[b].name));
+    return '<option value="">Choose…</option><optgroup label="Your pods">' + pods.map(p => opt('pod:' + p.id, p.label + ' · ' + (cur(p) === 'out' ? 'pulled' + (MINE.last[p.id] ? ' ' + fmtDate(MINE.last[p.id].d) : '') : seatWords(cur(p))), S.pod === p.id)).join('') + '</optgroup><optgroup label="Any plant in the book">' + rest.map(id => opt('pid:' + id, P.plants[id].name, !S.pod && S.p === id)).join('') + '</optgroup>';
+  }
+  function trSeatOpts(S) {
+    const opt = (v, l) => '<option value="' + v + '"' + (S.at === v ? ' selected' : '') + '>' + esc(l) + '</option>';
+    return opt('', 'Not sure') + opt('dome', 'The dome or Nursery') + ['S', 'F'].map(t => { let o = ''; for (let r = 1; r <= 10; r++) for (const c of ['L', 'C', 'R']) o += opt(t + r + c, cap1(seatName(t + r + c, true))); return '<optgroup label="' + esc(P.towers[t].name) + '">' + o + '</optgroup>'; }).join('');
+  }
+  function trFormSheet(S) {
+    const t = todayISO(), y = addDays(t, -1), lost = S.st === 'lost', dk = S.st === 'sick' ? 'd' : 'end', nm = S.label || (P.plants[S.p] || {}).name || '', wh = trWhere(S);
+    const chips = (k, opts, many) => opts.map(([v, l]) => '<button data-act="trChip" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (many ? S[k].includes(v) : S[k] === v) + '">' + esc(l) + '</button>').join('');
+    const q = (label, k, opts, many, hint) => '<div class="ln-q"><span>' + esc(label) + (hint ? ' <i>' + esc(hint) + '</i>' : '') + '</span><div class="dchips" role="group" aria-label="' + esc(label) + '">' + chips(k, opts, many) + '</div></div>';
+    let h = trHead(S.p, 'Plant trouble', S.id ? 'Edit the entry' : nm ? nm : 'Log a plant', nm ? (S.id ? nm + (wh ? ' · ' + wh : '') : wh ? cap1(wh) : '') : 'One that’s struggling, or one you’ve lost.');
+    h += '<div class="land tr-form">';
+    if (S.pick) h += '<label class="mu-note" for="trWho"><span>Which plant?</span><select id="trWho">' + trWhoOpts(S) + '</select></label><label class="mu-note" for="trAt"><span>Where is it, or where was it?</span><select id="trAt">' + trSeatOpts(S) + '</select></label>';
+    else h += '<p class="small" style="margin:0"><button class="linkish" data-act="trPickOther">Another plant, or another seat</button></p>';
+    h += q('How is it?', 'st', [['sick', 'Struggling'], ['lost', 'Lost']].concat(S.id ? [['ok', 'Recovered']] : []));
+    h += '<div class="ln-q"><span>' + (lost ? 'When did you lose it?' : S.st === 'ok' ? 'When did it come back?' : 'When did you notice?') + ' <i>About is fine.</i></span><div class="tr-day"><input id="trDay" type="date" max="' + t + '" value="' + esc(S[dk]) + '" aria-label="The day"><div class="dchips"><button data-act="trChip" data-k="' + dk + '" data-v="' + t + '" aria-pressed="' + (S[dk] === t) + '">Today</button><button data-act="trChip" data-k="' + dk + '" data-v="' + y + '" aria-pressed="' + (S[dk] === y) + '">Yesterday</button></div></div></div>';
+    h += q(lost ? 'What did you see?' : 'What do you see?', 'sy', TB.signs.map(x => [x.id, x.label]), true, 'Tap all that fit.');
+    h += q('The roots', 'rt', TR_ROOTS, false, 'Leave it blank if you didn’t look.');
+    h += q('Gnats', 'gn', TR_GNATS, false, 'Leave it blank if you didn’t look.');
+    h += q('What was around it?', 'ar', TB.around, true, parse(S.at) ? 'The map filled in what it knows.' : '');
+    h += q('How far along was it?', 'stage', TB.stages);
+    if (!S.id && PH.ok) h += '<div class="ln-q"><span>Photos <i>The leaves, and the roots if you can.</i></span>' + (S.shots.length ? '<div class="photos tr-shots">' + S.shots.map((x, i) => '<span class="ph-t"><img src="' + x.url + '" alt="Photo ' + (i + 1) + '"><button class="linkish" data-act="trShotDel" data-i="' + i + '">Remove</button></span>').join('') + '</div>' : '') + '<div class="btnrow"><label class="btn small">Add a photo<input type="file" accept="image/*" data-trshot hidden></label></div></div>';
+    h += '<label class="mu-note" for="trNote"><span>Anything else? <span class="muted">(optional)</span></span><textarea id="trNote" rows="3" maxlength="600" placeholder="Leaves drooped overnight, the wool looked green…">' + esc(S.note) + '</textarea></label>';
+    h += '<div class="btnrow"><button class="btn primary" data-act="trSave"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Saving…' : S.id ? 'Save the changes' : 'Save it') + '</button><button class="btn small ghost" data-act="trCancel">Cancel</button></div><p class="small muted mu-foot">Nothing on the map changes. It’s kept on this phone and in your backups.</p></div>';
+    showSheet(h, S);
+  }
+  function trChip(a) {
+    const S = SHEET, k = a.dataset.k, v = a.dataset.v; if (!S || S.kind !== 'trouble' || S.step !== 'form') return;
+    if (k === 'sy' || k === 'ar') { const i = S[k].indexOf(v); if (i < 0) S[k].push(v); else S[k].splice(i, 1); if (k === 'ar') S.arSet = true; a.setAttribute('aria-pressed', i < 0 ? 'true' : 'false'); return; }
+    if (k === 'st' || k === 'd' || k === 'end') { S[k] = v; trReseat(); return; }
+    S[k] = S[k] === v ? '' : v;   // a second tap takes an answer back
+    a.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[k] ? 'true' : 'false'));
+  }
+  function trReseat() { const S = SHEET; if (!S.arSet) S.ar = trAround(S); refreshSheet(); }   // what the map knows, until a tap here says otherwise
+  /* A typed date changes one part at a time, so the form isn't drawn again under the keyboard. */
+  function trDay(v) {
+    const S = SHEET; if (!S || S.kind !== 'trouble' || S.step !== 'form' || !v || v > todayISO()) return;
+    S[S.st === 'sick' ? 'd' : 'end'] = v; if (!S.arSet) S.ar = trAround(S);
+    const press = (sel, on) => $('sheetIn').querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', on(b.dataset.v) ? 'true' : 'false'));
+    press('.tr-day button', x => x === v); press('[data-k="ar"]', x => S.ar.includes(x));
+  }
+  function trWho(v) {
+    const S = SHEET; if (!S || S.kind !== 'trouble' || S.step !== 'form') return;
+    const pod = /^pod:/.test(v) ? POD[v.slice(4)] : null, pid = /^pid:/.test(v) ? v.slice(4) : '';
+    if (pod) Object.assign(S, { p: pod.p, pod: pod.id, label: pod.label, at: trPodSeat(pod) });
+    else Object.assign(S, { p: P.plants[pid] ? pid : '', pod: '', label: P.plants[pid] ? P.plants[pid].name : '' });
+    trReseat();
+  }
+  const shotDay = f => { const t = f.lastModified || 0; return t > Date.UTC(2024, 0, 1) && t <= Date.now() ? isoDay(t) : todayISO(); };   // an older photo keeps its own day
+  async function trShot(file) {
+    const S = SHEET; if (!S || S.kind !== 'trouble' || S.step !== 'form') return;
+    toast('Adding the photo…');
+    try { const blob = await shrink(file); S.shots.push({ blob, url: URL.createObjectURL(blob), d: shotDay(file) }); toast('Added. It’s saved with the entry.'); if (SHEET === S) refreshSheet(); }
+    catch (e) { toast('That photo couldn’t be read.'); }
+  }
+  async function trSave() {
+    const S = SHEET; if (!S || S.kind !== 'trouble' || S.step !== 'form' || S.busy) return;
+    const pl = P.plants[S.p], t = todayISO(), day = S.st === 'sick' ? S.d : S.end;
+    if (!pl) { S.pick = true; refreshSheet(); toast('Say which plant it is first.'); const w = $('trWho'); if (w) w.focus(); return; }
+    if (!day || day > t) { toast('Pick today or an earlier day.'); return; }
+    const c = S.id ? TR.log.find(x => x.id === S.id) : { id: chId(), ph: [], looks: [] };
+    if (!c) { trDrop(); hideSheet(); return; }
+    S.busy = true; refreshSheet();
+    Object.assign(c, { p: S.p, pod: S.pod || '', label: S.label || pl.name, at: S.at || '', st: S.st, stage: S.stage, sy: S.sy.slice(), rt: S.rt, gn: S.gn, ar: S.ar.slice(), note: String(S.note || '').trim().slice(0, 600) });
+    if (S.st === 'sick') { c.d = day; delete c.end; if (!c.look) c.look = addDays(t, TR_LOOK.same[1]); }
+    else { c.d = c.d && c.d < day ? c.d : day; c.end = day; delete c.look; }
+    let missed = 0;
+    for (const [i, x] of S.shots.entries()) { const ts = Date.now() + i; try { await phAdd(c.p, x.blob, x.d, ts); c.ph.push(ts); } catch (e) { missed++; } }
+    if (!S.id) TR.log.push(c);
+    saveTrouble(); trDrop(); trChanged();
+    trGo({ step: 'case', id: c.id });
+    toast(missed ? 'Saved, but ' + plural(missed, 'photo', 'photos') + ' couldn’t be kept.' : S.id ? 'Saved.' : 'Logged. Here’s what to look at next.', missed ? 3500 : 2400);
+  }
+  async function trAddPhoto(id, file) {
+    const c = TR.log.find(x => x.id === id); if (!c) return;
+    toast('Saving the photo…');
+    try { const blob = await shrink(file), ts = Date.now(); await phAdd(c.p, blob, shotDay(file), ts); c.ph = (c.ph || []).concat([ts]); saveTrouble(); if (SHEET && SHEET.kind === 'trouble' && SHEET.id === id) refreshSheet(); toast('Photo saved with the entry.'); }
+    catch (e) { toast('That photo couldn’t be saved.'); }
+  }
+  /* The phone can close the app while the camera is open. What the form holds (all but its photos) is set aside when
+     the app leaves the screen, and the form opens again if the app has to start over within half an hour. */
+  function trKeepDraft() {
+    const S = SHEET && SHEET.kind === 'trouble' && SHEET.step === 'form' ? SHEET : null;
+    if (document.hidden && S && !S.busy) store.raw('trdraft', { at: Date.now(), ph: S.shots.length > 0 || Date.now() - PICKING < 180000, S: Object.assign({}, S, { shots: [] }) }); else store.raw('trdraft', null);
+  }
+  function trResume() {
+    const x = store.get('trdraft', null); if (!x) return;
+    store.raw('trdraft', null);
+    const S = x.S; if (!S || !(Date.now() - x.at < 1800000) || !Array.isArray(S.sy) || !Array.isArray(S.ar) || (S.id && !TR.log.some(c => c.id === S.id))) return;
+    S.shots = []; TR.draft = S; trGo(S); toast('The app had to start over. Your answers are still here' + (x.ph ? '; add the photo again.' : '.'), 3800);
+  }
+  function trSaw(c) {
+    const out = [];
+    if ((c.sy || []).length) out.push(cap1(c.sy.map(signWord).filter(Boolean).join(', ').toLowerCase()));
+    if (c.rt) out.push(c.rt === 'bad' ? 'Roots brown or slimy' : 'Roots white and firm');
+    if (c.gn) out.push(c.gn === 'y' ? 'Gnats seen' : 'No gnats seen');
+    if ((c.ar || []).length) out.push(cap1(TB.around.filter(x => c.ar.includes(x[0])).map(x => x[1].toLowerCase()).join(', ')));
+    const sg = TB.stages.find(x => x[0] === c.stage); if (sg) out.push('How far along: ' + sg[1].toLowerCase());
+    return out;
+  }
+  function trCaseSheet(S) {
+    const c = trById(S.id); if (!c) { hideSheet(); return; }
+    const st = TR_ST[c.st] || TR_ST.sick, pod = c.pod && POD[c.pod], kin = trKin(c.p), here = parse(c.at) ? TR.all.filter(x => x.at === c.at && x.id !== c.id) : [], ck = trChecks(c);
+    const Z = Object.assign({}, S, { pid: c.p, only: c.ph || [] });
+    let h = trHead(c.p, 'Plant trouble', trName(c), [cap1(trWhere(c)), c.st === 'sick' ? 'since ' + dayYear(c.d) : TR_ST[c.st][0].toLowerCase() + ' ' + dayYear(trEnd(c))].filter(Boolean).join(' · '));
+    h += '<div class="card tr-sum"><div class="btnrow"><span class="chip ' + st[1] + '">' + st[0] + '</span>' + (c.st === 'sick' && c.look ? '<span class="chip' + (trDue(c) ? ' due' : '') + '">' + (trDue(c) ? 'Look again now' : 'Look again ' + fmtDate(c.look)) + '</span>' : '') + (c.rec ? '<span class="chip">From the book’s notes</span>' : '') + '</div>';
+    const saw = trSaw(c); h += saw.length ? '<ul>' + saw.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p class="small">No signs noted.</p>';
+    if (c.note) h += '<p>' + esc(c.note) + '</p>';
+    const hist = [['noticed', c.d]].concat((c.looks || []).filter(l => TR_LOOK[l.v]).map(l => [TR_LOOK[l.v][0].toLowerCase(), l.d]), c.st === 'sick' ? [] : [[TR_ST[c.st][0].toLowerCase(), trEnd(c)]]);
+    if (hist.some(x => x[1] !== c.d)) h += '<p class="small muted">' + esc(cap1(hist.map(x => x[0] + ' ' + dayYear(x[1])).join(', ')) + '.') + '</p>';
+    h += '</div>';
+    if (c.rec) h += '<p class="small" style="margin:0">' + esc(TB.recordNote) + '</p>';
+    else {
+      h += '<div class="photos" id="photos"></div><div class="btnrow">' + (PH.ok && P.plants[c.p] ? '<label class="btn small">Add a photo<input type="file" accept="image/*" data-trphoto="' + esc(c.id) + '" hidden></label>' : '') + '<button class="btn small ghost" data-act="trEdit" data-id="' + esc(c.id) + '">Edit</button><button class="btn small ghost" data-act="trDel" data-id="' + esc(c.id) + '">Delete</button></div>';
+      if (c.st === 'sick') h += '<div class="block"><h3>How is it now?</h3><div class="dchips">' + Object.keys(TR_LOOK).map(k => '<button data-act="trLook" data-id="' + esc(c.id) + '" data-v="' + k + '">' + TR_LOOK[k][0] + '</button>').join('') + '<button data-act="trLook" data-id="' + esc(c.id) + '" data-v="ok">Recovered</button><button data-act="trLook" data-id="' + esc(c.id) + '" data-v="lost">Lost it</button></div>' + (c.look ? landBtn('trLand', ' data-id="' + esc(c.id) + '"', 'trouble:' + c.id, true) : '') + '</div>';
+      if (c.st === 'lost' && pod && cur(pod) !== 'out') {
+        const on = parse(cur(pod));
+        h += '<div class="callout"><b>' + (on ? 'It’s still on the map.' : 'The book still has it waiting for a seat.') + '</b> ' + esc(on ? cap1(seatName(cur(pod), true)) + ' keeps showing ' + pod.label + ' until you pull it.' : 'It stays on that list until you take it off.') + '<div class="btnrow" style="margin-top:8px">' + (on ? '<button class="btn small" data-act="chGo"' + chAttrs({ step: 'pull', slot: cur(pod) }) + '>Take it off the map</button>' : '<button class="btn small" data-act="chDo"' + chAttrs({ what: 'pull', pod: pod.id }) + '>Take it off the list</button>') + '</div></div>';
+      }
+      if (ck.length) h += '<div class="block"><h3>' + (c.st === 'lost' ? 'Before the next one' : 'What to look at next') + '</h3><div class="stack">' + ck.slice(0, 4).map(k => trCheckHTML(k, c)).join('') + '</div>' + (ck.length > 4 ? '<details class="rules"' + (S.more ? ' open' : '') + '><summary data-act="trMore">' + (ck.length - 4 === 1 ? 'One more thing to look at' : (ck.length - 4) + ' more things to look at') + '</summary><div class="stack" style="margin-top:10px">' + ck.slice(4).map(k => trCheckHTML(k, c)).join('') + '</div></details>' : '') + '</div>';
+    }
+    if (kin.length > 1 || here.length) {
+      const lines = kin.length > 1 ? trLines(kin) : [];
+      h += '<div class="block"><h3>What repeats</h3><div class="card"><p style="margin:0">' + esc(kin.length > 1 ? kinSay(kin) + ': ' + times(kin.length) + ' so far, ' + tally3(trStats(kin)) + '.' : 'The first ' + trName(c) + ' in the log.') + '</p>' + (lines.length ? '<ul class="tr-lines">' + lines.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') + (kin.length > 1 ? '<div class="btnrow" style="margin-top:8px"><button class="btn small" data-act="trKin" data-pid="' + esc(c.p) + '">See all ' + kin.length + '</button></div>' : '') + (here.length ? '<p class="small">' + esc('In this seat before: ' + listWords(here.map(x => trName(x) + ' (' + TR_ST[x.st][0].toLowerCase() + ' ' + dayYear(trEnd(x)) + ')')) + '.') + '</p>' : '') + '<p class="small muted">' + esc(TB.note) + '</p></div></div>';
+    }
+    if (!c.rec) h += mailSpot('trouble', c.id) + (P.plants[c.p] ? '<div class="btnrow"><button class="btn small ghost" data-open="plant" data-pid="' + esc(c.p) + '">Its page</button></div>' : '');
+    showSheet(h, Z); if (!c.rec) paintPhotos(c.p);
+  }
+  function trGroupSheet(S) {
+    const seat = S.slot && parse(S.slot) ? S.slot : '', cs = seat ? TR.all.filter(c => c.at === seat) : trKin(S.key);
+    if (!cs.length) { hideSheet(); return; }
+    const s = trStats(cs), lines = trLines(cs, !!seat), tell = seat ? [] : trTell(cs);
+    let h = trHead(cs[cs.length - 1].p, 'What repeats', seat ? seatTitle(seat) : kinName(cs), (!seat && kinNames(cs).length > 1 ? 'One species: ' : '') + plural(s.n, 'entry', 'entries') + ', ' + tally3(s) + '.');
+    if (lines.length) h += '<div class="card"><ul class="tr-lines">' + lines.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><p class="small muted">' + esc(TB.note) + '</p></div>';
+    if (tell.length) h += '<div class="block"><h3>What would tell you more</h3><ul>' + tell.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+    h += '<div class="block"><h3>The entries</h3><div class="stack">' + cs.slice().reverse().map(trRow).join('') + '</div>' + (cs.some(c => c.rec) ? '<p class="small muted">' + esc(TB.recordNote) + '</p>' : '') + '</div>';
+    h += '<div class="btnrow"><button class="btn small primary" data-act="trNew"' + (seat ? ' data-slot="' + seat + '"' : ' data-pid="' + esc(S.key) + '"') + '>' + (seat ? 'Log another here' : 'Log another') + '</button>' + (seat ? '' : '<button class="btn small ghost" data-open="plant" data-pid="' + esc(S.key) + '">Its page</button>') + '</div>';
+    showSheet(h, S);
+  }
+  function trLook(id, v) {
+    const c = TR.log.find(x => x.id === id); if (!c || c.st !== 'sick') return;
+    const t = todayISO(); c.looks = (c.looks || []).filter(l => l.d !== t).concat([{ d: t, v }]);
+    if (v === 'lost' || v === 'ok') { c.st = v; c.end = t; delete c.look; } else c.look = addDays(t, TR_LOOK[v][1]);
+    saveTrouble(); trChanged(); if (v === 'lost' || v === 'ok') trGo({ step: 'case', id }); else refreshSheet();
+    toast(v === 'ok' ? 'Good. It stays in the log as recovered.' : v === 'lost' ? 'Logged as lost.' : 'Noted. The book asks again on ' + fmtDate(c.look) + '.', 2600);
+  }
+  function trSet(id, k, v) { const c = TR.log.find(x => x.id === id); if (!c || !['rt', 'gn'].includes(k)) return; c[k] = v; saveTrouble(); trChanged(); refreshSheet(); toast('Added to the entry.'); }
+  function trDelete(a) {
+    if (!a.dataset.armed) { a.dataset.armed = '1'; a.textContent = 'Tap again to delete'; return; }
+    TR.log = TR.log.filter(x => x.id !== a.dataset.id); saveTrouble(); trChanged(); hideSheet(); toast('Deleted. Its photos stay in the plant’s journal.', 3000);
+  }
+  /* Ask Claude about it is a note to Claude (see "Notes to Claude"). This is what goes along: the entry, the others like
+     it, and any gnat treatment. The question he starts from is one he can change, and it never asks for a map change. */
+  const trQuestion = c => c.st === 'sick' ? 'What should I look at next?' : c.st === 'lost' ? 'What do you make of it, and what should I do before the next one?' : 'What do you make of it?';
+  function trFacts(c) {
+    const kin = trKin(c.p).filter(x => x.id !== c.id), looks = (c.looks || []).filter(l => TR_LOOK[l.v]), saw = trSaw(c), out = [];
+    out.push(trName(c) + (c.pod ? ' (pod ' + c.pod + ')' : '') + (parse(c.at) ? ', ' + trWhere(c) + ' (' + c.at + ')' : trWhere(c) ? ', in ' + trWhere(c) : '') + ': ' + (c.st === 'sick' ? 'struggling since ' + dayYear(c.d) : (c.st === 'lost' ? 'lost ' : 'recovered by ') + dayYear(trEnd(c)) + (c.d < trEnd(c) ? ', after trouble that started ' + dayYear(c.d) : '')) + '.');
+    if (saw.length) out.push('What you saw: ' + saw.join('; ') + '.');
+    if (looks.length) out.push('When you looked again: ' + looks.map(l => TR_LOOK[l.v][0].toLowerCase() + ' on ' + dayYear(l.d)).join(', ') + '.');
+    if (!c.rt || !c.gn) out.push('Not checked: ' + listWords([c.rt ? '' : 'the roots', c.gn ? '' : 'gnats'].filter(Boolean)) + '.');
+    if (c.note) out.push('Your words in the entry: ' + c.note.replace(/([^.!?])$/, '$1.'));
+    if (kin.length) out.push('Others in the log: ' + kin.map(x => trName(x) + ', ' + [trWhere(x), TR_ST[x.st][0].toLowerCase() + ' ' + dayYear(x.st === 'sick' ? x.d : trEnd(x)), x.rt === 'bad' ? 'rotten roots' : x.rt ? 'healthy roots' : '', x.gn === 'y' ? 'gnats' : '', (x.ar || []).includes('tom') ? 'below a tomato' : ''].filter(Boolean).join(', ')).join('; ') + '.');
+    const g = gnatPlan(); if (g.r.length && !g.stale) out.push('Gnat treatment: ' + gnatSay(g));
+    return out;
+  }
+  /* The entry's newest photos, the ones that haven't gone with a note about it yet. */
+  async function trPhotos(c, since) {
+    if (!PH.ok || !(c.ph || []).length) return [];
+    try { return (await phList(c.p)).filter(x => c.ph.includes(x.t) && x.t > since).sort((a, b) => a.t - b.t).slice(-ML.pics).map(x => x.blob); } catch (e) { return []; }
+  }
+  function trLand(id) { const c = TR.log.find(x => x.id === id); if (c) landOpen({ t: 'Look again at ' + (/(\d|\b[A-Z])$/.test(trName(c)) ? '' : 'the ') + trName(c) + (parse(c.at) ? ' (' + seatName(c.at, true) + ')' : ''), due: c.look, why: 'the day to look again', from: 'trouble:' + c.id }); }
+  /* On a plant's page: every entry for its species, and what they share. */
+  function troubleBlock(pid) {
+    const kin = trKin(pid); if (!kin.length) return '';
+    const s = trStats(kin), lines = trLines(kin);
+    return '<div class="block"><h3>Trouble so far</h3><div class="card"><p style="margin:0">' + esc(cap1(kinLead(pid, kin)) + plural(s.n, 'entry', 'entries') + ', ' + tally3(s) + '.') + '</p>' + (kin.length > 1 && lines.length ? '<ul class="tr-lines">' + lines.slice(0, 3).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') + '<div class="btnrow" style="margin-top:8px"><button class="btn small" data-act="trKin" data-pid="' + esc(pid) + '">' + (kin.length > 1 ? 'What they have in common' : 'See it') + '</button><button class="btn small ghost" data-act="trNew" data-pid="' + esc(pid) + '">Log another</button></div></div></div>';
+  }
+  /* On the seat: the button beside Change this pod, or the entry that's open. */
+  function trSeatBtn(pod) { const c = trOfPod(pod.id); return c ? '<button class="btn small" data-act="trOpen" data-id="' + esc(c.id) + '">' + (trDue(c) ? 'Look again now' : 'In the log' + (c.look ? ' · look again ' + fmtDate(c.look) : '')) + '</button>' : '<button class="btn small" data-act="trNew" data-pod="' + esc(pod.id) + '">Struggling or lost?</button>'; }
+  function trSeatBlock(slot) {
+    const cs = TR.all.filter(c => c.at === slot).reverse();
+    return (cs.length ? '<div class="block"><h3>Trouble in this seat</h3><div class="stack">' + cs.map(trRow).join('') + '</div></div>' : '') + '<div class="btnrow"><button class="btn small ghost" data-act="trNew" data-slot="' + slot + '">Log a plant lost here</button><button class="btn small ghost" data-act="copyLink" data-slot="' + slot + '">Copy a link to this seat</button></div>';
+  }
+
+  /* ----- The fungus gnat guide, and the gnat campaign it runs -----
+     The rounds stay where they always were, pb:camp's gnats: a list of dates, one per round. What the guide adds
+     (which treatment, the card counts, the potato looks, earlier runs) is pb:trouble's gnat. */
+  function gnatPlan() {
+    const r = (Array.isArray(CAMP.gnats) ? CAMP.gnats : []).filter(Boolean), how = GN.how[TR.gnat.how] ? TR.gnat.how : 'bti', G = GN.how[how], t = todayISO();
+    const last = r[r.length - 1] || '', done = r.length >= G.rounds, next = !last || done ? '' : addDays(last, G.every), check = done ? addDays(last, 7) : '';
+    const stale = !!last && dayNum(t) - dayNum(done ? check : next) > 14;   // set aside: an old run never nags
+    return { r, how, G, last, done, next, check, stale, due: !stale && !!next && next <= t, checkDue: !stale && !!check && check <= t && !(TR.gnat.cards || []).some(x => x.d >= check) };
+  }
+  function gnatSay(g) {
+    if (!g.r.length) return 'Not started.';
+    if (g.stale) return 'The last round was ' + dayYear(g.last) + ', ' + ago(g.last) + ' days ago.';
+    if (g.done) return plural(g.r.length, 'round', 'rounds') + ' of ' + g.G.name + ' done, the last ' + dayYear(g.last) + '. ' + (g.check > todayISO() ? 'Count the card on ' + fmtDate(g.check) + '.' : 'Time to count the card.');
+    return 'Round ' + (g.r.length + 1) + ' of ' + g.G.rounds + ' with ' + g.G.name + (g.next < todayISO() ? ' was due ' : g.next === todayISO() ? ' is due today, ' : ' is due ') + fmtDate(g.next) + '.';
+  }
+  const cardsOf = () => (TR.gnat.cards || []).slice().sort((a, b) => a.d < b.d ? -1 : 1);
+  function cardTrend(cs) {
+    if (cs.length < 2) return cs.length ? 'One count so far. Next week’s will say more.' : '';
+    const a = cs[cs.length - 2].n, b = cs[cs.length - 1].n;
+    return b === 0 ? 'None on the last card. Keep a card up another week or two to be sure.' : b < a ? 'Falling, from ' + a + ' to ' + b + '. Keep to the dates.' : 'Not falling yet (' + a + ', then ' + b + '). Keep to the dates, and look for wet uncovered wool, green algae and dead leaves.';
+  }
+  function gnatCard(c) {
+    const g = gnatPlan(), cs = cardsOf();
+    const b = !g.r.length || g.stale ? '' : g.done ? '' : '<button class="btn small' + (g.due ? ' primary' : '') + '" data-act="gnRound">Round ' + (g.r.length + 1) + ' done today</button>';
+    return '<div class="card"><h4>' + esc(c.title) + '</h4><p class="small">' + esc(c.text) + '</p>' + (g.r.length ? '<p class="small"><b>' + esc(gnatSay(g)) + '</b>' + (cs.length > 1 ? ' ' + esc(cardTrend(cs)) : '') + '</p>' : '') + '<div class="btnrow" style="margin-top:8px">' + b + '<button class="btn small' + (b ? '' : ' primary') + '" data-act="gnGuide">' + (!g.r.length ? 'Open the guide' : g.stale ? 'Start again' : 'Open the guide') + '</button></div></div>';
+  }
+  /* Every dated step of a run. Rounds take their real dates once done, and later ones move with them. */
+  function gnatSteps(g) {
+    const on = g.r.length && !g.stale, base = on ? g.r[0] : todayISO(), out = [], N = Math.max(g.G.rounds, on ? g.r.length : 0);
+    let d = base;
+    for (let i = 0; i < N; i++) { const did = on && g.r[i]; d = did ? g.r[i] : i ? addDays(d, g.G.every) : base; out.push({ k: 'round', i, d, did: !!did, now: on ? i === g.r.length : i === 0, t: 'Round ' + (i + 1) + (i ? '' : ': ' + g.G.act.replace(/^./, c => c.toLowerCase())), s: i ? '' : GN.setup[0] }); }
+    const end = d, S = GN.steps, cards = cardsOf(), pots = TR.gnat.pot || [];
+    const hit = (list, day, span) => on && list.find(x => x.d >= addDays(day, -1) && x.d <= addDays(day, span));
+    const p = hit(pots, addDays(base, 1), 4); out.push({ k: 'potato', d: addDays(base, 1), to: addDays(base, 2), did: !!p, t: S.potato[0], s: S.potato[1] });
+    [7, 14, 21].forEach(n => { const day = addDays(base, n), x = hit(cards, day, 5); out.push({ k: 'card', d: day, did: !!x, t: S.card[0] + (x ? ': ' + x.n : ''), s: n === 7 ? S.card[1] : '' }); });
+    const fin = addDays(base, 28) > addDays(end, 7) ? addDays(base, 28) : addDays(end, 7), z = hit(cards, fin, 30); out.push({ k: 'last', d: fin, did: !!z, t: S.last[0], s: S.last[1] });
+    const ord = { round: 0, potato: 1, card: 2, last: 3 };
+    return out.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : ord[a.k] - ord[b.k]);
+  }
+  function gnatSheet(fresh) {
+    const back = fresh ? backTo() : SHEET && SHEET.kind === 'gnat' ? SHEET.back : null, g = gnatPlan(), on = g.r.length && !g.stale, t = todayISO();
+    const block = (title, body) => '<div class="block"><h3>' + title + '</h3>' + body + '</div>', src = keys => '<p class="src">Sources: ' + trSrc([...new Set(keys)]) + '</p>';
+    const head = '<div><div class="eyebrow">Care · guide</div><h2 id="sheetTitle">Fungus gnats</h2><p class="small" style="margin:4px 0 0">' + esc(on ? gnatSay(g) : GN.intro) + '</p></div>' + backBtn(back);
+    const know = block('Is it gnats?', '<ul>' + GN.know.map(([a, b]) => '<li><b>' + esc(a) + '.</b> ' + esc(b) + '</li>').join('') + '</ul>' + src(GN.introSrc.concat(GN.know.flatMap(x => x[2]))));
+    const how = '<div class="card tr-plan"><div class="ln-q"><span>What will you use?</span><div class="dchips" role="group" aria-label="What will you use?">' + Object.keys(GN.how).map(k => '<button data-act="gnHow" data-v="' + k + '" aria-pressed="' + (g.how === k) + '">' + esc(GN.how[k].short) + '</button>').join('') + '</div></div><p class="small">' + esc(g.G.say) + '</p><p class="small">' + esc(g.G.care) + '</p>' + src(g.G.src) + '</div>';
+    const old = g.stale ? '<div class="callout"><b>An earlier run is still here.</b> ' + esc(gnatSay(g)) + ' Start fresh, and it’s kept as an earlier run.<div class="btnrow" style="margin-top:8px"><button class="btn small primary" data-act="gnNew">Start a new run</button></div></div>' : '';
+    const steps = gnatStepsHTML(g, on, t) + (on && g.done ? '<div class="btnrow"><button class="btn small primary" data-act="gnNew">They’re gone: finish this run</button><button class="btn small" data-act="gnRound">Still catching: another round today</button></div>' : on ? landBtn('gnLand', '', 'gnat:' + g.next) : '');
+    const why = '<p class="small">' + esc(GN.cycle[0]) + '</p>' + src(GN.cycle[1].concat(GN.setup[1]));
+    const past = TR.gnat.past || [];
+    // While a run is on, its dates come first; before one, how to tell and what to use.
+    let h = head + (on ? block('The plan', steps) + gnatScore(t) + block('How to do a round', how + why) + know : know + block('The plan', how + old + steps + why) + gnatScore(t));
+    h += block('Gnats and a sick plant', '<p class="small">' + esc(GN.blame) + '</p>' + src(GN.blameSrc));
+    h += block('Keep them from coming back', '<ul>' + GN.keep.map(x => '<li>' + esc(x[0]) + '</li>').join('') + '</ul>' + src(GN.keep.flatMap(x => x[1])));
+    h += '<div class="petnote"><b>For the cat.</b> ' + GN.cat.map(x => esc(x[0])).join(' ') + ' <span class="src">Sources: ' + trSrc([...new Set(GN.cat.flatMap(x => x[1]))]) + '</span></div>';
+    if (past.length) h += block('Earlier runs', '<ul>' + past.slice(-4).reverse().map(x => '<li class="small">' + esc(dayYear(x.r[0]) + (x.r.length > 1 ? ' to ' + dayYear(x.r[x.r.length - 1]) : '') + ': ' + plural(x.r.length, 'round', 'rounds') + ' of ' + (GN.how[x.how] || GN.how.bti).name + (x.cards && x.cards.length ? '. On the card: ' + x.cards.map(y => y.n).join(', ') : '') + '.') + '</li>').join('') + '</ul>');
+    showSheet(h, { kind: 'gnat', back }); if (fresh) $('sheet').scrollTop = 0;
+  }
+  function gnatStepsHTML(g, on, t) {
+    const base = on ? g.r[0] : t, nth = d => dayNum(d) - dayNum(base) + 1;
+    const when = x => on ? fmtDate(x.d) + (x.to && !x.did ? ' or ' + (x.to.slice(5, 7) === x.d.slice(5, 7) ? +x.to.slice(8) : fmtDate(x.to)) : '') : 'Day ' + nth(x.d) + (x.to ? ' or ' + nth(x.to) : '');
+    return '<ol class="tr-steps">' + gnatSteps(g).map(x => {
+      const late = on && !x.did && x.k === 'round' && x.d < t, last = x.k === 'round' && x.did && x.i === g.r.length - 1;
+      const act = !g.stale && x.k === 'round' && x.now && !x.did ? '<button class="btn small' + (!on || x.d <= t ? ' primary' : ' ghost') + '" data-act="gnRound">Done today</button>' : '';
+      const fix = last ? '<div class="tr-fix"><label class="last">Done on <input type="date" data-gndate="' + x.i + '" value="' + x.d + '" max="' + t + '"' + (x.i ? ' min="' + g.r[x.i - 1] + '"' : '') + ' aria-label="The day of round ' + (x.i + 1) + '"></label><button class="linkish" data-act="gnUndo">Undo</button></div>' : act && x.s ? '<div class="tr-fix">' + act + '</div>' : '';
+      return '<li class="' + (x.did ? 'did' : late ? 'late' : '') + '"><span class="tr-when">' + esc(when(x)) + '</span><span class="tr-what"><b>' + esc(x.t) + '</b>' + (x.s ? '<span class="small">' + esc(x.s) + '</span>' : '') + '</span>' + (x.s ? '' : act) + fix + '</li>';
+    }).join('') + '</ol>';
+  }
+  function gnatScore(t) {
+    const cs = cardsOf(), pots = (TR.gnat.pot || []).slice().sort((a, b) => a.d < b.d ? -1 : 1), p = pots[pots.length - 1];
+    return '<div class="block"><h3>The score</h3><div class="card tr-plan">' + (cs.length ? '<p style="margin:0"><b>On the card:</b> ' + esc(cs.slice(-6).map(x => x.n + ' on ' + fmtDate(x.d)).join(', ') + '.') + '</p><p class="small">' + esc(cardTrend(cs)) + '</p>' : '<p class="small" style="margin:0">Count the gnats on the sticky card once a week and put up a fresh one. The number says whether the rounds are working.</p>') +
+      '<div class="tr-add"><label class="mu-note" for="gnN"><span>On the card today</span><input id="gnN" type="number" min="0" max="999" step="1" inputmode="numeric" value="' + ((cs.find(x => x.d === t) || {}).n ?? '') + '"></label><button class="btn small" data-act="gnCard">Save the count</button></div>' +
+      '<div class="ln-q"><span>Under the potato slice <i>' + (p ? esc(cap1(agoWords(p.d)) + ': ' + (GN_POT[p.v] || '').toLowerCase()) : 'Leave it a day or two first.') + '</i></span><div class="dchips" role="group" aria-label="Under the potato slice">' + Object.keys(GN_POT).map(k => '<button data-act="gnPot" data-v="' + k + '" aria-pressed="' + (!!p && p.d === t && p.v === k) + '">' + GN_POT[k] + '</button>').join('') + '</div></div></div></div>';
+  }
+  const GN_POT = { none: 'No larvae', few: 'One or two', many: 'Three or more' };
+  function gnatDid(fn) { fn(); saveTrouble(); renderToday(); if (!$('view-care').hidden) { renderCamps(); renderTrouble(); } refreshSheet(); }
+  function gnatAct(act, a) {
+    const g = gnatPlan(), t = todayISO(), set = r => { CAMP.gnats = r; store.set('camp', CAMP); };
+    if (act === 'gnRound') {
+      if (g.stale || g.last === t) { toast(g.stale ? 'Start a new run first.' : 'Today’s round is already logged.'); return; }
+      gnatDid(() => { set(g.r.concat([t])); if (!TR.gnat.how) TR.gnat.how = g.how; });
+      const n = gnatPlan(); toast(n.done ? 'That’s the last round. Count the card on ' + fmtDate(n.check) + '.' : 'Logged. Round ' + (n.r.length + 1) + ' is due ' + fmtDate(n.next) + '.', 3000);
+    } else if (act === 'gnUndo') gnatDid(() => set(g.r.slice(0, -1)));
+    else if (act === 'gnHow') gnatDid(() => { TR.gnat.how = a.dataset.v; });
+    else if (act === 'gnCard') { const el = $('gnN'), n = parseInt(el && el.value, 10); if (!(n >= 0)) { if (el) el.focus(); return; } gnatDid(() => { TR.gnat.cards = (TR.gnat.cards || []).filter(x => x.d !== t).concat([{ d: t, n: Math.min(999, n) }]); }); toast('Counted.'); }
+    else if (act === 'gnPot') gnatDid(() => { const had = (TR.gnat.pot || []).some(x => x.d === t && x.v === a.dataset.v); TR.gnat.pot = (TR.gnat.pot || []).filter(x => x.d !== t).concat(had ? [] : [{ d: t, v: a.dataset.v }]); });
+    else if (act === 'gnNew') { gnatDid(() => { if (g.r.length) TR.gnat.past = (TR.gnat.past || []).concat([{ how: g.how, r: g.r, cards: cardsOf() }]); delete TR.gnat.cards; delete TR.gnat.pot; set([]); }); $('sheet').scrollTop = 0; toast(g.stale ? 'Ready for a new run.' : 'Finished. It’s kept under Earlier runs.', 2600); }
+    else if (act === 'gnLand') { const n = g.next; landOpen({ t: 'Gnats, round ' + (g.r.length + 1) + ': ' + g.G.act.replace(/^./, c => c.toLowerCase()), due: n, why: 'when it’s due', from: 'gnat:' + n }); }
+  }
+  function gnatDate(i, v) { const g = gnatPlan(); if (!v || v > todayISO() || i !== g.r.length - 1 || (i && v < g.r[i - 1])) { refreshSheet(); toast('Pick a day after the round before it.'); return; } gnatDid(() => { const r = g.r.slice(); r[i] = v; CAMP.gnats = r; store.set('camp', CAMP); }); }
+
+  /* A line under the Today strip, only when something is due: a plant to look at again, or a gnat round. */
+  function renderWatch() {
+    const el = $('watchDue'); if (!el) return;
+    const t = todayISO(), out = trOpenLog().filter(c => trDue(c) && ago(c.look) <= 14).map(c => '<button data-act="trOpen" data-id="' + esc(c.id) + '"><b>Look again:</b> ' + esc(trName(c)) + (parse(c.at) ? ', ' + esc(seatName(c.at, true)) : '') + '</button>');
+    const g = gnatPlan();
+    if (g.due) out.push('<button data-act="gnGuide"><b>Gnats:</b> round ' + (g.r.length + 1) + (g.next < t ? ' was due ' + fmtDate(g.next) : ' is due today') + '</button>');
+    else if (g.checkDue) out.push('<button data-act="gnGuide"><b>Gnats:</b> time to count the card</button>');
+    el.hidden = !out.length; el.innerHTML = out.join('');
   }
   /* ----- The Forbidden Shelf: its own page, a sheet per plant, and a game ----- */
   const FB = P.forbidden;
@@ -1542,7 +2028,7 @@
       '<div class="seg" role="group" aria-label="Status">' + [['todo', 'To do'], ['doing', 'Underway'], ['done', 'Done']].map(([k, l]) => '<button data-act="stop" data-id="' + id + '" data-st="' + k + '" aria-pressed="' + (st === k) + '">' + l + '</button>').join('') + '</div>';
     showSheet(h, { kind: 'stop', id });
   }
-  function fixSheet(id) { const f = P.fixes.find(x => x.id === id); showSheet('<div><div class="eyebrow">Fixes</div><h2 id="sheetTitle">' + esc(f.title) + '</h2><div class="small">' + esc(f.sub) + '</div></div><div class="card prose">' + f.body + '</div>', { kind: 'fix', id }); }
+  function fixSheet(id) { const f = P.fixes.find(x => x.id === id), back = backTo(); showSheet('<div><div class="eyebrow">Fixes</div><h2 id="sheetTitle">' + esc(f.title) + '</h2><div class="small">' + esc(f.sub) + '</div></div>' + backBtn(back) + '<div class="card prose">' + f.body + '</div>', { kind: 'fix', id, back }); }
 
   /* ----- Salad: build a bowl ----- */
   const BOWL = store.get('bowl', []).filter(id => P.plants[id]);
@@ -1888,6 +2374,8 @@
     else if (SHEET.kind === 'land') landSheet(SHEET);
     else if (SHEET.kind === 'mail') mailSheet(SHEET);
     else if (SHEET.kind === 'mailkey') mailKeySheet(SHEET);
+    else if (SHEET.kind === 'trouble') troubleSheet(SHEET);
+    else if (SHEET.kind === 'gnat') gnatSheet();
     $('sheet').scrollTop = top;
   }
 
@@ -1944,7 +2432,13 @@
     box.hidden = false;
   }
 
-  /* ----- Updates (installed app only) ----- */
+  /* ----- Updates (installed app only) -----
+     Opening the camera or the photo picker hides the page, which is when a waiting update reloads it. So an update
+     waits while a photo is being picked (up to three minutes), while a Plant trouble form or a half-written note to
+     Claude is open, while a note is going out, and while he's on GitHub making the key for notes. */
+  let PICKING = 0;
+  const midForm = S => S.kind === 'trouble' ? S.step === 'form' : S.kind === 'mail' ? !S.sent && !!(S.q.trim() || S.pics.length) : S.kind === 'mailkey';
+  const midway = () => Date.now() - PICKING < 180000 || MB.busy || !!(SHEET && midForm(SHEET));
   function setupWorker() {
     if (!window.__STANDALONE_SITE__ || !('serviceWorker' in navigator)) return;
     const mine = 'plantbook-' + (window.__BUILD__ || '');
@@ -1956,7 +2450,7 @@
       recent.push(now); store.set('swReloads', recent); reloading = true; location.reload();
     };
     let pending = null;
-    const consider = v => { if (!v || !window.__BUILD__ || v === mine) return; if (document.hidden || !sheetOpen()) reload(); else pending = reload; };
+    const consider = v => { if (!v || !window.__BUILD__ || v === mine) return; if (!midway() && (document.hidden || !sheetOpen())) reload(); else pending = reload; };
     const hello = () => { try { const c = navigator.serviceWorker.controller; if (c) c.postMessage({ type: 'pb-hello' }); } catch (e) {} };
     navigator.serviceWorker.addEventListener('message', e => {
       const d = e.data || {};
@@ -1965,7 +2459,7 @@
     });
     navigator.serviceWorker.addEventListener('controllerchange', hello);
     hello();
-    document.addEventListener('visibilitychange', () => { if (document.hidden && pending) pending(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && pending && !midway()) pending(); });
     try {
       navigator.serviceWorker.register('./sw.js').then(reg => {
         let last = Date.now();
@@ -1980,7 +2474,7 @@
   const isSite = () => !!window.__STANDALONE_SITE__;
   function snapshot() { const data = {}; KEYS.forEach(k => { data[k] = store.get(k, null); }); return data; }
   function hasData() { for (const k of TRACKED) { let v = store.get(k, null); if (k === 'mail') v = v && v.notes; if (v && (typeof v !== 'object' || Object.keys(v).length)) return true; } return false; }   // half a note to Claude isn't worth a backup
-  function earliestDate() { const t = todayISO(), d = snapshot(); delete d.care; const m = JSON.stringify(d).match(/20\d\d-[01]\d-[0-3]\d/g) || []; return m.filter(x => x <= t).sort()[0] || t; }   // care dates can be backdated, so they don't count
+  function earliestDate() { const t = todayISO(), d = snapshot(); delete d.care; delete d.trouble; const m = JSON.stringify(d).match(/20\d\d-[01]\d-[0-3]\d/g) || []; return m.filter(x => x <= t).sort()[0] || t; }   // care dates and losses can be backdated, so they don't count
   function bkState() {
     const dirty = store.get('dirty', null), since = LASTBK ? LASTBK.d : dirty ? dirty.since : null;
     return { dirty: !!(dirty && dirty.n), age: since ? dayNum(todayISO()) - dayNum(since) : 0, since, unsaved: dirty ? dirty.since : null };
@@ -2051,7 +2545,7 @@
   function bkSummary(o) {
     const d = o.data, n = x => x ? (Array.isArray(x) ? x.length : Object.keys(x).length) : 0;
     const notes = d.notes ? Object.values(d.notes).reduce((s, l) => s + ((l || []).length || 0), 0) : 0;
-    const parts = [[n(d.care), 'care date', 'care dates'], [n(d.done), 'step done', 'steps done'], [notes, 'journal note', 'journal notes'], [n(d.harv) || n(d.pick), 'picking', 'pickings'], [n(d.flow), 'day of flowers', 'days of flowers'], [n(d.ate), 'bowl eaten', 'bowls eaten'], [n(d.prints), 'print', 'prints'], [n(d.seeds), 'seed entry', 'seed entries'], [n(d.mymap && d.mymap.log && d.mymap.log.filter(e => e && e.k !== 'undo')), 'pod change', 'pod changes'], [n(d.landing && d.landing.sent), 'task sent to The Landing', 'tasks sent to The Landing'], [n(d.mail && d.mail.notes), 'note to Claude', 'notes to Claude'], [o.photos.length, 'photo', 'photos']];
+    const parts = [[n(d.care), 'care date', 'care dates'], [n(d.done), 'step done', 'steps done'], [notes, 'journal note', 'journal notes'], [n(d.trouble && d.trouble.log), 'plant trouble entry', 'plant trouble entries'], [n(d.harv) || n(d.pick), 'picking', 'pickings'], [n(d.flow), 'day of flowers', 'days of flowers'], [n(d.ate), 'bowl eaten', 'bowls eaten'], [n(d.prints), 'print', 'prints'], [n(d.seeds), 'seed entry', 'seed entries'], [n(d.mymap && d.mymap.log && d.mymap.log.filter(e => e && e.k !== 'undo')), 'pod change', 'pod changes'], [n(d.landing && d.landing.sent), 'task sent to The Landing', 'tasks sent to The Landing'], [n(d.mail && d.mail.notes), 'note to Claude', 'notes to Claude'], [o.photos.length, 'photo', 'photos']];
     return parts.filter(p => p[0]).map(p => plural(p[0], p[1], p[2])).join(', ') || 'nothing you’ve logged';
   }
   function offerRestore(txt) {
@@ -2073,6 +2567,7 @@
     Object.assign(UI, store.get('ui', {}));
     if ($('psW')) fillSet(); if ($('fTow')) { $('fTow').value = FOOT.towers; $('fKwh').value = FOOT.kwh; $('fRate').value = FOOT.rate; } fillPrices();
     applyMine();   // after DONE, which the replay reads
+    loadTrouble();
     loadMail(); mailPaint();
   }
   async function doRestore() {
@@ -2699,6 +3194,7 @@
     if (k === 'seat' && parse(ref)) return A(seatTitle(ref), { seat: ref });
     if (k === 'care') { const c = P.care.find(x => x.id === ref); if (c) return A(c.title + ', ' + c.where.toLowerCase()); }
     if (k === 'doctor') { const d = P.doctor.find(x => x.id === ref); if (d) return A('Plant Doctor: ' + d.title); }
+    if (k === 'trouble') { const c = trById(ref); if (c) return A('Plant trouble: ' + trName(c), { pid: P.plants[c.p] ? c.p : '', pod: c.pod && POD[c.pod] ? c.pod : '', seat: parse(c.at) ? c.at : '' }); }
     if (k === 'bowl') return A('Tonight’s bowl');
     if (k === 'change') return A('Changes to your towers');
     if (k === 'app') return A('The Plant Book itself');
@@ -2706,13 +3202,15 @@
   }
   /* The same thing again for a follow-up, even if the pod it was about has gone from the map. */
   const mailSame = x => { const A = mailAbout(x.k, x.key.slice(x.k.length + 1)); return A.key === x.key ? A : { k: x.k, key: x.key, ref: '', on: x.on, pid: x.pid, pod: x.pod, seat: x.seat }; };
-  /* For each kind: the line beside the button, the hint in the empty box, and where the answer comes back. */
+  /* For each kind: the line beside the button, the hint in the empty box, where the answer comes back, and the button's
+     own words when they aren't the usual ones. */
   const ML_ASK = {
     pod: ['Ask about it, or say what you see.', 'The lower leaves are going yellow. Is it light, food or age?', 'on this plant’s page'],
     plant: ['Ask about it, or say what you know.', 'How would this do on the salad tower?', 'on this plant’s page'],
     seat: ['Ask what would do well here.', 'What would you plant here, and why?', 'on this seat'],
     care: ['', 'Is this still the right amount, and the right week?', 'under this job'],
     doctor: ['Not quite it? Say what you see.', 'It looks like this, but…', 'here in the Plant Doctor'],
+    trouble: ['', 'It’s drooping more today. What now?', 'on this entry', 'Ask Claude about it'],
     bowl: ['Ask what it’s missing.', 'What would you add to this one?', 'under the bowl'],
     app: ['Something off, or something you’d like it to do.', 'I wish this could…', 'here in Ideas'],
     change: ['', 'One more thing about these changes…', 'in Care'],
@@ -2743,6 +3241,10 @@
       (pl.group === 'fruit' ? on.slice(0, 1) : on.slice(0, 12)).forEach(p => out.push(picked(p)));
       ['S', 'F'].forEach(t => { if (on.some(p => cur(p)[0] === t)) tower(t); });
     }
+    if (A.k === 'trouble') {
+      const c = trById(A.ref); if (c) out.push(...trFacts(c)); if (A.seat) seat(A.seat);
+      if (POD[A.pod] && onTowerNow(POD[A.pod])) out.push(picked(POD[A.pod]));
+    }
     if (A.k === 'seat' && parse(A.seat)) {
       seat(A.seat); if (MINE.last[A.seat]) out.push(mineSaid(MINE.last[A.seat], A.seat));
       const L = layout(A.seat[0], 'now')[A.seat], best = suggestFor(A.seat, L.pods.length ? L.pods[0].id : '').slice(0, 5);
@@ -2755,6 +3257,7 @@
     if (A.k === 'doctor' || A.k === 'any') { tower('S'); tower('F'); }
     if (A.k === 'bowl') out.push(BOWL.length ? 'In it: ' + listWords(BOWL.map(id => P.plants[id].name)) + '. Dressing: ' + dressingFor(bowlTotals()).name + '.' : 'It’s empty right now.');
     if (!['change', 'app', 'bowl'].includes(A.k)) { const n = unsentMine().length + mailPending().size; if (n) out.push(plural(n, 'pod change', 'pod changes') + ' of yours that Claude hasn’t been told about yet.'); }
+    if (A.k === 'trouble') out.push('It’s a question, not a change to your maps.');
     return out.filter(Boolean);
   }
   /* His journal stays on this phone unless he ticks the box in the sheet. */
@@ -2983,10 +3486,11 @@
     return L.filter(rank).map(row).join('') + (rest.length ? '<details class="ml-old" data-k="old"><summary>' + plural(rest.length, 'earlier note', 'earlier notes') + '</summary>' + rest.map(row).join('') + '</details>' : '');
   }
   /* The box on a thing: the button, and what's been said about it. A plant's page has the notes on every pod of it, and
-     on the seat it's in. */
+     on the seat it's in. An entry in Plant trouble has only its own. */
   function mailSpotIn(k, ref, quiet) {
-    const A = mailAbout(k, ref), list = MAIL.notes.filter(x => x.key === A.key || (A.pid && x.pid === A.pid) || (A.seat && x.k === 'seat' && x.seat === A.seat));
-    return '<div class="ml-row"><button class="' + (quiet ? 'linkish' : 'btn small') + '" data-act="mlOpen" data-k="' + k + '" data-ref="' + esc(ref) + '" aria-label="Note to Claude: ' + esc(A.on) + '">' + (MAIL.drafts[A.key] ? 'Finish your note' : 'Note to Claude') + '</button>' + (ML_ASK[k][0] ? '<span class="small muted">' + ML_ASK[k][0] + '</span>' : '') + '</div>' + mailItems(list, x => x.key !== A.key);
+    const A = mailAbout(k, ref), say = MAIL.drafts[A.key] ? 'Finish your note' : ML_ASK[k][3] || 'Note to Claude';
+    const list = MAIL.notes.filter(x => x.key === A.key || (k !== 'trouble' && ((A.pid && x.pid === A.pid) || (A.seat && x.k === 'seat' && x.seat === A.seat))));
+    return '<div class="ml-row"><button class="' + (quiet ? 'linkish' : 'btn small') + '" data-act="mlOpen" data-k="' + k + '" data-ref="' + esc(ref) + '" aria-label="' + say + ': ' + esc(A.on) + '">' + say + '</button>' + (ML_ASK[k][0] ? '<span class="small muted">' + ML_ASK[k][0] + '</span>' : '') + '</div>' + mailItems(list, x => x.key !== A.key);
   }
   const mailSpot = (k, ref, quiet) => '<div class="ml' + (quiet ? ' quiet' : '') + '" data-ml="' + k + '" data-ref="' + esc(ref || '') + '">' + mailSpotIn(k, ref || '', quiet) + '</div>';
   function mailFill(el, html) {
@@ -3008,7 +3512,7 @@
   function renderMail() {
     const site = isSite(), wait = MAIL.notes.filter(x => x.st === 'wait').length, un = mailUnread().length;
     $('mailCount').textContent = [un ? un + ' answered' : '', wait ? wait + ' waiting' : ''].filter(Boolean).join(' · ');
-    let h = '<p class="small" style="margin:0">Ask Claude about anything on the towers, or say what you see. <b>Note to Claude</b> is on every plant, seat and care job, in the Plant Doctor and under tonight’s bowl, and in Ideas for the app itself. The answer comes back to the same spot by the next day.</p>';
+    let h = '<p class="small" style="margin:0">Ask Claude about anything on the towers, or say what you see. <b>Note to Claude</b> is on every plant, seat and care job, in the Plant Doctor and under tonight’s bowl, and in Ideas for the app itself; an entry in Plant trouble has <b>Ask Claude about it</b>. The answer comes back to the same spot by the next day.</p>';
     if (site && !MK) h += '<div class="callout">Sending in one tap takes a few minutes to set up, once. Until then a note goes by the share sheet, and the answer stays wherever you sent it.<div class="btnrow" style="margin-top:8px"><button class="btn small primary" data-act="mlKey">Set it up</button></div></div>';
     h += '<div class="btnrow"><button class="btn small' + (site && !MK ? '' : ' primary') + '" data-act="mlOpen" data-k="any" data-ref="">' + (MAIL.drafts.any ? 'Finish your note' : 'Write a note') + '</button>' + (MK && MAIL.notes.some(x => x.n) ? '<button class="btn small ghost" data-act="mlCheck"' + (MB.checking ? ' disabled' : '') + '>' + (MB.checking ? 'Checking…' : 'Check for answers') + '</button>' : '') + '</div>';
     if (MK && MB.why && !wait) h += '<p class="mu-st warn">' + (MB.why === 'signal' ? 'Couldn’t reach GitHub just now. It looks for answers again by itself.' : ML_WHY[MB.why]) + '</p>' + (mailFix(MB.why) ? '<div class="btnrow">' + mailFix(MB.why) + '</div>' : '');
@@ -3019,7 +3523,8 @@
   /* From a note to the thing it's about. */
   function mailGo(x) {
     const ref = x.key.slice(x.k.length + 1);
-    if (x.pod && POD[x.pod]) openPod(x.pod);
+    if (x.k === 'trouble' && trById(ref)) trGo({ step: 'case', id: ref });
+    else if (x.pod && POD[x.pod]) openPod(x.pod);
     else if (x.pid && P.plants[x.pid]) plantSheet(x.pid);
     else if (x.k === 'seat') openSeat(x.seat);
     else if (x.k === 'doctor') doctorSheet(ref);
@@ -3027,11 +3532,23 @@
     const el = $('sheetIn').querySelector('[data-ml]'); if (el) $('sheet').scrollTop = Math.max(0, el.offsetTop - 60);
   }
 
-  /* The sheet he writes in. Half a note is kept as he types, so a slip of the thumb loses nothing. */
+  /* The sheet he writes in. Half a note is kept as he types, so a slip of the thumb loses nothing. An entry in Plant
+     trouble brings its question the first time, and whichever of its photos haven't gone yet; he can change both. */
   function mailOpen(A, re, from) {
     const S = from || SHEET, back = !S ? null : S.kind === 'mail' || S.kind === 'mailkey' ? S.back : S, top = !S ? 0 : S === back ? $('sheet').scrollTop : S.backTop;
-    mailSheet({ kind: 'mail', tall: true, A, re: re || null, q: MAIL.drafts[A.key] || '', facts: mailFacts(A), journal: false, pics: [], sent: '', back, backTop: top });
-    $('sheet').scrollTop = 0; const q = $('mlQ'); if (q) { q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); }   // half a note goes on from its end
+    const c = A.k === 'trouble' ? trById(A.ref) : null, last = MAIL.notes.reduce((t, x) => x.key === A.key ? Math.max(t, x.ts) : t, 0), half = MAIL.drafts[A.key] || '', ask = c && !last ? trQuestion(c) : '';
+    const N = { kind: 'mail', tall: true, A, re: re || null, q: half || ask, ask, facts: mailFacts(A), journal: false, pics: [], sent: '', back, backTop: top };
+    mailSheet(N); $('sheet').scrollTop = 0;
+    const q = $('mlQ'), t = $('sheetTitle');
+    if (ask && !half) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }   // it's ready to go as it is, so no keyboard over the Send button
+    else { q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); }   // half a note goes on from its end
+    if (c && isSite()) N.wait = trPhotos(c, last).then(blobs => mailBring(N, blobs));
+  }
+  async function mailBring(S, blobs) {
+    for (const blob of blobs) { try { const b = await mailShrink(blob), u = URL.createObjectURL(b); PH.urls.push(u); S.pics.push({ b, u, own: true }); } catch (e) {} }
+    if (!blobs.length || SHEET !== S || S.sent) return;
+    const was = $('mlQ'), at = was && document.activeElement === was ? was.selectionStart : -1; refreshSheet();
+    if (at >= 0) { const q = $('mlQ'); q.focus({ preventScroll: true }); q.setSelectionRange(at, at); }
   }
   function mailSheet(S) {
     const A = S.A, x = S.sent ? mailNote(S.sent) : null, site = isSite(), one = site && !!MK;
@@ -3048,13 +3565,13 @@
       h += '<div class="btnrow">' + (one ? '<button class="btn primary" data-act="mlSend">Send to Claude</button>' : '<button class="btn primary" data-act="mlShare">' + (site ? 'Share it with Claude' : 'Copy it') + '</button>') + (site && PH.ok && S.pics.length < ML.pics ? '<label class="btn">Add a photo<input type="file" accept="image/*" data-mlpic hidden></label>' : '') + '<button class="btn ghost" data-act="mlDone">Not now</button></div>';
       if (site && !MK) h += '<div class="callout">Want it to go in one tap, with the answer back here? <button class="linkish" data-act="mlKey">Set it up</button>. It takes a few minutes, once.</div>';
       h += '<details class="mu-msg" data-k="facts"' + (S.show ? ' open' : '') + '><summary>What goes with it</summary><ul class="ml-facts">' + facts.map(f => '<li>' + esc(f) + '</li>').join('') + '<li>Plant Book ' + esc(APP_VERSION) + '.</li></ul>' + (jn.length ? '<label class="ml-j"><input type="checkbox" data-mljournal' + (S.journal ? ' checked' : '') + '> Your journal on it too (' + plural(jn.length, 'entry', 'entries') + ')</label>' : '') + '</details>';
-      h += '<p class="small muted mu-foot">' + (one ? 'It goes straight from this phone to your own private notes on GitHub, where Claude reads it.' : site ? 'Pick Claude in the share sheet.' : 'Sending works in the Plant Book on your phone. Here, copy it and paste it to Claude.') + (A.pid && !S.journal ? ' Your journal stays on this phone.' : '') + '</p>';
+      h += '<p class="small muted mu-foot">' + (one ? 'It goes straight from this phone to your own private notes on GitHub, where Claude reads it.' : site ? 'Pick Claude in the share sheet.' : 'Sending works in the Plant Book on your phone. Here, copy it and paste it to Claude.') + (A.pid && !S.journal ? (S.pics.some(p => p.own) ? ' The photos are the entry’s; the rest of your journal stays on this phone.' : ' Your journal stays on this phone.') : '') + '</p>';
     }
     S.tall = !S.sent; showSheet(h + '</div>', S);
   }
   function mailDraft(typing) {
     clearTimeout(MB.dt); const S = SHEET; if (!S || S.kind !== 'mail' || S.sent || S.going) return;
-    const q = S.q.trim(), k = S.A.key; if ((MAIL.drafts[k] || '') === q) return;
+    const w = S.q.trim(), q = w === S.ask ? '' : w, k = S.A.key; if ((MAIL.drafts[k] || '') === q) return;   // the question it came with isn't his yet
     keepMail(() => { delete MAIL.drafts[k]; if (q) MAIL.drafts[k] = q; const ks = Object.keys(MAIL.drafts); if (ks.length > 12) delete MAIL.drafts[ks[0]]; });
     if (typing !== true) mailPaint();
   }
@@ -3074,7 +3591,7 @@
   /* The one tap. */
   async function mailSend() {
     const S = mailRead(); if (!S || !MK) return;
-    S.going = true; clearTimeout(MB.dt);
+    S.going = true; clearTimeout(MB.dt); if (S.wait) await S.wait;
     const more = { id: ldRid(9) }; MB.fresh.add(more.id); if (S.re && S.re.n) more.re = S.re.n;
     if (S.pics.length) { try { await mlPut(more.id, S.pics.map(p => p.b)); more.pics = S.pics.length; } catch (e) { S.going = false; toast('The photo couldn’t be kept on this phone. Take it off, and your words can go.', 4000); return; } }
     const id = mailAdd(S.A, S.q.trim().slice(0, ML.words), mailAll(S), more); S.going = false;
@@ -3093,8 +3610,8 @@
     let can = false; try { can = !!(files.length && navigator.canShare && navigator.canShare(withPics)); } catch (e) { can = false; }
     navigator.share(can ? withPics : o).then(() => done()).catch(e => { if (!e || e.name !== 'AbortError') copy(); });
   }
-  function mailShare() {
-    const S = mailRead(); if (!S) return;
+  async function mailShare() {
+    const S = mailRead(); if (!S) return; if (S.wait) await S.wait;
     const q = S.q.trim().slice(0, ML.words), facts = mailAll(S), n = S.pics.length;
     mailHand({ on: S.A.on, q, facts, d: todayISO() }, S.pics.map(p => p.b), copied => {
       S.copied = !!copied; S.sent = mailAdd(S.A, q, [], Object.assign({ st: 'shared' }, n ? { pics: n } : {})); mailPaint();
@@ -3205,6 +3722,9 @@
     if (start === 'pick') { showView('towers'); pickSheet(); }
     if (start === 'doctor') showView('care', 'doctorSec');
     if (start === 'notes') showView('care', 'mailSec');
+    if (start === 'trouble') showView('care', 'troubleSec');
+    if (start === 'gnats') { showView('care', 'campSec'); gnatSheet(true); }
+    trResume();
     setupWorker(); mailPaint();
     setTimeout(() => { landFlush(); landCheck(true); mailFlush(true); mailCheck(); if (store.get('mail', null)) mailSweep(); }, 1500);
     window.addEventListener('online', landFlush);
@@ -3215,7 +3735,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { landFlush(); landCheck(); if (!$('view-care').hidden) renderLand(); } });
     window.addEventListener('storage', e => { if (e.key !== 'tl.key') return; if (!$('view-care').hidden) renderLand(); if (SHEET && SHEET.kind === 'land' && !SHEET.sent) refreshSheet(); landFlush(); });
     setInterval(() => { if (!document.hidden && LAND.some(x => x.st === 'wait')) landFlush(); }, 60000);
-    window.addEventListener('hashchange', () => { if (/(?:^#|&)nexus=/.test(location.hash)) { nexusFromHash(); return; } const h = location.hash.slice(1); if (VIEWS.includes(h)) { if (sheetOpen()) hideSheet(true); showView(h); } else if (h === 'pick') { if (sheetOpen()) hideSheet(true); showView('towers'); pickSheet(); } else if (h === 'doctor') { if (sheetOpen()) hideSheet(true); showView('care', 'doctorSec'); } else if (h === 'notes') { if (sheetOpen()) hideSheet(true); showView('care', 'mailSec'); } else if (/^p-/.test(h) && P.plants[h.slice(2)]) { if (sheetOpen()) hideSheet(true); showView('plants'); plantSheet(h.slice(2)); } else { const sm2 = /^seat-([SF](?:10|[1-9])[LCR])$/.exec(h); if (sm2) { if (sheetOpen()) hideSheet(true); openSeat(sm2[1]); } } });
+    window.addEventListener('hashchange', () => { if (/(?:^#|&)nexus=/.test(location.hash)) { nexusFromHash(); return; } const h = location.hash.slice(1); if (VIEWS.includes(h)) { if (sheetOpen()) hideSheet(true); showView(h); } else if (h === 'pick') { if (sheetOpen()) hideSheet(true); showView('towers'); pickSheet(); } else if (h === 'doctor') { if (sheetOpen()) hideSheet(true); showView('care', 'doctorSec'); } else if (h === 'notes') { if (sheetOpen()) hideSheet(true); showView('care', 'mailSec'); } else if (h === 'trouble') { if (sheetOpen()) hideSheet(true); showView('care', 'troubleSec'); } else if (h === 'gnats') { if (sheetOpen()) hideSheet(true); showView('care', 'campSec'); gnatSheet(true); } else if (/^p-/.test(h) && P.plants[h.slice(2)]) { if (sheetOpen()) hideSheet(true); showView('plants'); plantSheet(h.slice(2)); } else { const sm2 = /^seat-([SF](?:10|[1-9])[LCR])$/.exec(h); if (sm2) { if (sheetOpen()) hideSheet(true); openSeat(sm2[1]); } } });
     window.addEventListener('popstate', () => { if (sheetOpen()) hideSheet(true); });
     document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { if (sheetOpen()) hideSheet(); showView(t.dataset.view); }));
     $('sheetBack').addEventListener('click', () => hideSheet());
@@ -3232,15 +3752,25 @@
       if (ch && e.target && e.target.id === 'chName') { ch.name = e.target.value.slice(0, 40); return; }
       if (SHEET && SHEET.kind === 'land' && e.target && e.target.id === 'lnT') SHEET.t = e.target.value.slice(0, 150);
       if (SHEET && SHEET.kind === 'mail' && e.target && e.target.id === 'mlQ') { SHEET.q = e.target.value; clearTimeout(MB.dt); MB.dt = setTimeout(mailDraft, 500, true); }
+      if (SHEET && SHEET.kind === 'trouble' && e.target && e.target.id === 'trNote') SHEET.note = e.target.value.slice(0, 600);
     });
+    document.addEventListener('click', e => { if (e.target && e.target.type === 'file') PICKING = Date.now(); }, true);
+    document.addEventListener('visibilitychange', trKeepDraft);
     document.addEventListener('input', e => { if (e.target && e.target.id === 'muNote') { MU.note = e.target.value.slice(0, 100); const p = $('muText'), items = muLive(); if (p) p.textContent = items.length ? museText(items, MU.note) : 'Nothing yet: every count is zero.'; } });
     let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!$('view-diy').hidden) renderTrail(); }, 150); });
     document.addEventListener('change', e => {
+      if (e.target.type === 'file') PICKING = 0;
       const rs = e.target.closest && e.target.closest('input[data-restore]');
       if (rs) { const f = rs.files && rs.files[0]; rs.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => offerRestore(r.result); r.onerror = () => toast('That file couldn’t be read.'); r.readAsText(f); return; }
       const mp = e.target.closest && e.target.closest('input[data-mlpic]'); if (mp) { const f = mp.files && mp.files[0]; mp.value = ''; if (f) mailPic(f); return; }
       if (e.target.closest && e.target.closest('input[data-mljournal]')) { if (SHEET && SHEET.kind === 'mail') { SHEET.journal = e.target.checked; SHEET.show = true; refreshSheet(); } return; }
       if (e.target.id === 'lnDue') { if (SHEET && SHEET.kind === 'land') { const v = e.target.value; if (v && v >= todayISO()) SHEET.due = v; refreshSheet(); } return; }
+      if (e.target.id === 'trWho') { trWho(e.target.value); return; }
+      if (e.target.id === 'trAt') { if (SHEET && SHEET.kind === 'trouble' && SHEET.step === 'form') { SHEET.at = e.target.value; trReseat(); } return; }
+      if (e.target.id === 'trDay') { trDay(e.target.value); return; }
+      if ('gndate' in e.target.dataset) { gnatDate(+e.target.dataset.gndate, e.target.value); return; }
+      if ('trshot' in e.target.dataset) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) trShot(f); return; }
+      if ('trphoto' in e.target.dataset) { const f = e.target.files && e.target.files[0], id = e.target.dataset.trphoto; e.target.value = ''; if (f) trAddPhoto(id, f); return; }
       if (e.target.id === 'hOz') { const v = parseFloat(e.target.value), d = todayISO(); if (isFinite(v) && v > 0) HAMT[d] = Math.min(400, Math.round(v * 10) / 10); else delete HAMT[d]; saveHamt(); harvestChanged(); return; }
       if (e.target.id === 'sbPick') { const pid = e.target.value; e.target.value = ''; if (P.plants[pid]) { plantSheet(pid); setTimeout(() => { const b = $('seedBlk'); if (b) $('sheet').scrollTop = Math.max(0, b.offsetTop - 12); }, 60); } return; }
       const ph = e.target.closest && e.target.closest('input[data-photo]');
@@ -3318,13 +3848,31 @@
       else if (act === 'museCancel' || act === 'museDone') { MU.open = null; MU.busy = false; museRefresh(); }
       else if (act === 'nexusForget') { if (!a.dataset.armed) { a.dataset.armed = '1'; a.textContent = 'Tap again to disconnect'; return; } NEXUS = null; store.raw('nexus', null); museRefresh(); toast('Disconnected from shadowfax.'); }
       else if (act === 'scoutStar') { const id = a.dataset.pid; if (SCOUT[id]) delete SCOUT[id]; else SCOUT[id] = todayISO(); store.set('scout', SCOUT); if (!$('view-ideas').hidden) renderIdeas(); if (SHEET) refreshSheet(); toast(SCOUT[id] ? 'On the shortlist.' : 'Off the shortlist.'); }
-      else if (act === 'doctor') doctorSheet(a.dataset.id);
+      else if (act === 'doctor') { doctorSheet(a.dataset.id); $('sheet').scrollTop = 0; }
+      else if (act === 'trNew') { const o = {}; ['pod', 'at', 'sy', 'rt', 'gn', 'st'].forEach(k => { if (a.dataset[k]) o[k] = a.dataset[k]; }); if (a.dataset.pid) o.p = a.dataset.pid; if (a.dataset.slot) { o.at = a.dataset.slot; o.st = 'lost'; } trForm(o); }
+      else if (act === 'trOpen') trGo({ step: 'case', id: a.dataset.id });
+      else if (act === 'trKin') trGo({ step: 'kin', key: a.dataset.pid });
+      else if (act === 'trSeat') trGo({ step: 'seat', slot: a.dataset.slot });
+      else if (act === 'trChip') trChip(a);
+      else if (act === 'trPickOther') { SHEET.pick = true; refreshSheet(); const w = $('trWho'); if (w) w.focus(); }
+      else if (act === 'trShotDel') { const x = SHEET.shots && SHEET.shots.splice(+a.dataset.i, 1)[0]; if (x) URL.revokeObjectURL(x.url); refreshSheet(); }
+      else if (act === 'trSave') trSave();
+      else if (act === 'trCancel') { const id = SHEET && SHEET.id; trDrop(); if (id) trGo({ step: 'case', id }); else hideSheet(); }
+      else if (act === 'trEdit') trForm({ id: a.dataset.id });
+      else if (act === 'trDel') trDelete(a);
+      else if (act === 'trLook') trLook(a.dataset.id, a.dataset.v);
+      else if (act === 'trSet') trSet(a.dataset.id, a.dataset.k, a.dataset.v);
+      else if (act === 'trMore') { if (SHEET) SHEET.more = !a.parentElement.open; }
+      else if (act === 'trBack') trBack();
+      else if (act === 'trLand') trLand(a.dataset.id);
+      else if (act === 'gnGuide') gnatSheet(true);
+      else if (/^gn[A-Z]/.test(act)) gnatAct(act, a);
       else if (act === 'photoOpen') openLight(+a.dataset.id, a.dataset.src, a.dataset.d);
       else if (act === 'lightClose') $('lightbox').hidden = true;
       else if (act === 'photoCredits') creditsSheet();
       else if (act === 'photoDel') { if (!a.dataset.armed) { a.dataset.armed = '1'; a.textContent = 'Tap again to delete'; return; } phDel(+a.dataset.id).then(() => { $('lightbox').hidden = true; if (SHEET && SHEET.pid) paintPhotos(SHEET.pid); toast('Photo deleted.'); }).catch(() => toast('Couldn’t delete it.')); }
       else if (act === 'tipNext') { UI.tipShift = (UI.tipShift || 0) + 1; renderTip(); }
-      else if (act === 'tipGo') { const g = P.tips[+a.dataset.i].go || {}; if (g.doctor) doctorSheet(g.doctor); else if (g.plant) plantSheet(g.plant); else if (g.forb) forbSheet(g.forb); else if (g.view) showView(g.view, g.anchor); }
+      else if (act === 'tipGo') { const g = P.tips[+a.dataset.i].go || {}; if (g.doctor) doctorSheet(g.doctor); else if (g.guide === 'gnats') gnatSheet(true); else if (g.plant) plantSheet(g.plant); else if (g.forb) forbSheet(g.forb); else if (g.view) showView(g.view, g.anchor); }
       else if (act === 'forbidden') showView('forbidden');
       else if (act === 'forbItem') { forbSheet(a.dataset.id); $('sheet').scrollTop = 0; }
       else if (act === 'fgPick') { if (FG && !FG.pick) { FG.pick = a.dataset.k; if (fgRight(FB.game[FG.q[FG.i]], FG.pick)) FG.score++; renderGame(); } }

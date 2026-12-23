@@ -247,6 +247,29 @@ const CASES = {
     const s = (await shared())[0]; assert.match(s.text, /about Borage, salad row 9 right:\nBy hand/); assert.match(s.text, /What the app knows:\n• Salad tower, row 9 right/); assert.deepStrictEqual(s.files, ['photo-1.jpg:image/jpeg']); assert.strictEqual((await mail(p)).notes[0].st, 'shared');
     await p.click('[data-act="mlDone"]'); await pull(p, 'S9R'); await p.click('#sheetIn [data-act="chTell"]'); await until(async () => (await shared()).length === 2); assert.match((await shared())[1].text, /^Plant Book: changes I made to my towers/); assert.strictEqual(G.log.length, 0);
   },
+  /* Ask Claude about it, on an entry in Plant trouble: its question and newest photos are in already, he can change both,
+     and what goes says it's no map change. The answer is on the entry, on the plant's page, and in a backup. */
+  async trouble(W, G) {
+    const entry = { id: 'tr1', p: 'green-beans', pod: '', label: 'Green Bean 4', at: 'F5C', d: '2026-12-20', st: 'sick', look: '2026-12-22', stage: 'grow', sy: ['wilt', 'yellow'], rt: '', gn: 'y', ar: ['tom'], note: 'Drooped overnight', ph: [], looks: [{ d: '2026-12-21', v: 'worse' }] };
+    const has = { trouble: { v: 1, log: [entry], gnat: {} } }, open = async q => { await go(q, '#trouble'); await q.click('#trouble [data-act="trOpen"][data-id="tr1"]'); }, ask = '#sheetIn .ml-row [data-act="mlOpen"]';
+    const snap = async (q, n) => { await q.setInputFiles('#sheetIn [data-trphoto]', { name: 'bean.jpg', mimeType: 'image/jpeg', buffer: await jpeg(q, 320 + n, 240, 0) }); await until(async () => (await stored(q, 'trouble')).log[0].ph.length === n, 8000, 'photo ' + n); await wait(150); };
+    const pics = (q, n) => until(async () => await q.locator('#sheetIn .ph-t').count() === n, 8000, n + ' photos in the note');
+    const p = await W.page('#trouble', has); await open(p); for (const n of [1, 2, 3, 4]) await snap(p, n);
+    assert.strictEqual(await p.textContent(ask), 'Ask Claude about it'); await p.click(ask); assert.strictEqual(await p.inputValue('#mlQ'), 'What should I look at next?'); await pics(p, 3); assert.match(await p.textContent('#sheetIn .mu-foot'), /The photos are the entry’s; the rest of your journal stays/);
+    await p.click('[data-act="mlDone"]'); assert.strictEqual(await p.textContent(ask), 'Ask Claude about it', 'a question he hasn’t touched isn’t half a note'); assert.deepStrictEqual(((await mail(p)) || { drafts: {} }).drafts, {});
+    await p.click(ask); await pics(p, 3); await p.click('#sheetIn [data-act="mlPicDel"][data-i="0"]'); await p.click('[data-act="mlSend"]'); await says(p, /^Sent\..*on this entry\./s);
+    const o = noteIn(G.issues[0]), facts = o.facts.join('\n'); assert.deepStrictEqual([o.k, o.key, o.pid, o.seat, o.q, o.pics.length], ['trouble', 'trouble:tr1', 'green-beans', 'F5C', 'What should I look at next?', 2]);
+    [/^Green Bean 4, fruiting row 5 center \(F5C\): struggling since Dec 20\./, /What you saw: Wilting, yellow leaves; Gnats seen; Below a tomato; How far along: growing\./, /looked again: worse on Dec 21\./, /Not checked: the roots\./, /Your words in the entry: Drooped overnight\./, /Others in the log: .*Green Bean, .*lost Oct 27, rotten roots, below a tomato/, /Fruiting tower, row 5 center \(F5C\)/, /a question, not a change to your maps\.$/].forEach(rx => assert.match(facts, rx));
+    let r = await W.notes(['show', '1', '--out', path.join(TMP, 'trouble-' + W.id)]); assert.match(r.out, /About: Plant trouble: Green Bean 4 \(/, r.err); assert.match(r.out, /photo-2\.jpg/); await wait(1100);   // GitHub's clock counts in seconds, and no real answer comes within one
+    r = await W.notes(['answer', '1', '-'], 'Look at the roots today, and send a photo of them. [Your log](#trouble) counts three before it.'); assert.match(r.out, /Answered and closed: #1\./, r.err);
+    await p.click('[data-act="mlDone"]'); await lookAgain(p); await answered(p, 0, 1); await go(p, '#p-green-beans'); await until(() => p.locator('#sheetIn .ml-n.new').isVisible()); await p.click('#sheetIn .ml-n [data-act="mlGo"]');
+    await until(async () => /^Plant trouble/.test(await p.textContent('#sheetIn')) && /Look at the roots today/.test(await p.textContent('#sheetIn .ml-n'))); await snap(p, 5); await p.click('#sheetIn .ml-n [data-act="mlOpen"][data-re]'); await pics(p, 1); assert.strictEqual(await p.inputValue('#mlQ'), '', 'the next words are his own');
+    await p.fill('#mlQ', 'Here they are'); await p.click('[data-act="mlSend"]'); await says(p, /^Sent/); assert.deepStrictEqual([noteIn(G.issues[1]).re, noteIn(G.issues[1]).pics.length], [1, 1]); await p.click('#sheetX'); await wait(300);
+    const file = await backUp(p), q = await W.page('#care', { mailkey: null }, await W.phone()); await restore(q, file); assert.match(await q.textContent('#trouble'), /Green Bean 4/); assert.strictEqual((await mail(q)).notes.length, 2); await open(q); assert.match(await q.textContent('#sheetIn'), /Look at the roots today/); await q.click('#sheetX'); await wait(300);
+    // with no key it goes by the share sheet, photos too
+    const s = await W.page('#trouble', Object.assign({ mailkey: null }, has), await W.phone()); await s.evaluate(() => { navigator.canShare = () => true; navigator.share = async o => { window.SHARED = { text: o.text, files: (o.files || []).length }; }; });
+    await open(s); await snap(s, 1); await s.click(ask); await pics(s, 1); await s.click('[data-act="mlShare"]'); await says(s, /^Shared/); const sh = await s.evaluate(() => window.SHARED); assert.match(sh.text, /about Plant trouble: Green Bean 4:\nWhat should I look at next\?\n[^]*not a change to your maps/); assert.strictEqual(sh.files, 1); assert.strictEqual(G.issues.length, 2);
+  },
   async drafts(W, G) {
     const p = await W.page('#seat-S9R'); await p.click('#sheetIn [data-act="mlOpen"]'); await p.type('#mlQ', 'Half a thou'); await p.click('#sheetX'); await wait(350); await go(p, '#seat-S9R'); assert.strictEqual(await p.textContent('#sheetIn .ml-row button'), 'Finish your note');
     await p.click('#sheetIn .ml-row button'); await p.type('#mlQ', 'ght'); await wait(700); await p.reload(); await wait(300); assert.deepStrictEqual(Object.values((await mail(p)).drafts), ['Half a thought']); assert.strictEqual(await stored(p, 'dirty'), null, 'a draft isn’t something to back up');
@@ -276,6 +299,16 @@ const CASES = {
   async worker(W) {
     const p = await W.page('#seat-S9R', null, await W.phone({ serviceWorkers: 'allow' })); await p.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await wait(1200); await p.reload(); await wait(600); await go(p, '#seat-S9R'); await write(p, 'Through the worker'); await says(p, /^Sent/);
     const kept = await p.evaluate(async () => { const out = []; for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) out.push(r.url); return out; }); assert(kept.length > 5); assert(!kept.some(u => u.includes('api.github.com')));
+  },
+  /* A new version of the app starts over by itself once he looks away, but not on top of half a note, or while he's on
+     GitHub making the key. */
+  async update(W) {
+    const p = await W.page('#seat-S9R', { mailkey: null }), same = async () => await p.evaluate(() => window.SAME === 1);
+    await p.evaluate(() => { window.SAME = 1; Object.defineProperty(document, 'hidden', { configurable: true, get: () => !!window.AWAY }); navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'pb-version', version: 'plantbook-newer' } })); });
+    const away = async () => { for (const a of [true, false]) { await p.evaluate(x => { window.AWAY = x; document.dispatchEvent(new Event('visibilitychange')); }, a).catch(() => {}); await wait(250); } };
+    await p.click('#sheetIn [data-act="mlOpen"]'); await p.type('#mlQ', 'Half a'); await away(); assert(await same(), 'it waits for half a note'); assert.strictEqual(await p.inputValue('#mlQ'), 'Half a');
+    await p.click('#sheetIn [data-act="mlKey"]'); await away(); assert(await same(), 'it waits while he makes the key'); await p.click('[data-act="mlDone"]'); assert.strictEqual(await p.inputValue('#mlQ'), 'Half a'); await p.click('[data-act="mlDone"]');
+    await away(); await until(async () => !(await same().catch(() => true)), 6000, 'the new version to start'); await wait(300); assert.deepStrictEqual(Object.values((await mail(p)).drafts), ['Half a']);
   },
   /* There and back, with tools/notes.py: read it, get told what the app can't show, answer it, and a follow-up. */
   async thereandback(W, G) {

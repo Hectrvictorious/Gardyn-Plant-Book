@@ -27,6 +27,7 @@
     <div class="note acc" id="newsBox" hidden></div>
     <div class="note bk" id="bkBox" hidden></div>
     <div class="today" id="today"></div>
+    <div class="trdue" id="watchDue" hidden></div>
     <div class="tip" id="tipBox"></div>
     <div class="view-head">
       <div class="eyebrow">The two towers</div>
@@ -56,10 +57,11 @@
         <li><b>Facing:</b> odd rows point right ►, even rows point left ◄. The pod at the arrow end leans into open air, so the row's biggest plant gets it.</li>
         <li><b>Headroom:</b> the pod directly above faces the other way, so a plant's real competition is the pod two rows up on its own side. Giants ▲ sit in rows 1–2, or under a Cap two rows up.</li>
         <li><b>Pairs:</b> an A/B pair shares a row or sits on a diagonal, never two rows apart in one column, where B would grow straight into A.</li>
-        <li><b>Salt rule (fruiting):</b> nothing salt-sensitive sits in an outer pod of rows 3–6 while the tomato above it stands. The strawberries in rows 7–9 already live under the tomatoes and do well; the beans and the cucamelon stay in the center Column. That's what the beans taught.</li>
+        <li><b>Salt rule (fruiting):</b> nothing salt-sensitive sits in an outer pod of rows 3–6 while the tomato above it stands. The strawberries in rows 7–9 already live under the tomatoes and do well; the beans and the cucamelon stay in the center Column. October's bean losses are why the rule is there, though what killed them isn't settled: Plant trouble, on the Care tab, keeps count of what they have in common.</li>
         <li><b>Vines climb into light, bushes lean off:</b> tomatoes down the light bars, cucamelon up the Trellis, ground cherry off the left side.</li>
         <li><b>Window:</b> assumed on the right of the salad tower; the light-hungry outer plants sit on that side.</li>
         <li><b>Your changes:</b> tap any pod and choose Change this pod to pull a plant, swap it, plant one, move one, or put a Cap on or take it off. For a seat, the book suggests plants by these same rules, and for a plant you pick, it says if another open seat suits it better. Your change shows on the map at once with a green dot, stays on this phone and in your backups, and goes to Claude when you tap Tell Claude, so the maps in the book catch up.</li>
+        <li><b>Struggling or lost:</b> tap a pod and choose Struggling or lost? to log what you see, with a photo. An amber diamond marks the pod until the plant recovers or you lose it, and Plant trouble, on the Care tab, counts what repeats. Logging never moves or pulls anything.</li>
         <li><b>Now and Next:</b> Now is the tower as it stands: the Nov 2 maps (salad v5, fruiting v9), in place as of Nov 5. Next appears when a tower has steps still to come, like a seedling moving up, and shows the tower after them. Nothing moves until you say so.</li>
       </ul>
     </details>
@@ -111,9 +113,10 @@
     <div class="sec"><h3>Rhythm <span class="count" id="dueCount"></span></h3><div class="stack" id="rhythm"></div></div>
     <div class="sec" id="landSec"><h3>The Landing <span class="count" id="landCount"></span></h3><div class="card stack" id="landCard"></div></div>
     <div class="sec" id="mailSec"><h3>Notes to Claude <span class="count" id="mailCount"></span></h3><div class="card stack" id="mailCard"></div></div>
-    <div class="sec"><h3>Campaigns</h3><div class="stack" id="camps"></div></div>
+    <div class="sec" id="troubleSec"><h3>Plant trouble <span class="count" id="troubleCount"></span></h3><div class="stack" id="trouble"></div></div>
+    <div class="sec" id="campSec"><h3>Campaigns</h3><div class="stack" id="camps"></div></div>
     <div class="sec"><h3>Next steps <span class="count" id="moveCount"></span></h3><div class="progress" aria-hidden="true"><i id="moveBar"></i></div><div class="moves" id="moves"></div></div>
-    <div class="sec" id="doctorSec"><h3>Plant Doctor</h3><div class="card stack"><p style="margin:0"><b>What do you see?</b> Tap the closest match for what Gardyn says it usually is, and what to do.</p><div class="dchips" id="doctorChips"></div></div></div>
+    <div class="sec" id="doctorSec"><h3>Plant Doctor</h3><div class="card stack"><p style="margin:0"><b>What do you see?</b> Tap the closest match for what it usually is, and what to do.</p><div class="dchips" id="doctorChips"></div></div></div>
     <div class="sec"><h3>Your fixes</h3><div class="stack" id="fixes"></div></div>
     <div class="sec" id="suppliesSec"><h3>Parts and supplies</h3><button class="fshelf spdoor" data-go="supplies"><span class="sp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.8v6.1c0 .5.2.9.5 1.2l8.4 8.4c.6.6 1.6.6 2.2 0l6-6c.6-.6.6-1.6 0-2.2L12.2 3.9c-.3-.3-.8-.5-1.2-.5H4.9c-.8 0-1.4.6-1.4 1.4z"/><circle cx="8" cy="8" r="1.6"/></svg></span><span class="fs-t"><b>Everything Gardyn sells</b><span>Parts, Plant Food, HydroBoost, yCubes, accessories and the membership: December&rsquo;s prices, Gardyn&rsquo;s own directions, and what can stand in for each.</span></span><span class="go" aria-hidden="true">›</span></button></div>
     <div class="sec" id="dataSec"><h3>Your data</h3><div class="card stack" id="dataCard"></div></div>
