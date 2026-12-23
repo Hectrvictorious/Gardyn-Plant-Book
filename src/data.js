@@ -417,7 +417,8 @@ towers: {
 },
 
 /* Each plant on (or headed for) a tower. now = its seat today ('sow' = not sown yet); plan = its seat after the steps
-   still to come ('out' = comes out); was = its Oct 27 seat, before the Nov 2 re-seating ('dome' = planted from the dome).
+   still to come ('out' = comes out); was = its Oct 27 seat, before the Nov 2 re-seating ('dome' = planted from the dome);
+   after = on a plant still to sow, the pods it stands in for.
    Today's seats are the Nov 2 maps (salad v5, fruiting v9), in place as of Nov 5. The plan seats are salad v6, from
    January 23, 2027, which he said yes to on Dec 23; the fruiting tower stays on v9. */
 pods: [
@@ -449,8 +450,8 @@ pods: [
   { id: 'burnet', p: 'salad-burnet', label: 'Salad Burnet', now: 'S9L', plan: 'S9L', was: 'dome' },
   { id: 'nasturtium', p: 'nasturtium', label: 'Nasturtium', now: 'S10L', plan: 'S10L', was: 'dome' },
   // Still to sow, for the salad tower on January 23 (his yes, Dec 23)
-  { id: 'dill-2', p: 'dill', label: 'Dill', now: 'sow', plan: 'S7R', note: 'Your call, Dec 23. The Cap here was only there for the borage at row 9 right, and both come out on January 23.' },
-  { id: 'cuke-3', p: 'cucumber', label: 'Cucumber #3', now: 'sow', plan: 'S10C', seat: 'Gardyn’s own cucumber seat, the bottom of the middle Column: it starts low and climbs the Moria gate toward the high light.', note: 'Your call, Dec 23.' },
+  { id: 'dill-2', p: 'dill', label: 'Dill', now: 'sow', plan: 'S7R', after: ['dill'], note: 'Your call, Dec 23. The Cap here was only there for the borage at row 9 right, and both come out on January 23.' },
+  { id: 'cuke-3', p: 'cucumber', label: 'Cucumber #3', now: 'sow', plan: 'S10C', after: ['cuke-1', 'cuke-2'], seat: 'Gardyn’s own cucumber seat, the bottom of the middle Column: it starts low and climbs the Moria gate toward the high light.', note: 'Your call, Dec 23.' },
   // Fruiting tower (v9)
   { id: 'tom-2', p: 'yellow-cherry-tomato', label: 'Tomato #2', now: 'F1R', plan: 'F1R', seat: 'A corner seat with nothing above it; the vine is belted down the right light bar into the bright band.' },
   { id: 'tom-1', p: 'yellow-cherry-tomato', label: 'Tomato #1', now: 'F2L', plan: 'F2L', seat: 'A corner seat leaning off the tower; the vine is belted down the left light bar into the bright band.' },
@@ -496,18 +497,18 @@ holds: {
 },
 
 /* The steps still to come. kind: move (a plant changes seat), cap (a Cap goes on), out (a plant comes out), task (a job, no seat change).
-   day = the day a step is for: it counts as ready from then on. after = on a plant still to sow, the pods it stands in for. */
+   day = the day a step is for: it counts as ready from then on. */
 moves: [
   { phase: 'jan23', kind: 'out', pod: 'dill', day: '2027-01-23' },
   { phase: 'jan23', kind: 'move', pod: 'purslane', day: '2027-01-23' },
   { phase: 'jan23', kind: 'out', pod: 'borage', day: '2027-01-23' },
-  { phase: 'jan23', kind: 'move', pod: 'dill-2', day: '2027-01-23', after: ['dill'], when: 'the new one, once it has true leaves; the Cap comes off' },
-  { phase: 'jan23', kind: 'move', pod: 'cuke-3', day: '2027-01-23', after: ['cuke-1', 'cuke-2'], when: 'once it has true leaves' },
+  { phase: 'jan23', kind: 'move', pod: 'dill-2', day: '2027-01-23', when: 'the new one, once it has true leaves; the Cap comes off' },
+  { phase: 'jan23', kind: 'move', pod: 'cuke-3', day: '2027-01-23', when: 'once it has true leaves' },
   { phase: 'beans', kind: 'task', id: 'bean-seat', text: 'Choose the bean’s seat once it has true leaves. The cucumbers are staying; row 2 center is the bean seat still open from the v9 map' }
 ],
 phases: {
   now: { title: 'Now', sub: '' },
-  jan23: { title: 'January 23, on the salad tower', sub: 'The next cucumber comes to the salad tower (your yes, Dec 23). Start the dill on December 26 and the cucumber on January 2, so both have true leaves by then. Check that the right Column still holds at the bottom first. If it slips, leave the purslane where it is: the dill and the cucumber can wait in the Nursery up to two weeks.' },
+  jan23: { title: 'January 23, on the salad tower', sub: 'The next cucumber comes to the salad tower (your yes, Dec 23). Start the dill and the cucumber on December 26, so both have true leaves by then. No cucumber yCube yet? Start it the day one comes. Before you move anything, check that the right Column still holds at the bottom. If it slips, leave the purslane where it is: the dill and the cucumber can wait in the Nursery up to two weeks.' },
   beans: { title: 'When the bean has true leaves', sub: 'About 2–3 weeks after sowing. The cucumbers stay put (your call, Nov 6).', gate: 'a bean seedling with true leaves' }
 },
 phaseOrder: ['jan23', 'beans'],

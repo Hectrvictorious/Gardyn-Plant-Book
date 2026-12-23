@@ -222,6 +222,11 @@ picks another plant from the suggestions Change this pod gives. The strawberries
 a runner at a time. Plants he said had fallen over get one question, *Are these still growing?*, before
 the planner counts on them.
 
+When a map has steps for a set day, the planner works back from it: a plant the map still has to sow is
+listed in time to be ready that day, whatever else is due, and it's named for its seat. Ticking its step,
+or planting it by Change this pod, takes it out of the dome, and undoing either puts it back. Nothing more
+is started for the plants it takes over from.
+
 It's on the plants too: *Age* on the Towers tab, a line with its dates on every pod, *Sowing* on every
 plant page (what starting one today would mean), *Start something for this seat* on an open seat, a line
 under the Today strip when something wants starting or can move up, and *Send to The Landing* on any

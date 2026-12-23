@@ -18,6 +18,7 @@ window.PB.sow.plan = {
   rows: [
     {"d": "2026-12-26", "p": "perpetual-spinach", "at": "S6L", "for": "spin-r2", "up": "2027-01-23", "pick": "2027-03-07", "why": "First of the four spinach swaps; this seat’s plant dates from July or before."},
     {"d": "2026-12-26", "p": "dill", "at": "S7R", "for": "dill", "up": "2027-01-23", "pick": "2027-03-07", "why": "The next dill, in the seat you chose on December 23. Its Cap was only there for the borage."},
+    {"d": "2026-12-26", "p": "cucumber", "at": "S10C", "up": "2027-01-23", "pick": "2027-03-25", "why": "Your next cucumber, in the seat you chose on December 23. It’s Gardyn’s own cucumber spot, with the Moria gate to climb."},
     {"d": "2027-01-02", "p": "buttercrunch", "at": "S5L", "for": "buttercrunch", "up": "2027-01-23", "pick": "2027-03-03", "why": "The oldest lettuces go first: this one went up in September or October."},
     {"d": "2027-01-02", "p": "butterhead", "at": "S7C", "for": "butterhead", "up": "2027-01-23", "pick": "2027-03-03", "why": "The oldest lettuces go first: this one went up in September or October."},
     {"d": "2027-01-02", "p": "lollo-rossa", "at": "S5R", "for": "lollo", "up": "2027-01-23", "pick": "2027-02-21", "why": "The quickest lettuce, for the thin stretch in late winter."},
@@ -26,7 +27,6 @@ window.PB.sow.plan = {
     {"d": "2027-01-02", "p": "green-tatsoi", "at": "S4C", "for": "gtat-a", "up": "2027-01-23", "pick": "2027-03-09", "why": "One of the brightest seats, and it had a Cap in the December photo."},
     {"d": "2027-01-02", "p": "bulls-blood", "at": "S8C", "for": "bb-a", "up": "2027-01-23", "pick": "2027-02-16", "why": "Baby leaves in about six weeks, the fastest help for late winter."},
     {"d": "2027-01-02", "p": "pink-celery", "at": "S2R", "for": "celery-a", "up": "2027-02-06", "pick": "2027-05-02", "why": "Slow to get going, so it starts well before the old one reaches seven months in April."},
-    {"d": "2027-01-02", "p": "cucumber", "at": "S10C", "up": "2027-01-23", "pick": "2027-04-01", "why": "Your next cucumber, in the seat you chose on December 23. It’s Gardyn’s own cucumber spot, with the Moria gate to climb."},
     {"d": "2027-01-02", "p": "yellow-cherry-tomato", "at": "F1R", "for": "tom-2", "up": "2027-02-06", "pick": "2027-04-08", "why": "Takes over from Tomato #2, with first tomatoes by early April."},
     {"d": "2027-02-06", "p": "flashy-trout-back", "at": "S7L", "for": "flashy", "up": "2027-02-27", "pick": "2027-04-07", "why": "This one was sown in October, so it is finishing by the end of February."},
     {"d": "2027-02-06", "p": "green-salanova", "at": "S3R", "for": "salanova", "up": "2027-02-27", "pick": "2027-04-07", "why": "This one was sown in October, so it is finishing by the end of February."},

@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP_VERSION = P.version;
-  const NEWS = 'January 23: the move you said yes to is on the salad tower’s map. Tap Next there to see the next cucumber at row 10 center, the new dill at row 7 right and the purslane at row 10 right, with the old dill and the borage out. <button class="linkish" data-go="care" data-anchor="moves">Next steps, in Care</button>, has the five steps, and they turn ready that day. Before then, start the dill on December 26 and the cucumber on January 2. Nothing has moved yet.<br><br>Sowing: the book now says what to start, and when, so a young plant is ready as an old one finishes. <button class="linkish" data-go="care" data-anchor="sowSec">Sowing, in Care</button>, lists what to start now, what’s in the dome and when it can move up, and what comes next. The dates come from your maps, what you log, and Gardyn’s own growing times, and “about” marks an estimate. If you know the day a plant went in, set it on that plant and its dates get closer. On the towers, Age colors each pod by how far along it is. There’s a plan for all of 2027 to look over too. It’s only a proposal, and nothing on your maps moved.<br><br>Send to The Landing goes by way of GitHub now. The service that carried your tasks stopped taking them on December 16, so any you sent since then are still on this phone. They all go once you’ve done one step at the top of Today in The Landing, and after that everything goes by itself. <button class="linkish" data-go="care" data-anchor="landSec">The Landing, in Care</button>, lists what’s waiting and says why.<br><br>Note to Claude: ask about a plant, a seat, a care job or the app itself, or just say what you see, with a photo if it helps. The answer comes back to the same spot by the next day, and to the top of this tab. Look for it on every plant and seat, under each job in Care, in the Plant Doctor and under tonight’s bowl. Tell Claude, under Your changes, and Ask Claude about it, on an entry in Plant trouble, go the same way now. It takes a few minutes to set up, once: <button class="linkish" data-go="care" data-anchor="mailSec">Notes to Claude, in Care</button>.<br><br>Plant trouble: when a plant struggles or dies, tap its pod and choose Struggling or lost? Log what you see, the roots, gnats, the day and a photo. The book says what to look at next, asks again in three days, and counts what repeats. October’s three bean losses are already in, so add the one that’s failing now, and any others you remember, from Plant trouble on the Care tab. It counts and never guesses at a cause, and nothing on your maps moved.<br><br>Care also has a fungus gnat guide, with a date for every round and what to watch for with the cat.<br><br>Still new from the last updates: Send to The Landing, Change this pod, thirteen plants on the Ideas tab, and Parts and supplies under Care. Two things there are worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
+  const NEWS = 'January 23: the move you said yes to is on the salad tower’s map. Tap Next there to see the next cucumber at row 10 center, the new dill at row 7 right and the purslane at row 10 right, with the old dill and the borage out. <button class="linkish" data-go="care" data-anchor="moves">Next steps, in Care</button>, has the five steps, and they turn ready that day. Before then, start the dill and the cucumber on December 26. Nothing has moved yet.<br><br>Sowing: the book now says what to start, and when, so a young plant is ready as an old one finishes. <button class="linkish" data-go="care" data-anchor="sowSec">Sowing, in Care</button>, lists what to start now, what’s in the dome and when it can move up, and what comes next. The dates come from your maps, what you log, and Gardyn’s own growing times, and “about” marks an estimate. If you know the day a plant went in, set it on that plant and its dates get closer. On the towers, Age colors each pod by how far along it is. There’s a plan for all of 2027 to look over too. It’s only a proposal, and nothing on your maps moved.<br><br>Send to The Landing goes by way of GitHub now. The service that carried your tasks stopped taking them on December 16, so any you sent since then are still on this phone. They all go once you’ve done one step at the top of Today in The Landing, and after that everything goes by itself. <button class="linkish" data-go="care" data-anchor="landSec">The Landing, in Care</button>, lists what’s waiting and says why.<br><br>Note to Claude: ask about a plant, a seat, a care job or the app itself, or just say what you see, with a photo if it helps. The answer comes back to the same spot by the next day, and to the top of this tab. Look for it on every plant and seat, under each job in Care, in the Plant Doctor and under tonight’s bowl. Tell Claude, under Your changes, and Ask Claude about it, on an entry in Plant trouble, go the same way now. It takes a few minutes to set up, once: <button class="linkish" data-go="care" data-anchor="mailSec">Notes to Claude, in Care</button>.<br><br>Plant trouble: when a plant struggles or dies, tap its pod and choose Struggling or lost? Log what you see, the roots, gnats, the day and a photo. The book says what to look at next, asks again in three days, and counts what repeats. October’s three bean losses are already in, so add the one that’s failing now, and any others you remember, from Plant trouble on the Care tab. It counts and never guesses at a cause, and nothing on your maps moved.<br><br>Care also has a fungus gnat guide, with a date for every round and what to watch for with the cat.<br><br>Still new from the last updates: Send to The Landing, Change this pod, thirteen plants on the Ideas tab, and Parts and supplies under Care. Two things there are worth doing soon: in Kelby, Settings, then Advanced, check that each tower’s firmware reads 627 or later, and ask Gardyn support for two water-level sensors, which it has sent free to owners out of warranty.'; // shown once to returning users
 
   /* ----- Storage (this phone only) ----- */
   const store = {
@@ -423,11 +423,12 @@
       }
       h += '<ul>' + lines.filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
     } else {
-      h += '<h3>' + (here === 'dome' ? 'In the dome' : here === 'sow' ? 'Not sown yet' : here === 'tbd' ? 'Seat to choose' : mine ? 'Pulled ' + fmtDate(mine.d) : 'Out') + '</h3>';
+      h += '<h3>' + (here === 'dome' ? 'In the dome' : here === 'sow' ? (swSown(pod) ? 'In the dome or Nursery' : 'Not sown yet') : here === 'tbd' ? 'Seat to choose' : mine ? 'Pulled ' + fmtDate(mine.d) : 'Out') + '</h3>';
       if (mine && mine.from && parse(mine.from)) h += '<p class="small" style="margin:0">It was at ' + esc(seatName(mine.from, true)) + '.</p>';
     }
     if (pod.unsure) h += '<p class="small" style="margin:0"><b>To confirm:</b> ' + esc(pod.unsure) + '</p>';
     if (pod.note) h += '<p class="small" style="margin:0">' + esc(pod.note) + '</p>';
+    if (swWaits(pod) && UI.mode !== 'plan') h += swSeatRow(pod);
     if (onTower && UI.mode !== 'plan') { const pk = pickable(pod), last = PICK[pod.id], td = last === todayISO(); h += '<div class="pickrow">' + (pk ? '<span class="small">' + (td ? 'Picked today' : last ? 'Last picked ' + fmtDate(last) : 'No picking logged yet') + '</span>' : '<span></span>') + '<span class="btnrow">' + (pk ? '<button class="btn small' + (td ? ' ghost' : '') + '" data-act="pickToggle" data-pod="' + pod.id + '">' + (td ? 'Undo' : 'Picked today') + '</button>' : '') + '<button class="btn small ghost" data-act="copyLink" data-slot="' + here + '">Copy link</button></span></div>' + podRow(here) + swSeatRow(pod); }
     if (UI.mode !== 'plan') h += '<div class="btnrow">' + (onTower ? '<button class="btn small" data-act="chOpen" data-slot="' + here + '">Change this pod</button>' : '<button class="btn small" data-act="chAway" data-pod="' + pod.id + '">' + (here === 'out' ? 'Put it back in a seat' : 'Choose its seat') + '</button>') + trSeatBtn(pod) + '</div>';
     if (m) {
@@ -719,8 +720,8 @@
       else { sc -= 1; warn.push('Held for the bean that’s still in the dome.'); }
     }
     if (hold && hold.free) { sc += 1; good.push('Kept free on the map: nothing else needs it.'); }
-    const coming = L[slot] ? L[slot].next : [];
-    if (coming.some(p => p.p === pid)) { sc += 2; good.push('Your map has it down for this seat.'); }
+    const coming = L[slot] ? L[slot].next : [], mapped = coming.find(p => p.p === pid);
+    if (mapped) { sc += 2; good.push('Your map has it down for this seat.'); }
     else if (coming.length) { sc -= 3; warn.push('Your map has this seat down for ' + coming[0].label + '.'); }
     // Headroom: the pod two rows up on its own side, and a big plant two rows down that needs this seat
     const big = isBig(pid);
@@ -740,7 +741,7 @@
     if (big && !vineSeat) { if (!lt) { sc += 1; good.push('Leans off the tower into open air.'); } else { const nb = podAt(lt); if (nb && isBig(nb.p)) { sc -= 1; warn.push('Leans into ' + nb.label + ' beside it.'); } } }
     ['L', 'C', 'R'].forEach(c => { const sl = s.t + s.r + c; if (sl === slot) return; const nb = podAt(sl); if (nb && isBig(nb.p) && leanTo(sl) === slot && !climbs(nb.p, sl)) { sc -= 0.5; warn.push(nb.label + ', beside it, leans this way.'); } });
     // Pairs: favorites run as pairs, never two rows apart in one Column
-    const mates = P.pods.filter(p => p.p === pid && p.id !== ex && parse(cur(p)));
+    const mates = P.pods.filter(p => p.p === pid && p.id !== ex && parse(cur(p)) && !(mapped && (mapped.after || []).includes(p.id)));
     if (mates.length === 1) {
       const m = mates[0], q = parse(cur(m));
       if (q.t === s.t && q.c === s.c && Math.abs(q.r - s.r) === 2) { sc -= 2.5; warn.push('Two rows from ' + m.label + ' in the same Column: one would grow into the other.'); }
@@ -810,7 +811,7 @@
     const fit = p => seatFit(p.p, slot, p.id, L);
     const moved = P.pods.filter(p => parse(cur(p)) && cur(p) !== slot && forTower(p, t)).map(p => { const f = fit(p); return { p, f, gain: f.sc - seatFit(p.p, cur(p), p.id).sc }; })
       .filter(x => x.gain >= 1).sort((a, b) => b.gain - a.gain).slice(0, 6);
-    return { wait: waitingPods().filter(p => forTower(p, t)).map(p => ({ p, f: fit(p) })), pulled: pulledPods().filter(p => forTower(p, t)).map(p => ({ p, f: fit(p) })), moved };
+    return { wait: waitingPods().filter(p => forTower(p, t)).map(p => ({ p, f: fit(p) })).sort((a, b) => b.f.sc - a.f.sc), pulled: pulledPods().filter(p => forTower(p, t)).map(p => ({ p, f: fit(p) })), moved };
   }
   /* A new pod's name: the next number or letter after its kin (Tomato #3, Bull's Blood C), or B after a lone one. */
   function newLabel(pid, name) {
@@ -1006,7 +1007,7 @@
       if (occ && !ex) return changeSheet({ step: 'menu', slot });
       const L = layout(slot[0], 'now'), all = suggestFor(slot, S.ex), best = all[0];
       const grown = all.filter(x => P.plants[x.pid].status !== 'idea').slice(0, 4), fresh = all.filter(x => P.plants[x.pid].status === 'idea').slice(0, 3);
-      const wait = waitingPods().filter(p => forTower(p, slot[0])).map(p => ({ p, f: seatFit(p.p, slot, S.ex || p.id, L) }));
+      const wait = waitingPods().filter(p => forTower(p, slot[0])).map(p => ({ p, f: seatFit(p.p, slot, S.ex || p.id, L) })).sort((a, b) => b.f.sc - a.f.sc);
       h += head(seatTitle(slot), ex ? 'Swap ' + ex.label + ' for…' : 'What to plant here', seatLine(slot) + (capped ? ' Planting takes the Cap off.' : '') + (ex ? ' ' + ex.label + ' comes out when you choose.' : ''));
       if (wait.length) h += '<div class="block"><h3>Waiting for a seat</h3><div class="stack">' + wait.map(x => podCard(x, { what: 'move', pod: x.p.id, to: slot, ex: S.ex || '' }, ex ? 'Swap it in' : 'Plant it here')).join('') + '</div></div>';
       const block = (title, arr) => arr.length ? '<div class="block"><h3>' + title + '</h3><div class="stack">' + arr.map(x => plantCard(x, { step: 'plant', pid: x.pid, at: slot, how: 'suggested' }, x === best)).join('') + '</div></div>' : '';
@@ -1951,7 +1952,8 @@
   const plNow = at => { const c = layout(at[0], 'now')[at], p = c.pods[0]; return p ? ' has ' + p.label + ' now.' : c.hold && c.hold.cap ? ' has a Cap on it now.' : ' is open now.'; };
 
   /* What a sowing is doing: a word, a sentence, and the next day to look at it. */
-  function swState(x) {
+  function swState(x) { const s = swLook(x), m = swWaits(POD[x.is]) && swStep(POD[x.is]); return m && ['grow', 'ready', 'root'].includes(s.k) ? Object.assign(s, { at: Math.max(s.at || 0, dayNum(m.day)) }) : s; }
+  function swLook(x) {
     const t = swToday(), T = swTimes(swPid(x), x.g), d = dayNum(x.d), how = ['cube', 'seed'].includes(x.how) ? '' : x.how || T.how, sp = T.sp || SW.sprout.greens;
     if (how === 'live') return { k: 'ready', chip: ['Ready', 'ok'], say: 'A live plant, so it can move up any time.', at: d };
     if (how) { const r = how === 'runner' ? d + SW.runnerDays : null, on = r != null && t >= r; return { k: on ? 'ready' : 'root', chip: on ? ['Ready?', 'due'] : ['Rooting', ''], say: on ? 'Four weeks in. It can move up once its roots are half an inch long.' : r ? 'Rooted well enough to move up about ' + swDate(r) + '.' : 'It can move up once its roots are half an inch long.', at: r }; }
@@ -2128,7 +2130,7 @@
     const r = PL_ROW[S.row]; if (!r) { hideSheet(); return; }
     const bed = SW.bed[r.p], inn = bed ? null : layout(r.at[0], 'now')[r.at].pods[0];
     let h = trHead(r.p, cap1(PL.name), P.plants[r.p].name, 'For ' + (bed ? bed[1] : seatName(r.at, true)) + (plOn() ? '' : '. A proposal.')) + plRowCard(r, true);
-    if (inn) { const x = swRun(inn); h += '<div class="block"><h3>In that seat now</h3><button class="prow" data-act="swOpen" data-pod="' + inn.id + '"><span class="gwrap">' + swPic(inn.p) + '</span><span style="min-width:0"><span class="nm">' + esc(inn.label) + '</span><span class="wh" style="display:block">' + esc(x.word + (x.end ? ', ' + swEnds(x) : '')) + '</span></span><span class="go" aria-hidden="true">›</span></button><p class="small muted">If it’s still giving when the new one is ready, the new one can wait about two weeks more.</p></div>'; }
+    if (inn) { const x = swRun(inn), im = swStep(inn); h += '<div class="block"><h3>In that seat now</h3><button class="prow" data-act="swOpen" data-pod="' + inn.id + '"><span class="gwrap">' + swPic(inn.p) + '</span><span style="min-width:0"><span class="nm">' + esc(inn.label) + '</span><span class="wh" style="display:block">' + esc(x.word + (x.end ? ', ' + swEnds(x) : '')) + '</span></span><span class="go" aria-hidden="true">›</span></button><p class="small muted">' + esc(im && im.kind === 'move' ? 'Your map has it moving to ' + seatName(inn.plan, true) + ' on ' + fmtDate(im.day) + '.' : im ? 'Your map has it coming out on ' + fmtDate(im.day) + '.' : 'If it’s still giving when the new one is ready, the new one can wait about two weeks more.') + '</p></div>'; }
     h += '<div class="btnrow"><button class="btn small ghost" data-act="swPlan">‹ The whole plan</button></div>';
     swShow(h, S);
   }
@@ -2228,12 +2230,12 @@
     let h = trHead(pid, 'Sowing', 'Move up the ' + swName(x), x.how === 'live' ? 'A live plant can go in any time.' : ['runner', 'cut'].includes(x.how) ? SW.rooted : SW.ready);
     if (own) {   // its step on the map does it, once the seat is free
       const p = inn(own.plan), put = m ? '<button class="btn small primary" data-act="toggleMove" data-pod="' + own.id + '">' : '<button class="btn small primary" data-act="chDo"' + chAttrs({ what: 'move', pod: own.id, to: own.plan }) + '>';
-      seen.add(own.plan); h += '<div class="block"><h3>The seat it’s for</h3><div class="chs-card noimg top"><span class="chs-t"><b>' + esc(seatTitle(own.plan)) + '</b><span class="small">' + esc(p ? p.label + ' is still there. Do that step on your map first.' : 'Your map has it down for this one.' + (capped(own.plan) ? ' The Cap comes off.' : '')) + '</span></span><div class="btnrow">' + (p ? '<button class="btn small" data-go="care" data-anchor="moves">See the steps</button>' : put + 'Plant it here</button>') + '</div></div></div>';
+      h += '<div class="block"><h3>The seat it’s for</h3><div class="chs-card noimg top"><span class="chs-t"><b>' + esc(seatTitle(own.plan)) + '</b><span class="small">' + esc(p ? p.label + ' is still there. Do that step on your map first.' : 'Your map has it down for this one.' + (capped(own.plan) ? ' The Cap comes off.' : '')) + '</span></span><div class="btnrow">' + (p ? '<button class="btn small" data-go="care" data-anchor="moves">See the steps</button>' : put + 'Plant it here</button>') + '</div></div></div>';
     }
     if (first) { const p = inn(first); h += '<div class="block"><h3>The seat it’s for</h3>' + row(first, p ? p.label + ' is there now, and comes out.' : capped(first) ? 'A Cap is on it, and comes off.' : 'Open.', p ? p.id : '', true) + '</div>'; }
     if (SW.bed[pid]) h += '<div class="block"><h3>Swap it for the weakest</h3><p class="small">The oldest are first.</p><div class="stack">' + P.pods.filter(p => p.p === pid && onTowerNow(p)).map(swRun).sort((a, b) => (a.aim || 9e9) - (b.aim || 9e9)).map(r => row(cur(r.pod), r.pod.label + (r.end ? ', usually done ' + swDone(r) : '') + '.', r.pod.id)).join('') + '</div></div>';
-    const open = pl ? rankSeats(pid, own && own.id).filter(y => !seen.has(y.slot)).slice(0, 4) : openSeats(home).filter(s => !seen.has(s)).slice(0, 4).map(slot => ({ slot, f: null }));
-    if (open.length) h += '<div class="block"><h3>Open seats' + (pl ? ', best first' : '') + '</h3><div class="stack">' + open.map(y => own ? seatOpt(y, { what: 'move', pod: own.id, to: y.slot }, 'Plant it here') : y.f ? seatOpt(y, go(y.slot), 'Plant it here', false, 'chGo') : row(y.slot, 'Open.', '')).join('') + '</div></div>';
+    const open = own ? [] : pl ? rankSeats(pid).filter(y => !seen.has(y.slot)).slice(0, 4) : openSeats(home).filter(s => !seen.has(s)).slice(0, 4).map(slot => ({ slot, f: null }));
+    if (open.length) h += '<div class="block"><h3>Open seats' + (pl ? ', best first' : '') + '</h3><div class="stack">' + open.map(y => y.f ? seatOpt(y, go(y.slot), 'Plant it here', false, 'chGo') : row(y.slot, 'Open.', '')).join('') + '</div></div>';
     else if (!first && !own && !SW.bed[pid]) h += '<div class="card small">No seat is open on the ' + (home === 'F' ? 'fruiting' : 'salad') + ' tower without taking a Cap off or pulling a plant.</div>';
     h += '<p class="small" style="margin:0">For any other seat, tap it on the tower and choose Change this pod. The book asks whether it’s this one.</p><div class="btnrow"><button class="btn small ghost" data-act="swCase" data-id="' + esc(x.id) + '">‹ Back</button></div>';
     swShow(h, S);
@@ -2334,7 +2336,7 @@
   /* The Age colors: a class and a word for a pod. */
   function swLens(pod) {
     const r = swRun(pod), nx = swNext(pod.id);
-    return [SW_ST[r.st][2], nx ? 'next ✓' : r.out != null && !r.loud ? 'out ' + fmtDate(swISO(r.out)) : r.loud ? r.word.toLowerCase() : r.st === 'past' ? 'past' : r.st === 'ever' ? 'no end' : !r.end ? 'no date' : r.aim <= swToday() ? 'about now' : '~' + fmtDate(swISO(r.aim))];
+    return [SW_ST[r.st][2], nx ? 'next ✓' : r.out != null && !r.loud ? fmtDate(swISO(r.out)) : r.loud ? r.word.toLowerCase() : r.st === 'past' ? 'past' : r.st === 'ever' ? 'no end' : !r.end ? 'no date' : r.aim <= swToday() ? '~now' : '~' + fmtDate(swISO(r.aim))];
   }
   function swWatch() {
     const W = swPlan(), seen = store.get('sowseen', ''), out = [], n = swToday();

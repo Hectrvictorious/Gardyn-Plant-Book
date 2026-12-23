@@ -142,11 +142,24 @@ const CASES = {
   async plan() {
     const A = await Phone.on('2027-01-02', '#sow'), p = A.p, few = () => p.locator('#sow .sw-many [data-act="swStart"]').count();
     assert.match(await A.text('.sw-plan'), /104 starts .* It’s a proposal/); await A.tap({ act: 'swPlan' }); await A.tap({ act: 'swPlanOn' }); await A.care(); assert.strictEqual(await few(), 12); assert.deepStrictEqual((await A.stored()).plan, { id: '2027', off: [] });
-    await A.tap({ act: 'swStart', row: '2027-01-02-S10C' }); assert.deepStrictEqual([(await A.stored()).log[0].p, (await A.stored()).log[0].at, (await A.stored()).log[0].row], ['cucumber', 'S10C', '2027-01-02-S10C']); assert.strictEqual(await few(), 11);
+    await A.tap({ act: 'swStart', row: '2026-12-26-S10C' }); let x = (await A.stored()).log[0]; assert.deepStrictEqual([x.p, x.at, x.row, x.is], ['cucumber', 'S10C', '2026-12-26-S10C', 'cuke-3']); assert.strictEqual(await few(), 11);
     await A.tap({ act: 'swOpen', row: '2027-02-06-F4C' }, true); assert.match(await A.sheet(), /Only if the potato slice comes up clean.*A seat change, if you want it\. Fruiting row 4 center has Cucumber #2 now\./);
-    await A.tap({ act: 'swOpen', row: '2026-12-26-S7R' }, true); assert.match(await A.sheet(), /in the seat you chose on December 23/); assert.doesNotMatch(await A.sheet(), /Only if|if you want it/, 'a seat he’s said yes to isn’t offered as a question'); await A.tap({ act: 'swRowOff' }); await A.care(); assert.strictEqual(await few(), 10);
+    await A.tap({ act: 'swOpen', row: '2026-12-26-S7R' }, true); assert.match(await A.sheet(), /in the seat you chose on December 23/); assert.doesNotMatch(await A.sheet(), /Only if|if you want it/, 'a seat he’s said yes to isn’t offered as a question'); assert.strictEqual(await p.locator('#sheetIn [data-act="swRowOff"]').count(), 0, 'and it’s on his map, so there’s no skipping it here');
+    await A.tap({ act: 'swOpen', row: '2027-01-02-S5L' }, true); await A.tap({ act: 'swRowOff' }); await A.care(); assert.strictEqual(await few(), 10);
     await A.tap({ act: 'swOpen', pod: 'butterhead' }, true); assert.match(await A.sheet(), /Start the next Now, by the 2027 plan/); assert.strictEqual(await A.stored('mymap'), null);
     await A.tap({ act: 'swPlan' }, true); await A.tap({ act: 'swPlanOff' }); await A.care(); assert.strictEqual((await A.stored()).plan, undefined); assert.match(await A.text('#sow'), /To follow Red Tatsoi A/); return A;
+  },
+  /* The January 23 move he said yes to. Before the day no step counts as ready; on it, each opens as its seat clears; and ticking all five draws what Next showed. */
+  async january() {
+    const A = await Phone.on(start), p = A.p, seats = async mode => { for (const o of [{ go: 'towers' }, { tower: 'S' }, { mode }]) await A.tap(o, true); return p.evaluate(() => [...document.querySelectorAll('#towerWrap .pod')].map(b => b.dataset.slot + ' ' + (b.dataset.pod || ''))); };
+    const steps = async () => { await A.tap({ go: 'towers' }, true); const n = await p.textContent('#today [data-anchor="moves"] .big'); await A.tap({ go: 'care', anchor: 'moves' }, true); return [await p.evaluate(() => [...document.querySelectorAll('#moves .mv-item')].slice(0, 5).map(x => [x.querySelector('b').textContent, x.querySelector('.mv-meta .chip').textContent])), n + ' ready']; };
+    const who = ['Dill', 'Golden Purslane', 'Borage', 'Dill', 'Cucumber #3'], all = t => who.map(w => [w, t]); assert.deepStrictEqual(await steps(), [all('On Jan 23'), '0 ready']);
+    const now = await seats('now'), next = await seats('plan'), diff = next.filter(x => !now.includes(x)); assert.deepStrictEqual(diff, ['S7R dill-2', 'S9R ', 'S10C cuke-3', 'S10R purslane'], 'four seats change and no others');
+    await A.to('2027-01-23'); await p.reload(); await p.clock.runFor(300);
+    assert.deepStrictEqual(await steps(), [who.map((w, i) => [w, i === 1 || i === 4 ? 'Waiting' : 'Ready']), '3 ready']); assert.match(await A.text('#moves'), /Dill still sits in salad row 10 right.*Golden Purslane still sits in salad row 10 center/);
+    for (const key of ['m:dill', 'm:purslane', 'm:borage', 'm:dill-2', 'm:cuke-3']) await A.tap({ act: 'toggleMoveKey', key }, true);
+    assert.deepStrictEqual(await steps(), [all('Done Jan 23'), '0 ready']); assert.deepStrictEqual(await seats('now'), next);
+    await A.tap({ act: 'toggleMoveKey', key: 'm:cuke-3' }, true); assert((await seats('now')).includes('S10C '), 'and a tick comes off again'); return A;
   },
   /* In a backup and out again; an older backup leaves the planner's record alone; a damaged record doesn't stop the app. */
   async backup() {
@@ -165,6 +178,53 @@ const CASES = {
     await A.tap({ act: 'swStart', pod: 'dill-2' }); await q.waitForFunction(() => /3 in the dome/.test(document.getElementById('sowCount').textContent));
     await A.to('2027-01-06'); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.clock.runFor(200); assert.match(await p.textContent('#mastDate'), /Jan 6/); assert.match(await A.text('#sow'), /a sprout was due/i);
     await p.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'pb:sow') throw new Error('full'); return set.call(this, k, v); }; }); await A.tap({ act: 'swSprout', id: 'a1' }); assert.match(await A.toast(), /couldn’t keep that/); return A;
+  },
+  /* A map with steps for January 23: what to start for them and when, and nothing more for the plants they take over from. */
+  async steps() {
+    const A = await Phone.on(start, '#sow', null, JAN23), p = A.p, soon = () => A.text('#sow').then(t => t.replace(/ LATER ON.*/i, ''));
+    assert.deepStrictEqual((await A.list())[0], ['Dill', 'For salad row 7 right']); assert.match(await soon(), /About Dec 26 Cucumber For salad row 10 center/i); assert.doesNotMatch(await A.text('#sow'), /follow (Cucumber|the one at (salad row 10 right|fruiting row [34] center))/i);
+    await A.tap({ open: 'pod', pod: 'cuke-3' }, true); assert.match(await A.sheet(), /CUCUMBER #3 · NOW Not sown yet .*Still to sow Start it about Dec 26, to be ready for Jan 23\./i);
+    await A.tap({ act: 'swOpen', pod: 'cuke-1' }, true); assert.match(await A.sheet(), /What goes in next Cucumber #3 It takes over at salad row 10 center on Jan 23, by your map\./i);
+    await A.tap({ act: 'swOpen', pod: 'dill' }, true); let s = await A.sheet(); assert.match(s, /Comes out Jan 23, by your map/); assert.match(s, /It takes over at salad row 7 right on Jan 23, by your map\. Golden Purslane takes this seat\./);
+    await A.tap({ act: 'swOpen', pod: 'purslane' }, true); await A.tap({ act: 'swStart', pod: 'purslane' }); assert.deepStrictEqual([(await A.stored()).log[0].for, (await A.stored()).log[0].at], ['purslane', 'S10R'], 'the next purslane is for the seat it’s moving to'); await A.tap({ act: 'swUndo', id: (await A.stored()).log[0].id });
+    await A.tap({ act: 'swOpen', pod: 'cuke-3' }, true); assert.match(await A.sheet(), /For salad row 10 center, on Jan 23 by your map When to start it Cucumber Your map has it down for this seat on Jan 23\. Start it about Dec 26\./i); await A.tap({ act: 'swLand', pod: 'cuke-3' }); assert.deepStrictEqual([await p.inputValue('#lnT'), await p.inputValue('#lnDue')], ['Start the Cucumber (for salad row 10 center)', '2026-12-26']);
+    // the pace never holds these two back
+    const B = await Phone.on('2026-12-26', '#sow', kept([1, 2, 3, 4].map(n => dome({ id: 'b' + n, p: 'romaine', for: undefined, at: undefined, d: '2026-12-24', sp: undefined }))), JAN23); assert.deepStrictEqual(await B.list(), [['Dill', 'For salad row 7 right'], ['Cucumber', 'For salad row 10 center']]); A.errs.push(...B.errs); await B.ctx.close();
+    // a week and more late, with nothing started
+    const C = await Phone.on('2027-02-10', '#sow', null, JAN23); assert.match(await C.text('#sow'), /Dill For salad row 7 right Your map has it down for Jan 23\. Start it today and it can move up about Mar 17\./);
+    // ticked with no sowing logged: the day he ticked it is the day it went in, and only the borage's seat wants something
+    for (const pod of ['dill', 'purslane', 'borage', 'dill-2']) await C.tap({ act: 'toggleMoveKey', key: 'm:' + pod }, true); await C.tap({ act: 'swOpen', pod: 'dill-2' }, true); assert.match(await C.sheet(), /Went in Feb 10/); await C.care();
+    assert.match(await C.text('#sow'), /Catnip For salad row 9 right Borage came out on Feb 10, and the seat is open\./); assert.doesNotMatch(await C.text('#sow'), /salad row 10 right[^.]*seat is open|(came out|pulled) .*Dill/); A.errs.push(...C.errs); await C.ctx.close(); return A;
+  },
+  /* Starting them, and the way up: by the step on the map, by Change this pod, and back to the dome when he undoes either. */
+  async stepup() {
+    const A = await Phone.on('2026-12-26', '#sow', null, JAN23), p = A.p, one = async id => (await A.stored()).log.find(x => x.is === id), at = async () => { const m = await A.map(); return ['S7R', 'S9R', 'S10C', 'S10R'].map(s => m.find(y => y.startsWith(s + ' '))); };
+    for (const pod of ['dill-2', 'cuke-3']) await A.tap({ act: 'swStart', pod }); let x = await one('cuke-3'); assert.deepStrictEqual([x.p, x.at, x.for, x.st], ['cucumber', 'S10C', undefined, 'dome']); assert.match(await A.text('#sow'), /Started Dec 26, for salad row 10 center on Jan 23\./); assert(!(await A.list()).some(y => /Dill|Cucumber/.test(y[0])));
+    await A.tap({ open: 'pod', pod: 'cuke-3' }, true); assert.match(await A.sheet(), /CUCUMBER #3 · NOW In the dome or Nursery .*Started Started Dec 26\. Look for a sprout about Jan 5–9\./i);
+    await A.tap({ go: 'towers' }, true); await A.tap({ tower: 'S' }, true); assert.doesNotMatch(await A.text('#dome'), /to sow/); assert.match(await A.text('#dome'), /Dill.*Cucumber/);   // once each, as what they are now
+    await A.to('2027-01-23'); await A.care(); for (const id of ['dill-2', 'cuke-3']) await A.tap({ act: 'swSprout', id: (await one(id)).id }, true);
+    await A.tap({ act: 'swUp', id: x.id }, true); assert.match(await A.sheet(), /The seat it’s for Salad tower, row 10 center Golden Purslane is still there\. Do that step on your map first\. See the steps/i); assert.strictEqual(await p.locator('#sheetIn [data-act="toggleMove"]').count(), 0);
+    for (const key of ['m:dill', 'm:purslane', 'm:borage']) await A.tap({ act: 'toggleMoveKey', key }, true); assert.strictEqual((await one('cuke-3')).st, 'dome');
+    await A.tap({ act: 'swUp', id: x.id }, true); await A.tap({ act: 'toggleMove', pod: 'cuke-3' }); x = await one('cuke-3'); assert.deepStrictEqual([x.st, x.end, x.pod, x.at], ['up', '2027-01-23', 'cuke-3', 'S10C']); assert.match(await A.sheet(), /MOVED UP.*Into the tower Jan 23.*See Cucumber #3/i); assert.deepStrictEqual(await at(), ['S7R ', 'S9R ', 'S10C cuke-3', 'S10R purslane']);
+    await A.tap({ act: 'toggleMoveKey', key: 'm:cuke-3' }, true); x = await one('cuke-3'); assert.deepStrictEqual([x.st, x.pod, x.end], ['dome', undefined, undefined], 'back in the dome with the tick off'); await A.tap({ act: 'toggleMoveKey', key: 'm:cuke-3' }, true);
+    // the dill from the tower: the book knows it's the one the map has for this seat, so the map's own pod goes in
+    await A.tap({ act: 'chGo', step: 'plant', slot: 'S7R', ex: '', pid: 'dill', at: 'S7R', how: 'picked' }, true); assert.match(await A.sheet(), /Your map has it down for this seat\..*Is it one from the dome\? Started Dec 26/); await A.tap({ act: 'chDo', what: 'plant' });
+    const e = (await A.stored('mymap')).log; assert.deepStrictEqual(e.map(y => [y.k, y.pod, y.from, y.to, y.cap]), [['move', 'dill-2', 'sow', 'S7R', true]]); assert.deepStrictEqual([(await one('dill-2')).st, (await one('dill-2')).pod], ['up', 'dill-2']); assert.strictEqual((await at())[0], 'S7R dill-2');
+    await A.tap({ act: 'swOpen', pod: 'dill-2' }, true); assert.match(await A.sheet(), /Went in Jan 23, started Dec 26/); await A.tap({ act: 'swOpen', pod: 'cuke-1' }, true); assert.match(await A.sheet(), /It took over, at salad row 10 center\./); await A.care(); assert.doesNotMatch(await A.text('#sow'), /follow Cucumber/);
+    await A.tap({ act: 'chUndo', id: e[0].id }, true); assert.deepStrictEqual([(await one('dill-2')).st, await A.stored('mymap')], ['dome', null]);
+    // any other dill he puts there is that pod too, unless the one it's waiting for is in the dome
+    await A.tap({ act: 'swDel', id: (await one('dill-2')).id }, true); await A.tap({ act: 'swCase', id: (await A.stored()).log.find(y => y.p === 'dill').id }, true); await A.tap({ act: 'swDel' }); await A.tap({ act: 'swDel' }); assert.strictEqual(await one('dill-2'), undefined);
+    await A.tap({ act: 'chGo', step: 'plant', slot: 'S7R', ex: '', pid: 'dill', at: 'S7R', how: 'picked' }, true); await A.tap({ act: 'chDo', what: 'plant' }); assert.strictEqual((await at())[0], 'S7R dill-2'); return A;
+  },
+  /* What he'd started before the map had these steps becomes what they're waiting for, unless he says it's for something else. */
+  async before() {
+    const cuke = o => Object.assign({ id: 'c1', p: 'cucumber', d: '2026-12-23', how: 'cube', st: 'dome', for: 'cuke-1', at: 'F3C' }, o), A = await Phone.on('2026-12-27', '#sow', kept([cuke(), { id: 'd1', p: 'dill', d: '2026-12-26', how: 'cube', st: 'dome', row: '2026-12-26-S7R', for: 'dill', at: 'S7R' }]), JAN23), p = A.p, of = async id => (await A.stored()).log.find(x => x.id === id);
+    assert.deepStrictEqual([(await of('c1')).is, (await of('c1')).at, (await of('c1')).for], ['cuke-3', 'S10C', undefined]); assert.deepStrictEqual([(await of('d1')).is, (await of('d1')).row], ['dill-2', '2026-12-26-S7R']); assert.match(await A.text('#sow'), /Started Dec 23, for salad row 10 center on Jan 23\./); assert(!(await A.list()).some(y => /Dill|Cucumber/.test(y[0])));
+    await A.tap({ act: 'swCase', id: 'c1' }); await A.tap({ act: 'swEdit' }); assert.strictEqual(await p.inputValue('#swFor'), 'is:cuke-3'); await p.selectOption('#swFor', 'pod:cuke-1'); await A.tap({ act: 'swSave' }); assert.deepStrictEqual([(await of('c1')).is, (await of('c1')).for, (await of('c1')).at], ['', 'cuke-1', 'F3C']);
+    await p.reload(); await p.clock.runFor(300); assert.strictEqual((await of('c1')).is, '', 'his word stands'); assert((await A.list()).some(y => y[0] === 'Cucumber' && y[1] === 'For salad row 10 center'), 'so the map still wants its own');
+    await A.tap({ act: 'swNew', pid: 'cucumber' }, true); assert.strictEqual(await p.inputValue('#swFor'), 'is:cuke-3', 'the likely one is chosen for him'); await A.tap({ act: 'swSave' }); assert.strictEqual((await A.stored()).log.filter(x => x.is === 'cuke-3').length, 1);
+    // something else for the old vine's seat is his to choose, and then it's asked for again
+    await A.tap({ act: 'swOpen', pod: 'cuke-2' }, true); await A.tap({ act: 'swElse' }); await p.selectOption('#swNxAny', 'mascotte-bean'); await p.clock.runFor(200); await A.care(); assert.match(await A.text('#sow'), /Mascotte.*To follow Cucumber #2, fruiting row 4 center/); return A;
   },
   /* A year of doing what it says, a week at a time: the towers stay planted, the dome stays manageable, and every start
      finds its seat. Once by the estimates, once by the plan. */

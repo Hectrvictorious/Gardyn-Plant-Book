@@ -171,9 +171,25 @@ block headed "The sowing planner" in `src/app.js`.
 - `src/plan-2027.js` is a proposal until he taps *Use this plan*. A row is known on his phone by its day
   and seat (`2027-01-02-S5L`): once its day has come, don't change its `d` or `at`; take the row out and
   add another. A new year's plan is a new file with a new `id`.
+- It follows the steps a map has coming, when a step in `moves` carries `day`, the day it's for. A pod still
+  to sow (`now: 'sow'`, a seat in `plan`) is listed in time for that day, ahead of the pace. A pod that
+  comes out then is done that day, and the next one for a pod that moves then is for its new seat. A step
+  with no `day` changes nothing in the planner.
+- `after`, on a pod in `pods`, names the ones it takes over from (`after: ['cuke-1', 'cuke-2']`). Nothing more
+  is started for those while it stands, so leave it there when its step comes out of `moves`.
+- What he starts for a pod that's to sow is logged with `is`, that pod's id, and no `for`. `swSync` moves it
+  up when the step is ticked, or when he plants the pod anywhere by Change this pod, and puts it back in
+  the dome when he undoes that. A young plant he'd already started for one of the `after` pods, or for that
+  seat, becomes it too, unless he says in its form that it's for something else (`is: ''`).
+- Planting that kind of plant in that seat by Change this pod moves the map's own pod in (`swMine`), so there's
+  never a second pod beside a step that still waits.
+- When a step for a pod that was to sow comes out of `moves`, add the day it went in to `born`. Until then the
+  day he ticked it stands in.
 - To test: `python3 tools/build.py && node tools/test_sow.js`. It has dates in it worked out by hand for
   December 23, 2026, so when `pods` or a growing time changes, work the new ones out the same way before
-  changing them there. Run it whenever that block, `src/sow.js`, `pods` or Change this pod changes.
+  changing them there. The cases `steps`, `stepup` and `before` bring their own map (`JAN23`), so they keep
+  working once those steps are done. Run it whenever that block, `src/sow.js`, `pods`, `moves` or Change this
+  pod changes.
 
 ## Notes to Claude (`pb:mail`, `pb:mailkey`)
 
@@ -307,7 +323,8 @@ will notice. Set `NEWS` in `src/app.js` to a few plain sentences; the app shows 
 ## Common jobs
 
 - **A new map version** (with his yes): `pods` (each plant's `now` and `plan` seat), `holds`
-  and `moves` in `src/data.js`.
+  and `moves` in `src/data.js`. For a change on a set day, give each step its `day`, and a plant still to sow
+  its `after` (see "The sowing planner").
 - **Catching up his changes** (a *Tell Claude* note): the same three, matched to exactly what the
   note lists, keeping its pod ids (see "His own changes to the towers" above), and each new pod's day in
   `born` (`src/sow.js`).

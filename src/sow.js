@@ -154,6 +154,7 @@ P.sow = {
     ['How long it gives', 'the weeks on Gardyn’s own page for that plant, or for its nearest relative. A plant with no figure that keeps giving gets Gardyn’s “most last around six months.”'],
     ['When to start the next', 'early enough to move up about when the old one is usually done: the slowest sprout on its page, then two weeks to true leaves.'],
     ['Several at once', 'a few every two weeks, the most pressing first, and one of a pair at a time, so a pair never gets old together. Gardyn suggests renewing about a quarter of a tower each month.'],
+    ['What your map has coming', 'a step with a day sets its own dates. A plant the map still has to sow is listed in time for that day, however many others there are, and one that comes out then is done that day.'],
     ['What beats all of it', 'what you log. Mark a plant slowing down or bolting and its next one goes to the top. After two of a kind, the planner uses how long yours lasted.']
   ]
 };
