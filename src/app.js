@@ -1388,7 +1388,7 @@
   }
   function trSeatOpts(S) {
     const opt = (v, l) => '<option value="' + v + '"' + (S.at === v ? ' selected' : '') + '>' + esc(l) + '</option>';
-    return opt('', 'Not sure') + opt('dome', 'The dome or Nursery') + ['S', 'F'].map(t => { let o = ''; for (let r = 1; r <= 10; r++) for (const c of ['L', 'C', 'R']) o += opt(t + r + c, 'Row ' + r + ' ' + COL[c]); return '<optgroup label="' + esc(P.towers[t].name) + '">' + o + '</optgroup>'; }).join('');
+    return opt('', 'Not sure') + opt('dome', 'The dome or Nursery') + ['S', 'F'].map(t => { let o = ''; for (let r = 1; r <= 10; r++) for (const c of ['L', 'C', 'R']) o += opt(t + r + c, cap1(seatName(t + r + c, true))); return '<optgroup label="' + esc(P.towers[t].name) + '">' + o + '</optgroup>'; }).join('');
   }
   function trFormSheet(S) {
     const t = todayISO(), y = addDays(t, -1), lost = S.st === 'lost', dk = S.st === 'sick' ? 'd' : 'end', nm = S.label || (P.plants[S.p] || {}).name || '', wh = trWhere(S);
@@ -1467,13 +1467,13 @@
      the app leaves the screen, and the form opens again if the app has to start over within half an hour. */
   function trKeepDraft() {
     const S = SHEET && SHEET.kind === 'trouble' && SHEET.step === 'form' ? SHEET : null;
-    if (document.hidden && S && !S.busy) store.raw('trdraft', { at: Date.now(), S: Object.assign({}, S, { shots: [] }) }); else store.raw('trdraft', null);
+    if (document.hidden && S && !S.busy) store.raw('trdraft', { at: Date.now(), ph: S.shots.length > 0 || Date.now() - PICKING < 180000, S: Object.assign({}, S, { shots: [] }) }); else store.raw('trdraft', null);
   }
   function trResume() {
     const x = store.get('trdraft', null); if (!x) return;
     store.raw('trdraft', null);
     const S = x.S; if (!S || !(Date.now() - x.at < 1800000) || !Array.isArray(S.sy) || !Array.isArray(S.ar) || (S.id && !TR.log.some(c => c.id === S.id))) return;
-    S.shots = []; TR.draft = S; trGo(S); toast('The app had to start over. Your answers are still here; add the photo again.', 3800);
+    S.shots = []; TR.draft = S; trGo(S); toast('The app had to start over. Your answers are still here' + (x.ph ? '; add the photo again.' : '.'), 3800);
   }
   function trSaw(c) {
     const out = [];
