@@ -1714,7 +1714,7 @@
        log    what he started: { id, p (or name and g), d, for (a pod), at (a seat), how, sp (the day it sprouted), st, end,
               pod, cube (one came off the seed box's count), row (the plan's row), is (the map's own pod, when the map had
               it still to sow, or '' when he said it's another one) }. st is dome, up (end is the day, pod what it
-              became) or gone.
+              became) or gone (pod only when he took the map's own pod off the list with it).
        pods   what he said about a pod: { p, up (the day) and as (up or sow), s (slow or bolt) and sd (that day), run (the
               days it had given by then, from the sprout), ok (still giving, on this day), nx (the plant he chose to follow
               it), skip (nothing follows it) }. A bed renewed a plant at a time is kept under 'bed:' and its plant.
@@ -1784,9 +1784,10 @@
     let n = 0;
     swToSow().forEach(p => { const x = swDome().find(y => y.is === undefined && swPid(y) === p.p && (y.at === p.plan || (POD[y.for] && swHeir(POD[y.for]) === p))); if (x) { x.is = p.id; x.at = p.plan; delete x.for; n++; } });
     SOW.log.forEach(x => {
-      const p = x.is && POD[x.is], at = p && cur(p); if (!p) return;
-      if (x.st === 'dome' && parse(at)) { const b = SW.born[p.id] || [], d = (MINE.last[p.id] || {}).d || DONE['m:' + p.id] || (b[0] === 'on' ? b[1] : '') || todayISO(); Object.assign(x, { st: 'up', end: d < x.d ? x.d : d, pod: p.id, at }); n++; }
-      else if (x.st === 'up' && x.pod === p.id && at === 'sow') { x.st = 'dome'; x.at = p.plan; delete x.end; delete x.pod; n++; }
+      const p = x.is && POD[x.is], at = p && cur(p), m = p && MINE.last[p.id]; if (!p) return;
+      if (x.st === 'dome' && parse(at)) { const b = SW.born[p.id] || [], d = (m || {}).d || DONE['m:' + p.id] || (b[0] === 'on' ? b[1] : '') || todayISO(); Object.assign(x, { st: 'up', end: d < x.d ? x.d : d, pod: p.id, at }); n++; }
+      else if (x.st === 'dome' && at === 'out' && m && m.k === 'pull') { Object.assign(x, { st: 'gone', end: m.d < x.d ? x.d : m.d, pod: p.id }); n++; }   // he took it off the list, from its card or from Plant trouble
+      else if (x.st !== 'dome' && x.pod === p.id && at === 'sow') { x.st = 'dome'; x.at = p.plan; delete x.end; delete x.pod; n++; }
     });
     if (n) saveSow();
   }

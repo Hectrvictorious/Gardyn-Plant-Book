@@ -178,8 +178,8 @@ block headed "The sowing planner" in `src/app.js`.
 - `after`, on a pod in `pods`, names the ones it takes over from (`after: ['cuke-1', 'cuke-2']`). Nothing more
   is started for those while it stands, so leave it there when its step comes out of `moves`.
 - What he starts for a pod that's to sow is logged with `is`, that pod's id, and no `for`. `swSync` moves it
-  up when the step is ticked, or when he plants the pod anywhere by Change this pod, and puts it back in
-  the dome when he undoes that. A young plant he'd already started for one of the `after` pods, or for that
+  up when the step is ticked, or when he plants the pod anywhere by Change this pod, marks it gone when he
+  takes the pod off the list, and puts it back in the dome when he undoes that. A young plant he'd already started for one of the `after` pods, or for that
   seat, becomes it too, unless he says in its form that it's for something else (`is: ''`).
 - Planting that kind of plant in that seat by Change this pod moves the map's own pod in (`swMine`), so there's
   never a second pod beside a step that still waits.
