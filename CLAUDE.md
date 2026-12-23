@@ -324,7 +324,9 @@ will notice. Set `NEWS` in `src/app.js` to a few plain sentences; the app shows 
 
 - **A new map version** (with his yes): `pods` (each plant's `now` and `plan` seat), `holds`
   and `moves` in `src/data.js`. For a change on a set day, give each step its `day`, and a plant still to sow
-  its `after` (see "The sowing planner").
+  its `after` (see "The sowing planner"). Once he's done the steps, put each pod's `now` at its new seat, then
+  take out the steps, any Cap in `holds.now` that came off, and the test case that reads them (`january`, for
+  January 23).
 - **Catching up his changes** (a *Tell Claude* note): the same three, matched to exactly what the
   note lists, keeping its pod ids (see "His own changes to the towers" above), and each new pod's day in
   `born` (`src/sow.js`).
